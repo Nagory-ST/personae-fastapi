@@ -216,10 +216,10 @@ Les 13 portes se vérifient toutes. **Quatre arrêtent le chantier si elles éch
 | Lot | Porte | Preuve exigible (commande / sortie) | Vérifié par | État |
 |---|---|---|---|---|
 | L0 | V-0 | `docker ps` + ports libres | Kévin/CC | ✅ **30/08** — voir §8. Docker UP v29.6.2 · **3000 occupé** → web sur **3001** |
-| L1 | V-1 | `grep` des 2 révisions ADR + CDC gelé | Théo / Antoine | ⬜ |
+| L1 | V-1 | `grep` des 2 révisions ADR + CDC gelé | Kévin/CC | ✅ **30/08** — ADR v1.1 (D-15, D-19 révisées), CDC v1.2 gelé |
 | L2 | V-2 | DA 10 points + verdict Max + **validation Kévin** | Jade / Max / Kévin | ⬜ |
-| L3 | V-3 | tous services `healthy` + CI verte + 0 secret versionné | Alexis | ⬜ |
-| L4 | V-4 | `upgrade` → `downgrade base` → `upgrade` | Romain | ⬜ |
+| L3 | V-3 | tous services `healthy` + CI verte + 0 secret versionné | Kévin/CC | ✅ **30/08** — 2/2 healthy, CI verte, `.env` non suivi |
+| L4 | V-4 | `upgrade` → `downgrade base` → `upgrade` | Kévin/CC | ✅ **30/08** — cycle complet + **7 contrôles négatifs rejetés** |
 | L5 | V-5 | double seed identique + intégrité verte + **relecture factuelle 40/40** | Romain + Kévin | ⬜ |
 | L6 | V-6 | `pytest` vert sur PG jetable + contrôle négatif 401 | Romain | ⬜ |
 | L7 | V-7 | exécution jsdom + preuve XSS + 0 erreur console | Ines | ⬜ |
@@ -318,3 +318,88 @@ du disque, et ça brouille la lecture de « ce qui tourne sur ce poste ». **Deu
 laisser tourner (Personae s'adapte, c'est déjà fait), ou arrêter la stack SoloGrind pour libérer 3000 et
 les ressources. **Aucune action n'a été prise sur SoloGrind** — on ne touche pas à la stack d'un autre projet
 sans ordre.
+
+
+### V-1 — Révision de l'ADR et gel du CDC · 30/08/2026 · ✅ FRANCHIE
+
+```
+$ grep -c "RÉVISION 30/08/2026" docs/02-architecture-proposee.md
+2
+3:> **Statut : ADR v1.1 — VALIDÉE ET GELÉE le 30/08/2026** (GO de Kévin, D-7)
+1345:> ### 🔴 RÉVISION 30/08/2026 — D-15 NE S'APPLIQUE PAS À LA DÉMO
+1473:> ### 🔴 RÉVISION 30/08/2026 — D-19 EST RENVERSÉE : ZÉRO IMAGE TIERCE
+9:> **Statut : CDC v1.2 — GELÉ le 30/08/2026.**
+```
+
+**D-15** devient un mode de configuration (`IMPORT_MODE`) à trois états, défaut `frozen` :
+la démo ne peut pas sortir sur le réseau, quelle que soit la requête. Le mode `lazy` reste
+la décision de production, conservée au dossier.
+**D-19** est renversée : zéro image tierce, CSP `img-src 'self' data:`. Le constat décisif
+est venu du code des maquettes — elles ne contiennent aucune image importée.
+
+### V-3 — Socle du dépôt · 30/08/2026 · ✅ FRANCHIE
+
+```
+$ docker compose ps --format '{{.Name}} {{.Health}} {{.Ports}}'
+personae-api-1  healthy  127.0.0.1:8000->8000/tcp
+personae-db-1   healthy  5432/tcp          <- non publié, réseau Docker interne
+
+$ curl -s -o /dev/null -w "code=%{http_code} taille=%{size_download}o" .../api/health
+code=200 taille=115o
+  corps : {"service":"personae-api","status":"ok","database":"up",
+           "environment":"demo","import_mode":"frozen","offline":true}
+  contrôle négatif : GET /api/nexiste-pas -> 404
+
+$ bash scripts/ci.sh
+  [1/4] Aucun secret versionné .... OK
+  [2/4] Lint (ruff) .............. All checks passed!
+  [3/4] Format (ruff format) ..... 17 files already formatted
+  [4/4] Tests (pytest) ........... 7 passed
+  CI VERTE
+```
+
+**Réserve écrite** : le workflow GitHub Actions existe mais **n'a jamais tourné** — le dépôt
+n'a aucun remote. La CI réellement prouvée est `scripts/ci.sh`, en local. Ne pas annoncer
+« CI en place » au sens GitHub.
+
+**Correction relevée en cours de lot** : la CI lintait le code figé dans l'image, pas les
+sources du disque — elle aurait validé du code que personne n'avait écrit. Les sources sont
+désormais montées dans le conteneur de vérification.
+
+### V-4 — Schéma et migration réversible · 30/08/2026 · ✅ FRANCHIE
+
+```
+[1] alembic upgrade head    -> Running upgrade -> 4d6074f85400, schema initial
+    tables : 26  (25 métier + alembic_version)
+[2] alembic downgrade base  -> Running downgrade 4d6074f85400 -> (base)
+    tables restantes : 1  (alembic_version, par conception d'Alembic)
+    extension pg_trgm restante : 0
+[3] alembic upgrade head    -> Running upgrade -> 4d6074f85400
+    tables : 26
+[4] état final : app_user=0  work=0  review=0   (aucune donnée résiduelle)
+```
+
+**Contrôle négatif — les contraintes mordent-elles vraiment ?** Une contrainte déclarée mais
+non appliquée est un mensonge de schéma. 7 violations tentées, **7 rejetées par PostgreSQL** :
+
+| # | Tentative | Contrainte qui a mordu |
+|---|---|---|
+| 1 | Note à 11 sur une échelle /10 | `ck_review_rating_bornes` |
+| 2 | Un compte qui se suit lui-même | `ck_follow_pas_soi_meme` |
+| 3 | Une œuvre adaptée d'elle-même (cycle) | `ck_work_relation_pas_de_boucle` |
+| 4 | Statut « vu » sans date de consommation | `ck_collection_consumed_coherent` |
+| 5 | Deux avis du même compte sur la même œuvre | `uq_review_user_work` |
+| 6 | Pseudo identique à la casse près (« ALICE » / « alice ») | `uq_app_user_pseudo_lower` |
+| 7 | Référence externe pointant une œuvre ET une personne | `ck_external_ref_cible_exclusive` |
+
+**Défaut trouvé et corrigé pendant la vérification** : `default=` en SQLAlchemy n'est appliqué
+que par l'ORM — tout INSERT SQL direct échouait sur `is_active`. Le seed du jeu de démo (L5)
+aurait planté. Passé en `server_default`. **C'est exactement ce que la porte est censée
+attraper** : sans le contrôle négatif, le défaut se serait révélé au milieu de L5.
+
+### Erreur de date corrigée · 30/08/2026
+
+Les documents produits ce jour avaient d'abord été datés du **25/08/2026**. Date réelle
+vérifiée à l'horloge système : **30/08/2026**. 46 occurrences corrigées dans 14 fichiers
+(documents, mémoire armée, commentaires de code). Signalé ici plutôt que corrigé en silence :
+dans un projet dont la doctrine repose sur des dates de preuve, une date fausse invalide la preuve.

@@ -1,9 +1,9 @@
 # Personae
 
-> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **GO DE CONSTRUCTION DONNÉ — chantier ouvert, rien n'est encore construit.**
-> Cadrage terminé (8 documents). Plan d'exécution opérationnel : **`docs/07-plan-execution-demo.md`** — 13 lots, une porte de vérification par lot.
-> **P-VERITE : zéro ligne de code applicatif à ce jour.**
-> [PROUVÉ 30/08/2026 : `find NSG/Personae -type f` → 8 docs, 10 maquettes HTML, 2 images, 3 fichiers de contexte. Aucun fichier source, aucun `docker-compose`, aucun dépôt git.]
+> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **EN CONSTRUCTION — 4 lots sur 13 franchis.**
+> Le code existe désormais : dépôt git, stack Docker qui tourne, schéma de données réversible prouvé.
+> Plan d'exécution et journal des preuves : **`docs/07-plan-execution-demo.md`**.
+> [PROUVÉ 30/08/2026 : `docker compose ps` → 2/2 healthy · `git log` → 2 commits · 25 tables métier en base]
 
 ## Ce que Personae est — au 30/08/2026
 
@@ -33,18 +33,30 @@ Personae/
 
 ## Où en est le travail
 
-| Étape | État |
-|---|---|
-| Cadrage (CDC, périmètre, ADR, plan, DA, scénario démo) | ✅ **Fait** — 19/08, missions PERSONAE-001 et 002 |
-| **J0 — arbitrages de Kévin** | ✅ **Rendus** — 30/08 (D-7 → D-10). GO de construction donné |
-| **Plan d'exécution lot par lot** | ✅ **Écrit** — `docs/07-plan-execution-demo.md` |
-| L0 → L12 (préflight → DA → build → audit → QA → remise démo) | ⬜ **Aucun lot démarré.** ~15-21 sessions estimées |
+| Lot | Objet | État |
+|---|---|---|
+| — | Cadrage (CDC, périmètre, ADR, plan, DA, scénario démo) | ✅ 19/08 |
+| — | Arbitrages de Kévin (D-7 → D-10) + **GO de construction** | ✅ 30/08 |
+| **L0** | Préflight environnement | ✅ **V-0** — Docker UP · 3000 pris par SoloGrind → front sur **3001** |
+| **L1** | Révision de l'ADR + gel du CDC | ✅ **V-1** — ADR v1.1 (D-15 et D-19 révisées), CDC v1.2 gelé |
+| **L2** | **Direction Artistique** | ⬜ **PROCHAIN — porte bloquante, exige la validation de Kévin** |
+| **L3** | Socle du dépôt : devops, config, CI | ✅ **V-3** — 2/2 `healthy`, CI verte, 0 secret versionné |
+| **L4** | Schéma de données + migrations | ✅ **V-4** — cycle réversible + **7 contrôles négatifs rejetés** |
+| L5 → L12 | Jeu de démo, API, front, hors ligne, audit, QA, remise | ⬜ Non démarrés |
 
-**Le prochain lot est L0 — préflight environnement** : Docker Desktop up, ports libres, aucun conflit
-avec la stack Site Web NSG. Si Docker est HS, un ticket P-ENV s'ouvre et **rien ne démarre** (LL-013).
+**Ce qui tourne réellement**
 
-**Deux points à traiter avant le premier commit** (détail : `docs/07-plan-execution-demo.md` §2) :
-1. **Deux ADR sont périmées** par la décision « jeu figé hors ligne » — D-15 (import paresseux) et D-19 (hotlink CDN). À réviser en L1.
+```
+personae-db-1    healthy   5432/tcp (non publié — réseau Docker interne)
+personae-api-1   healthy   127.0.0.1:8000->8000/tcp
+```
+
+`GET /api/health` → `200`, 115 o, `{"service":"personae-api","status":"ok","database":"up","offline":true}`
+
+**Vérifier soi-même** : `bash scripts/ci.sh` (lint, format, tests, absence de secret versionné).
+
+**Deux réserves écrites, à ne pas oublier**
+1. Le workflow **GitHub Actions n'a jamais tourné** — le dépôt n'a aucun remote. La CI prouvée est `scripts/ci.sh`, en local.
 2. **Q-16 — le cadre contractuel** de la commande n'existe nulle part. NSG détient la PI (D-8), mais le périmètre convenu avec le client n'est écrit dans aucun document. Non bloquant pour construire ; bloquant le jour où le client attend autre chose.
 
 ## Chaîne de travail (protocole armée NSG)
