@@ -1,0 +1,61 @@
+"""Modèles Personae.
+
+⚠️ Tout modèle DOIT être importé ici. Alembic autogénère les migrations à
+partir de ``Base.metadata`` : un modèle non importé est invisible, et la
+migration générée **supprime sa table**. C'est le piège classique, et il ne
+se voit qu'après coup.
+"""
+
+from app.models.catalog import (
+    Credit,
+    CreditRole,
+    Genre,
+    Person,
+    Theme,
+    Work,
+    WorkGenre,
+    WorkRelation,
+    WorkRelationType,
+    WorkSubtype,
+    WorkTheme,
+    WorkType,
+)
+from app.models.social import CollectionEntry, Follow, Review
+from app.models.sourcing import (
+    AdminActionLog,
+    ExternalRef,
+    ExternalSource,
+    GenreMapping,
+    ImportRun,
+    Report,
+    WorkFieldOverride,
+)
+from app.models.user import AppUser, ErasureLog, UserConsent
+
+__all__ = [
+    "AdminActionLog",
+    "AppUser",
+    "CollectionEntry",
+    "Credit",
+    "CreditRole",
+    "ErasureLog",
+    "ExternalRef",
+    "ExternalSource",
+    "Follow",
+    "Genre",
+    "GenreMapping",
+    "ImportRun",
+    "Person",
+    "Report",
+    "Review",
+    "Theme",
+    "UserConsent",
+    "Work",
+    "WorkFieldOverride",
+    "WorkGenre",
+    "WorkRelation",
+    "WorkRelationType",
+    "WorkSubtype",
+    "WorkTheme",
+    "WorkType",
+]

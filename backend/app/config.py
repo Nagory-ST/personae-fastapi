@@ -15,7 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class ImportMode(str, Enum):
-    """Modes d'import des métadonnées (ADR D-15, révisée le 25/08/2026).
+    """Modes d'import des métadonnées (ADR D-15, révisée le 30/08/2026).
 
     La démo tourne en ``frozen`` : aucun appel réseau sortant n'est possible,
     quelle que soit la requête. C'est ce qui rend la présentation déterministe

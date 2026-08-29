@@ -1,0 +1,112 @@
+"""Comptes, consentements, journal d'effacement.
+
+RGPD (CDC §6bis, Q-08 tranchée : **suppression dure**). Le schéma d'effacement
+se conçoit maintenant, même si l'activation self-service est reportée : le
+rattraper plus tard coûterait une refonte, et ce report est inscrit au GATE
+PRODUCTION, pas oublié.
+"""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+from app.models.base import Timestamps, UUIDPrimaryKey
+
+
+class AppUser(UUIDPrimaryKey, Timestamps, Base):
+    """Compte utilisateur.
+
+    Nommé ``app_user`` et non ``user`` : ``USER`` est un mot réservé
+    PostgreSQL (c'est une fonction), et ``SELECT * FROM user`` échoue.
+    """
+
+    __tablename__ = "app_user"
+
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    pseudo: Mapped[str] = mapped_column(String(50), nullable=False)
+    # bcrypt. N'est jamais exposé par un schéma de sortie, jamais journalisé.
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    display_name: Mapped[str | None] = mapped_column(String(100))
+    bio: Mapped[str | None] = mapped_column(Text)
+    # Chemin local uniquement : jamais une URL externe, qui ferait fuiter
+    # l'IP des visiteurs vers un tiers (même logique que D-19 révisée).
+    avatar_path: Mapped[str | None] = mapped_column(String(255))
+    # `server_default` et pas seulement `default` : `default` n'est appliqué
+    # que par l'ORM. Sans valeur côté base, tout INSERT direct échoue — donc
+    # le seed du jeu de démo, les migrations de données et le SQL d'exploitation.
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("true"), default=True
+    )
+    is_superadmin: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
+
+    reviews: Mapped[list["Review"]] = relationship(  # noqa: F821
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        # Unicité insensible à la casse : « Kevin » et « kevin » sont le même
+        # pseudo. Un index fonctionnel unique, pas une contrainte de colonne.
+        Index("uq_app_user_email_lower", func.lower(email), unique=True),
+        Index("uq_app_user_pseudo_lower", func.lower(pseudo), unique=True),
+    )
+
+
+class UserConsent(UUIDPrimaryKey, Base):
+    """Traçabilité des consentements (RGPD — preuve du recueil)."""
+
+    __tablename__ = "user_consent"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    purpose: Mapped[str] = mapped_column(String(50), nullable=False)
+    policy_version: Mapped[str] = mapped_column(String(20), nullable=False)
+    granted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ErasureLog(UUIDPrimaryKey, Base):
+    """Journal des effacements (Art. 17).
+
+    Point délicat : prouver qu'un effacement a eu lieu sans conserver
+    l'identifiant de la personne effacée — ce qui reviendrait à ne pas
+    l'effacer. On stocke donc un **hachage** de l'identifiant, jamais
+    l'identifiant lui-même.
+    """
+
+    __tablename__ = "erasure_log"
+
+    subject_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    reviews_deleted: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    entries_deleted: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    follows_deleted: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    erased_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

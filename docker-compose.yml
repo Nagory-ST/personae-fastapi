@@ -4,7 +4,7 @@
 # CA-03 : tous les ports publiés le sont sur 127.0.0.1 UNIQUEMENT. Jamais
 # 0.0.0.0 — la démo ne doit pas être joignable depuis le réseau local.
 #
-# Plan d'adressage arrêté au préflight L0 (25/08/2026) : le port 3000 est
+# Plan d'adressage arrêté au préflight L0 (30/08/2026) : le port 3000 est
 # occupé par la stack SoloGrind, le front prendra donc 3001.
 #
 # Services `web` (Next.js) et `proxy` (Caddy) : ajoutés au lot L7. Ils ne

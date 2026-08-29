@@ -1,11 +1,11 @@
 # Personae
 
-> Projet ouvert le **19/08/2026**. Statut au **25/08/2026** : 🟢 **GO DE CONSTRUCTION DONNÉ — chantier ouvert, rien n'est encore construit.**
+> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **GO DE CONSTRUCTION DONNÉ — chantier ouvert, rien n'est encore construit.**
 > Cadrage terminé (8 documents). Plan d'exécution opérationnel : **`docs/07-plan-execution-demo.md`** — 13 lots, une porte de vérification par lot.
 > **P-VERITE : zéro ligne de code applicatif à ce jour.**
-> [PROUVÉ 25/08/2026 : `find NSG/Personae -type f` → 8 docs, 10 maquettes HTML, 2 images, 3 fichiers de contexte. Aucun fichier source, aucun `docker-compose`, aucun dépôt git.]
+> [PROUVÉ 30/08/2026 : `find NSG/Personae -type f` → 8 docs, 10 maquettes HTML, 2 images, 3 fichiers de contexte. Aucun fichier source, aucun `docker-compose`, aucun dépôt git.]
 
-## Ce que Personae est — au 25/08/2026
+## Ce que Personae est — au 30/08/2026
 
 | Point | Valeur | Statut |
 |---|---|---|
@@ -36,7 +36,7 @@ Personae/
 | Étape | État |
 |---|---|
 | Cadrage (CDC, périmètre, ADR, plan, DA, scénario démo) | ✅ **Fait** — 19/08, missions PERSONAE-001 et 002 |
-| **J0 — arbitrages de Kévin** | ✅ **Rendus** — 25/08 (D-7 → D-10). GO de construction donné |
+| **J0 — arbitrages de Kévin** | ✅ **Rendus** — 30/08 (D-7 → D-10). GO de construction donné |
 | **Plan d'exécution lot par lot** | ✅ **Écrit** — `docs/07-plan-execution-demo.md` |
 | L0 → L12 (préflight → DA → build → audit → QA → remise démo) | ⬜ **Aucun lot démarré.** ~15-21 sessions estimées |
 
@@ -49,7 +49,7 @@ avec la stack Site Web NSG. Si Docker est HS, un ticket P-ENV s'ouvre et **rien 
 
 ## Chaîne de travail (protocole armée NSG)
 
-1. ✅ Kévin a rendu ses arbitrages (25/08 — D-7 à D-10) et **donné son GO de construction**.
+1. ✅ Kévin a rendu ses arbitrages (30/08 — D-7 à D-10) et **donné son GO de construction**.
 2. `armee-general` déroule `docs/07-plan-execution-demo.md` en mode P-AUTO, **lot par lot**.
 3. **Aucun lot n'est déclaré fini sans sa preuve exécutée** — registre §5 du plan, sortie de commande collée,
    jamais une simple affirmation. C'est LL-012 appliquée à ce chantier.

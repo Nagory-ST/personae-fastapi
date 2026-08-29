@@ -1,6 +1,6 @@
 # CI Personae — GitHub Actions
 #
-# ⚠️ STATUT [25/08/2026] : ce workflow n'a JAMAIS été exécuté. Le dépôt n'a
+# ⚠️ STATUT [30/08/2026] : ce workflow n'a JAMAIS été exécuté. Le dépôt n'a
 # aucun remote (`git remote -v` → vide), donc GitHub Actions n'a jamais rien
 # lancé. Ne pas le présenter comme « CI en place » : la CI qui tourne
 # réellement et qui est prouvée, c'est `scripts/ci.sh` en local.

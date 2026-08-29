@@ -6,15 +6,15 @@
 > domaines réduits à **Films/Séries + Livres**, personnes **auteurs + acteurs** (tranche l'ex-Q-03 : Livres, pas Musique) ·
 > **débats confirmés hors périmètre** · timing : Kévin ne souhaite pas attendre le 21/09 (acté, mise en garde DS-009 maintenue au dossier sans re-plaidoirie).
 > Nouveautés v1.1 : **§6bis exigences DÉMO vs PRODUCTION** (rien ne s'efface, tout report est rattaché au GATE PRODUCTION) · scénario de démonstration dans `06-perimetre-DEMO.md`.
-> **Statut : CDC v1.2 — GELÉ le 25/08/2026.** Périmètre démo **validé par Kévin**, GO de construction donné (D-7).
-> Décisions du 25/08 intégrées : **PI à NSG** (D-8) · **jeu de données figé hybride** (D-9) · **identité visuelle
+> **Statut : CDC v1.2 — GELÉ le 30/08/2026.** Périmètre démo **validé par Kévin**, GO de construction donné (D-7).
+> Décisions du 30/08 intégrées : **PI à NSG** (D-8) · **jeu de données figé hybride** (D-9) · **identité visuelle
 > à décider avec le commanditaire** (D-10) · défauts appliqués sur les questions restées ouvertes
 > (`07-plan-execution-demo.md` §6 : notation /10 au pas de 0,1 · lecture A de la section « API » · suppression
 > dure pour l'Art. 17 · super admin seul pour l'éditorial et les corrections de métadonnées).
 > **Toute évolution du périmètre passe désormais par la règle 1 pour 1** (`01-perimetre-V1.md` §5) : rien n'entre
 > sans que quelque chose sorte. Le gel porte sur le périmètre, pas sur les corrections d'erreurs.
 > *Statut d'origine : PROPOSITION RÉVISÉE, en attente de validation.* [PROUVÉ 19/08 : `NSG/Personae/` ne contient que du contexte, des maquettes HTML statiques et ce dossier `docs/` — zéro ligne de code applicatif]
-> Source de vérité fonctionnelle : `contexte/ex.txt` (brief manuscrit de Kévin) **et `contexte/00-brief-personae.md`, consolidé le 25/08/2026** (le gabarit était resté vide alors que les réponses existaient, dispersées).
+> Source de vérité fonctionnelle : `contexte/ex.txt` (brief manuscrit de Kévin) **et `contexte/00-brief-personae.md`, consolidé le 30/08/2026** (le gabarit était resté vide alors que les réponses existaient, dispersées).
 > Documents liés : `01-perimetre-V1.md` (coupe V1/backlog) · `02-architecture-proposee.md` (ADR) · `03-plan-de-production.md` · `04-questions-arbitrage-kevin.md` · `05-analyse-maquettes-et-DA.md`.
 > **Aucune date de livraison n'est promise dans ce document** (P-VERITE).
 

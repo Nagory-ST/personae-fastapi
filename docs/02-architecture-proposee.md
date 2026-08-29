@@ -1,7 +1,7 @@
 # 02 — Architecture proposée (ADR) — Personae V1
 
-> **Statut : ADR v1.1 — VALIDÉE ET GELÉE le 25/08/2026** (GO de Kévin, D-7). Les décisions D-01→D-21 sont
-> actées, à l'exception de **D-15 et D-19 qui sont RÉVISÉES 25/08** (voir les deux encadrés de révision
+> **Statut : ADR v1.1 — VALIDÉE ET GELÉE le 30/08/2026** (GO de Kévin, D-7). Les décisions D-01→D-21 sont
+> actées, à l'exception de **D-15 et D-19 qui sont RÉVISÉES 30/08** (voir les deux encadrés de révision
 > dans le corps du document, §4). Motif : la décision **D-9 de Kévin (jeu de données figé, démo 100 %
 > hors ligne)** rend ces deux décisions inapplicables. Cette ADR avait été écrite le 19/08 à 14 h 40,
 > **vingt minutes avant** les décisions « démo » de Kévin, et n'avait jamais été repassée dessus.
@@ -1342,9 +1342,9 @@ produit. Règles, sans exception :
 
 ### D-15 — Import paresseux à la demande + amorçage manuel borné
 
-> ### 🔴 RÉVISION 25/08/2026 — D-15 NE S'APPLIQUE PAS À LA DÉMO
+> ### 🔴 RÉVISION 30/08/2026 — D-15 NE S'APPLIQUE PAS À LA DÉMO
 >
-> **Décision D-9 de Kévin (25/08) : jeu de données figé, démo 100 % hors ligne.** L'import paresseux
+> **Décision D-9 de Kévin (30/08) : jeu de données figé, démo 100 % hors ligne.** L'import paresseux
 > décrit ci-dessous place un **appel réseau sur le chemin nominal** (recherche, puis ouverture de fiche) —
 > c'est exactement le risque écarté quand l'option « import live pendant la présentation » a été
 > formellement déconseillée (Q-12/C). Une démo qui dépend d'une API tierce pendant une présentation est
@@ -1470,14 +1470,14 @@ modération, d'historique et de réversion. C'est un autre produit. **Question d
 
 ### D-19 — Images : hotlink CDN en V1, avec la condition de bascule écrite
 
-> ### 🔴 RÉVISION 25/08/2026 — D-19 EST RENVERSÉE : ZÉRO IMAGE TIERCE
+> ### 🔴 RÉVISION 30/08/2026 — D-19 EST RENVERSÉE : ZÉRO IMAGE TIERCE
 >
 > **La décision ci-dessous s'annule elle-même.** Elle énumère quatre conditions de bascule vers la copie
 > locale ; **la condition n° 3 (« besoin hors ligne réel ») est remplie** par la décision D-9 de Kévin.
 > S'y ajoute D-6 (« données fictives ou réelles mais **libres de droit** »), qui exclut de rediffuser des
 > affiches sous droits.
 >
-> **Constat décisif, vérifié sur le code réel des maquettes le 25/08/2026 :**
+> **Constat décisif, vérifié sur le code réel des maquettes le 30/08/2026 :**
 > `grep -oh '<img' page-html/*.html | wc -l` → **0** · `grep -oh '<svg' page-html/*.html | wc -l` → **175**.
 > **Les maquettes n'affichent aucune image importée : les jaquettes sont dessinées en SVG.** La politique
 > « jaquettes maison » n'est donc pas un chantier à ouvrir — c'est un existant à conserver.

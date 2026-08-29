@@ -1,11 +1,11 @@
 # Questions d'arbitrage — décisions actées et décisions restantes
 
-> **Mission PERSONAE-001** · Le Général · 19/08/2026 · **Révision v1.2 — 25/08/2026 : GO de construction donné.**
+> **Mission PERSONAE-001** · Le Général · 19/08/2026 · **Révision v1.2 — 30/08/2026 : GO de construction donné.**
 > Plan d'exécution opérationnel : `07-plan-execution-demo.md` (13 lots, 13 portes de vérification).
 > *Historique : v1.1 — PERSONAE-002 (19/08/2026).*
 > Les décisions rendues par Kévin sont **actées** en section A (avec leur date) et retirées du flux de questions.
 > La section B ne contient QUE ce qui reste ouvert. **Tant que la section B n'est pas traitée et que le
-> périmètre démo a été validé et **le GO de construction a été donné le 25/08/2026** (D-7).
+> périmètre démo a été validé et **le GO de construction a été donné le 30/08/2026** (D-7).
 > Les questions restées ouvertes n'arrêtent plus le chantier : leurs valeurs par défaut sont appliquées
 > et listées dans `07-plan-execution-demo.md` §6. Une seule reste réellement ouverte : **Q-16**.**
 
@@ -22,7 +22,7 @@
 | **D-5** | **Public de la démo** [DÉCLARÉ 19/08] : « la personne avec qui je bosse sur l'application — **c'est une commande à NSG** » | Ex-Q-11 close. Le scénario `06-perimetre-DEMO.md` est calibré **partenaire de conception** : valider les parcours structurants et les partis pris, pas vendre du rêve. Exigence renforcée : **cohérence interne totale du jeu de données** (quelqu'un qui connaît le produit voit la moindre contradiction — leçon des maquettes 124/127/342). ⚠️ Ce fait ouvre le bloc de questions Q-14→Q-18 ci-dessous |
 | **D-6** | **Données de démo** [DÉCLARÉ 19/08] : « fictives ou réelles mais **libres de droit** » | Contrainte intégrée : politique de contenus au CDC §8 (« Droits sur les contenus affichés ») — métadonnées factuelles réelles OK (non protégeables), textes réécrits maison (RG-27), visuels **V-C jaquettes maison + V-B libres vérifiés**, zéro photo réelle de personne. Reco détaillée : Q-12 et `06-perimetre-DEMO.md` |
 
-### Décisions actées le 25/08/2026
+### Décisions actées le 30/08/2026
 
 | # | Décision de Kévin | Conséquences intégrées |
 |---|---|---|
@@ -30,7 +30,7 @@
 | **D-8** | **PI : NSG détient** le code, le nom « Personae » et l'identité visuelle. **Le commanditaire est client** | **Q-15 close.** Q-17 tranchée par voie de conséquence : NSG sera **responsable de traitement** s'il exploite (pas sous-traitant → pas de DPA, mais registre et mentions légales à son nom). Q-18 : **NSG** porte la relation TMDB / OpenLibrary. ⚠️ **Q-16 reste ouverte** — posséder n'est pas avoir écrit le périmètre convenu |
 | **D-9** | **Origine des données de démo : option A** — jeu figé hybride, import unique puis gel | **Q-12 close.** Conséquence non anticipée au 19/08 : **deux ADR deviennent périmées** — D-15 (import paresseux) et D-19 (hotlink CDN). Révision inscrite au lot L1 (`07-plan-execution-demo.md` §2.1) |
 | **D-10** | **Identité visuelle : à décider avec le commanditaire** | **Q-02b reportée, pas close.** Conséquence d'architecture immédiate : le logo devient un **composant unique `<Logo/>` alimenté par un token** — changer d'identité doit coûter une ligne, pas une reprise des 9 écrans. Inscrit à l'ordre du jour de la démo |
-| **Constat 25/08** | **Q-07 (visuels) est close par le code existant** | Vérification sur les 10 maquettes : **`<img>` → 0, `<svg>` inline → 175**. Les jaquettes sont **déjà dessinées en SVG maison**. La politique V-C n'est pas un chantier à ouvrir, c'est un existant à conserver. Zéro risque de droit d'image en démo |
+| **Constat 30/08** | **Q-07 (visuels) est close par le code existant** | Vérification sur les 10 maquettes : **`<img>` → 0, `<svg>` inline → 175**. Les jaquettes sont **déjà dessinées en SVG maison**. La politique V-C n'est pas un chantier à ouvrir, c'est un existant à conserver. Zéro risque de droit d'image en démo |
 
 ---
 

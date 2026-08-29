@@ -1,14 +1,14 @@
 # 07 — Plan d'exécution de la DÉMO Personae
 
-> **Établi le 25/08/2026**, sur GO de Kévin. Prolonge `03-plan-de-production.md` (qui reste le plan
+> **Établi le 30/08/2026**, sur GO de Kévin. Prolonge `03-plan-de-production.md` (qui reste le plan
 > **organisationnel** : phases, divisions, qui fait quoi) — celui-ci est le plan **opérationnel** :
 > lot par lot, avec **une porte de vérification par lot**, comme demandé.
-> **P-VERITE : au 25/08/2026, zéro ligne de code applicatif existe.** Tout ce qui suit est à faire.
+> **P-VERITE : au 30/08/2026, zéro ligne de code applicatif existe.** Tout ce qui suit est à faire.
 > Aucune date calendaire n'est promise. Charges en sessions de travail, estimations révisables.
 
 ---
 
-## 0. Décisions de Kévin du 25/08/2026 — actées
+## 0. Décisions de Kévin du 30/08/2026 — actées
 
 | # | Décision | Conséquence directe |
 |---|---|---|
@@ -19,7 +19,7 @@
 
 ---
 
-## 1. Point de départ — ce qui existe VRAIMENT [PROUVÉ 25/08/2026]
+## 1. Point de départ — ce qui existe VRAIMENT [PROUVÉ 30/08/2026]
 
 | Actif | État réel | Réutilisable ? |
 |---|---|---|
@@ -35,7 +35,7 @@
 
 ## 2. Corrections préalables — à traiter AVANT le premier commit
 
-### 2.1 Deux ADR sont périmées par les décisions du 19-25/08 — elles doivent être révisées
+### 2.1 Deux ADR sont périmées par les décisions du 19-30/08 — elles doivent être révisées
 
 L'ADR a été écrite à 14 h 40 le 19/08 ; les décisions « démo » sont tombées à 15 h 00. Elle n'a jamais
 été repassée dessus. Deux décisions structurantes sont désormais **en contradiction directe** avec le
@@ -83,7 +83,7 @@ zéro risque de droit d'image en démo, zéro requête sortante, CSP stricte gra
 > Une case cochée sans preuve est un mensonge de statut (LL-012). Toute preuve est une **commande dont
 > la sortie est collée** au registre §5, jamais une affirmation.
 
-### L0 — Préflight environnement *(0,5 session · titulaire : Bastien)* ✅ **EXÉCUTÉ le 25/08/2026**
+### L0 — Préflight environnement *(0,5 session · titulaire : Bastien)* ✅ **EXÉCUTÉ le 30/08/2026**
 Docker Desktop up, ports libres, aucun conflit avec les autres stacks du poste.
 **Porte V-0** : `docker ps` répond · ports vérifiés libres · si Docker est HS →
 **ticket P-ENV ouvert dans `ARMEE/GENERAL/tickets-env.md`, et le lot suivant ne démarre pas** (LL-013 : 3 semaines perdues).
@@ -215,7 +215,7 @@ Les 13 portes se vérifient toutes. **Quatre arrêtent le chantier si elles éch
 
 | Lot | Porte | Preuve exigible (commande / sortie) | Vérifié par | État |
 |---|---|---|---|---|
-| L0 | V-0 | `docker ps` + ports libres | Kévin/CC | ✅ **25/08** — voir §8. Docker UP v29.6.2 · **3000 occupé** → web sur **3001** |
+| L0 | V-0 | `docker ps` + ports libres | Kévin/CC | ✅ **30/08** — voir §8. Docker UP v29.6.2 · **3000 occupé** → web sur **3001** |
 | L1 | V-1 | `grep` des 2 révisions ADR + CDC gelé | Théo / Antoine | ⬜ |
 | L2 | V-2 | DA 10 points + verdict Max + **validation Kévin** | Jade / Max / Kévin | ⬜ |
 | L3 | V-3 | tous services `healthy` + CI verte + 0 secret versionné | Alexis | ⬜ |
@@ -251,7 +251,7 @@ Ces points ne bloquent aucun lot. **Ils sont appliqués tels quels si Kévin ne 
 ### Le seul point qui reste vraiment ouvert : Q-16 — le cadre contractuel
 
 D-8 tranche **qui possède** (NSG). Ce qui n'est écrit nulle part : **le périmètre convenu avec le client,
-la contrepartie, et l'échéance.** Aucun document contractuel n'existe au dossier [INCONNU 25/08].
+la contrepartie, et l'échéance.** Aucun document contractuel n'existe au dossier [INCONNU 30/08].
 
 Ce n'est pas bloquant pour construire — **ça le devient au moment où le client attend quelque chose que
 personne n'a écrit.** Les garde-fous anti-feature-creep de `01-perimetre-V1.md` §5 ne valent que si le
@@ -274,7 +274,7 @@ périmètre est **opposable**. Une page suffit : périmètre démo, ce qui n'y e
 
 ---
 
-*Plan d'exécution établi le 25/08/2026 sur GO de Kévin (D-7). Il s'exécute lot par lot, porte par porte.
+*Plan d'exécution établi le 30/08/2026 sur GO de Kévin (D-7). Il s'exécute lot par lot, porte par porte.
 Rien n'est construit à ce jour.*
 
 
@@ -285,7 +285,7 @@ Rien n'est construit à ce jour.*
 > **La règle de Kévin appliquée à la lettre : une porte n'est franchie que par une sortie de commande collée.**
 > Ce journal est le seul endroit où une porte peut être déclarée franchie. Pas de coche sans preuve datée.
 
-### V-0 — Préflight environnement · 25/08/2026 · ✅ FRANCHIE avec réserve
+### V-0 — Préflight environnement · 30/08/2026 · ✅ FRANCHIE avec réserve
 
 ```
 $ docker ps --format "table {{.Names}}	{{.Status}}	{{.Ports}}"

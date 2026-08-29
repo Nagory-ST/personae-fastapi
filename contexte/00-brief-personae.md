@@ -1,6 +1,6 @@
 ---
 projet: Personae
-statut: CONSOLIDÉ le 25/08/2026 — pré-rempli depuis les sources, à corriger par Kévin
+statut: CONSOLIDÉ le 30/08/2026 — pré-rempli depuis les sources, à corriger par Kévin
 cree_le: 2026-08-19
 consolide_le: 2026-08-25
 sources: ex.txt (brief brut Kévin) · 9 maquettes page-html/ · décisions D-1→D-6 du 19/08 (docs/04-questions-arbitrage-kevin.md §A)
@@ -87,7 +87,7 @@ Ce qui change à chaque étape :
   re-vérification OpenLibrary, obligations DSA de modération dès qu'il y a du contenu public de tiers,
   DPA si NSG est sous-traitant. **Modèle économique : [INCONNU].**
 
-## 9. Ce qui existe DÉJÀ sur disque [PROUVÉ 25/08/2026]
+## 9. Ce qui existe DÉJÀ sur disque [PROUVÉ 30/08/2026]
 
 | Chemin | Contenu | Nature |
 |---|---|---|
