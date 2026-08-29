@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Personae — planche de validation DA</title>
+<!-- Outil de travail interne, pas un livrable de démo : il charge les polices
+     depuis Google Fonts pour la fidélité. Sans réseau, le repli système
+     s'applique et la planche reste lisible. La contrainte hors ligne du lot L9
+     porte sur l'application, pas sur cette planche. -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--color-bg); color: var(--color-text);
+    font-family: var(--font-ui); line-height: var(--leading-body);
+    padding: var(--space-12) var(--space-8); max-width: 1180px; margin: 0 auto;
+  }
+  h1 { font-family: var(--font-display); font-size: var(--text-display);
+       letter-spacing: var(--tracking-title); line-height: var(--leading-title); }
+  h2 { font-family: var(--font-display); font-size: var(--text-title);
+       margin: var(--space-12) 0 var(--space-4); color: var(--color-text-accent); }
+  .sub { color: var(--color-text-secondary); font-size: var(--text-body); margin-top: var(--space-2); }
+  .grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .swatch { border: 1px solid var(--card-border); border-radius: var(--card-radius); overflow: hidden; }
+  .swatch .chip { height: 72px; }
+  .swatch .info { padding: var(--space-3); background: var(--card-bg); }
+  .swatch code { font-size: var(--text-micro); color: var(--color-text-secondary); }
+  .swatch .name { font-size: var(--text-ui); font-weight: 600; }
+  .card { background: var(--card-bg); border: 1px solid var(--card-border);
+          border-radius: var(--card-radius); padding: var(--card-padding); }
+  .row { display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: center; }
+  .btn { font-family: var(--font-ui); font-size: var(--text-ui); font-weight: 600;
+         padding: var(--btn-padding); border-radius: var(--btn-radius); border: 0; cursor: pointer;
+         background: var(--btn-bg-primary); color: var(--btn-fg-primary);
+         transition: background var(--motion-base) var(--ease-out); }
+  .btn:hover { background: var(--color-accent-hover); }
+  .btn.ghost { background: transparent; color: var(--color-text-accent); border: 1px solid var(--card-border); }
+  .btn.ghost:hover { background: var(--color-surface-glass); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .tag { display: inline-block; padding: var(--tag-padding); border-radius: var(--tag-radius);
+         background: var(--color-surface-glass); border: 1px solid var(--card-border);
+         font-size: var(--text-micro); font-weight: 600; letter-spacing: var(--tracking-micro);
+         text-transform: uppercase; color: var(--color-text-secondary); }
+  table { border-collapse: collapse; width: 100%; font-size: var(--text-ui); }
+  th, td { text-align: left; padding: var(--space-3) var(--space-4);
+           border-bottom: 1px solid var(--card-border); }
+  th { color: var(--color-text-secondary); font-size: var(--text-micro);
+       text-transform: uppercase; letter-spacing: var(--tracking-micro); }
+  .ok { color: var(--color-success); font-weight: 600; }
+  .ko { color: var(--color-danger); font-weight: 600; }
+  .rating { font-family: var(--font-display); font-size: var(--text-title);
+            font-weight: 700; color: var(--rating-color); }
+  .work-title { font-family: var(--font-display); font-size: var(--text-heading); font-weight: 600; }
+  .meta { font-size: var(--text-meta); color: var(--color-text-secondary); }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+  .compare > div { padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-surface); }
+  .avant { color: #6d5b6e; }   /* volontairement en dur : c'est la valeur REFUSÉE */
+  .apres { color: var(--color-text-secondary); }
+  footer { margin-top: var(--space-12); padding-top: var(--space-6);
+           border-top: 1px solid var(--card-border); color: var(--color-text-secondary);
+           font-size: var(--text-meta); }
+</style>
+</head>
+<body>
+
+<h1>Personae — planche de validation</h1>
+<p class="sub">Direction Artistique du lot L2 · 30/08/2026 · rendue avec <code>design/tokens.css</code>,
+les tokens réels. Ce que tu vois ici est exactement ce que le front utilisera.</p>
+
+<h2>Palette sémantique</h2>
+<div class="grid">
+  <div class="swatch"><div class="chip" style="background:var(--color-bg)"></div>
+    <div class="info"><div class="name">fond</div><code>--color-bg · #0B132B</code></div></div>
+  <div class="swatch"><div class="chip" style="background:var(--color-surface)"></div>
+    <div class="info"><div class="name">surface</div><code>--color-surface · #1C2541</code></div></div>
+  <div class="swatch"><div class="chip" style="background:var(--color-accent)"></div>
+    <div class="info"><div class="name">accent — cuivre</div><code>--color-accent · #E9B1A6</code></div></div>
+  <div class="swatch"><div class="chip" style="background:var(--color-text)"></div>
+    <div class="info"><div class="name">texte</div><code>--color-text · #F0E6E6</code></div></div>
+  <div class="swatch"><div class="chip" style="background:var(--color-text-soft)"></div>
+    <div class="info"><div class="name">texte adouci</div><code>--color-text-soft · #F2D6D6</code></div></div>
+  <div class="swatch"><div class="chip" style="background:var(--color-text-secondary)"></div>
+    <div class="info"><div class="name">texte secondaire <span class="ok">corrigé</span></div><code>--color-text-secondary · #9C889D</code></div></div>
+  <div class="swatch"><div class="chip" style="background:var(--color-success)"></div>
+    <div class="info"><div class="name">succès</div><code>--color-success · #34D399</code></div></div>
+  <div class="swatch"><div class="chip" style="background:var(--color-danger)"></div>
+    <div class="info"><div class="name">erreur</div><code>--color-danger · #F87171</code></div></div>
+</div>
+
+<h2>La correction qui compte : lisibilité des métadonnées</h2>
+<p class="sub">Ton <code>mauve</code> d'origine porte le texte le plus petit de l'interface — années,
+genres, rôles, compteurs, en 9 à 12 px. À 2,43:1 sur une surface, il est sous le seuil d'accessibilité.
+La teinte et la saturation sont <strong>inchangées</strong> : seule la luminosité monte.</p>
+<div class="compare">
+  <div>
+    <span class="tag">avant · #6D5B6E</span>
+    <p class="avant" style="font-size:var(--text-meta); margin-top:var(--space-3)">2016 · Comédie musicale · Drame</p>
+    <p class="avant" style="font-size:var(--text-micro)">Réalisé par Damien Chazelle · 128 min</p>
+    <p style="margin-top:var(--space-3)"><span class="ko">2,43:1 — échec AA</span></p>
+  </div>
+  <div>
+    <span class="tag">après · #9C889D</span>
+    <p class="apres" style="font-size:var(--text-meta); margin-top:var(--space-3)">2016 · Comédie musicale · Drame</p>
+    <p class="apres" style="font-size:var(--text-micro)">Réalisé par Damien Chazelle · 128 min</p>
+    <p style="margin-top:var(--space-3)"><span class="ok">4,62:1 — AA</span></p>
+  </div>
+</div>
+
+<h2>Typographie — 7 tailles au lieu de 15</h2>
+<div class="card">
+  <p style="font-family:var(--font-display); font-size:var(--text-display); font-weight:700; letter-spacing:var(--tracking-title)">La La Land</p>
+  <p style="font-family:var(--font-display); font-size:var(--text-title); font-weight:700">Titre de section — 22px</p>
+  <p style="font-family:var(--font-display); font-size:var(--text-heading); font-weight:600">Sous-titre, titre de carte — 18px</p>
+  <p style="font-size:var(--text-body); margin-top:var(--space-3)">Texte courant et avis — 14px, Inter, interligne 1.5. C'est le corps dans lequel se lisent les avis des comptes suivis.</p>
+  <p style="font-size:var(--text-ui)">Libellés, boutons, navigation — 13px</p>
+  <p class="meta">Métadonnées — 12px, plancher pour un texte porteur de sens</p>
+  <p style="font-size:var(--text-micro); font-weight:600; letter-spacing:var(--tracking-micro); text-transform:uppercase; color:var(--color-text-secondary)">Étiquette micro — 11px</p>
+</div>
+
+<h2>Composants</h2>
+<div class="row" style="margin-bottom:var(--space-6)">
+  <button class="btn">Noter cette œuvre</button>
+  <button class="btn ghost">Ajouter à ma collection</button>
+  <button class="btn" disabled>Indisponible</button>
+  <span class="tag">Film</span><span class="tag">Livre</span><span class="tag">Adapté de</span>
+</div>
+<p class="sub" style="margin-bottom:var(--space-4)">Navigue au clavier avec Tab : l'anneau de focus cuivré
+est visible sur chaque élément. Aucune des 10 maquettes n'en avait.</p>
+
+<div class="grid">
+  <div class="card">
+    <div class="work-title">La La Land</div>
+    <div class="meta">2016 · Film</div>
+    <div class="rating" style="margin-top:var(--space-3)">8,7</div>
+    <div class="meta">sur 142 avis</div>
+  </div>
+  <div class="card">
+    <div class="work-title">État vide</div>
+    <p class="meta" style="margin-top:var(--space-2)">Ta collection est vide. Explore le catalogue pour y ajouter une première œuvre.</p>
+    <button class="btn ghost" style="margin-top:var(--space-3)">Explorer</button>
+  </div>
+  <div class="card">
+    <div class="work-title">Hors périmètre</div>
+    <p class="meta" style="margin-top:var(--space-2)">Prévu — hors périmètre de cette démonstration.</p>
+    <span class="tag" style="margin-top:var(--space-3)">Débats</span>
+  </div>
+</div>
+
+<h2>Contrastes mesurés</h2>
+<table>
+  <tr><th>usage</th><th>sur fond</th><th>sur surface</th><th>verdict</th></tr>
+  <tr><td>texte courant</td><td>15,03</td><td>12,35</td><td class="ok">AAA</td></tr>
+  <tr><td>texte adouci</td><td>13,45</td><td>11,05</td><td class="ok">AAA</td></tr>
+  <tr><td>accent cuivre</td><td>9,90</td><td>8,13</td><td class="ok">AAA</td></tr>
+  <tr><td>texte secondaire <em>(corrigé)</em></td><td>5,62</td><td>4,62</td><td class="ok">AA</td></tr>
+  <tr><td>texte secondaire <em>(d'origine)</em></td><td>2,95</td><td>2,43</td><td class="ko">échec</td></tr>
+</table>
+
+<h2>Ce qui reste à décider</h2>
+<div class="card">
+  <p><strong>L'identité visuelle</strong> — masque de théâtre doré ou monogramme « P » cuivre.
+  Tu as choisi d'en décider avec le commanditaire.</p>
+  <p class="meta" style="margin-top:var(--space-3)">La DA isole ce choix dans un composant <code>Logo</code>
+  unique : en changer coûtera un fichier, pas les 9 écrans. Rien d'autre dans cette planche ne dépend
+  de cette décision.</p>
+</div>
+
+<footer>
+  Planche générée à partir de <code>design/tokens.css</code> — lot L2, porte V-2.<br>
+  Vérification exécutable : <code>python scripts/check_contrast.py</code> · intégrée à la CI (étape 5/5).<br>
+  <strong>Aucune ligne de front ne sera écrite avant ta validation de cette DA</strong> (protocole P-DA).
+</footer>
+
+</body>
+</html>
