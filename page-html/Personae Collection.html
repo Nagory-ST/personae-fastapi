@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personae — Ma Collection</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body,#root{height:100%;width:100%}
+  body{background:#0B132B;font-family:'Inter',sans-serif;color:#F0E6E6;min-width:1440px;overflow-x:hidden}
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(233,177,166,0.2);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const C = {
+  night:'#0B132B', dark:'#1C2541', mauve:'#6D5B6E',
+  rose:'#F2D6D6', copper:'#E9B1A6', text:'#F0E6E6',
+  glass:'rgba(255,255,255,0.05)', glassBorder:'rgba(233,177,166,0.12)',
+};
+
+/* ── LOGO ── */
+const Logo = () => (
+  <div style={{display:'flex',alignItems:'center',gap:10}}>
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <text x="3" y="30" fill={C.copper} fontFamily="Playfair Display,Georgia,serif" fontSize="32" fontWeight="700" fontStyle="italic">P</text>
+      <path d="M29,4 L30.2,8 L34,9 L30.2,10 L29,14 L27.8,10 L24,9 L27.8,8 Z" fill={C.copper}/>
+    </svg>
+    <span style={{fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,letterSpacing:6,color:C.copper}}>PERSONAE</span>
+  </div>
+);
+
+/* ── SIDEBAR ── */
+const navItems = [
+  {key:'home',       label:'Accueil',       d:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10"},
+  {key:'explore',    label:'Explorer',      d:"M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M21 21l-4.35-4.35"},
+  {key:'collection', label:'Ma Collection', d:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"},
+  {key:'debate',     label:'Débats',        d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"},
+  {key:'quiz',       label:'Quiz & Défis',  d:"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"},
+  {key:'activity',   label:'Activité',      d:"M22 12h-4l-3 9L9 3l-3 9H2"},
+];
+const Sidebar = ({active}) => {
+  const [hov, setHov] = useState(null);
+  return (
+    <aside style={{width:240,minWidth:240,background:C.dark,height:'100vh',position:'fixed',left:0,top:0,display:'flex',flexDirection:'column',borderRight:`1px solid ${C.glassBorder}`,zIndex:100}}>
+      <div style={{padding:'28px 24px 24px'}}><Logo/></div>
+      <nav style={{flex:1,padding:'0 12px',display:'flex',flexDirection:'column',gap:2}}>
+        {navItems.map(item => {
+          const on=item.key===active, h=hov===item.key;
+          return (
+            <div key={item.key} onMouseEnter={()=>setHov(item.key)} onMouseLeave={()=>setHov(null)}
+              style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',
+                background:on?'rgba(233,177,166,0.1)':h?'rgba(255,255,255,0.03)':'transparent',
+                color:on?C.copper:h?C.rose:C.mauve,transition:'all 0.18s'}}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d={item.d}/></svg>
+              <span style={{fontSize:13,fontWeight:on?600:400}}>{item.label}</span>
+              {on&&<div style={{marginLeft:'auto',width:4,height:20,background:C.copper,borderRadius:2}}/>}
+            </div>
+          );
+        })}
+        <div style={{height:1,background:C.glassBorder,margin:'12px 4px'}}/>
+        <div onMouseEnter={()=>setHov('profile')} onMouseLeave={()=>setHov(null)}
+          style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',
+            color:hov==='profile'?C.rose:C.mauve,transition:'all 0.18s'}}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+          <span style={{fontSize:13}}>Mon Profil</span>
+        </div>
+      </nav>
+      <div style={{padding:'16px 20px',borderTop:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',gap:12}}>
+        <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose,flexShrink:0}}>A</div>
+        <div>
+          <div style={{fontSize:13,fontWeight:600,color:C.text}}>Alexandre</div>
+          <div style={{fontSize:11,color:C.mauve}}>Cinéphile · Niv. 8</div>
+        </div>
+      </div>
+    </aside>
+  );
+};
+
+/* ── HEADER ── */
+const Header = () => (
+  <header style={{position:'fixed',top:0,left:240,right:0,height:60,background:'rgba(11,19,43,0.92)',backdropFilter:'blur(12px)',borderBottom:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',padding:'0 32px',gap:24,zIndex:90}}>
+    <div style={{flex:1,maxWidth:520,margin:'0 auto',display:'flex',alignItems:'center',gap:10,background:'rgba(28,37,65,0.8)',border:`1px solid ${C.glassBorder}`,borderRadius:10,padding:'9px 16px'}}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round" opacity="0.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span style={{fontSize:13,color:'rgba(240,230,230,0.3)'}}>Rechercher un film, un artiste, une œuvre…</span>
+      <span style={{marginLeft:'auto',fontSize:11,color:'rgba(240,230,230,0.18)',fontFamily:'monospace'}}>⌘K</span>
+    </div>
+    <div style={{display:'flex',alignItems:'center',gap:12,marginLeft:'auto'}}>
+      <div style={{position:'relative',width:36,height:36,borderRadius:9,background:'rgba(233,177,166,0.06)',border:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div style={{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:'50%',background:C.copper,border:`2px solid ${C.dark}`}}/>
+      </div>
+      <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose}}>A</div>
+    </div>
+  </header>
+);
+
+/* ── DATA ── */
+const grads = [
+  'linear-gradient(155deg,#1a0a2e 0%,#3d1c52 50%,#e8a87c 100%)',
+  'linear-gradient(155deg,#0a1628 0%,#162544 45%,#2a5a9a 100%)',
+  'linear-gradient(155deg,#0a0a0a 0%,#1a0505 45%,#8b1a00 100%)',
+  'linear-gradient(155deg,#0a1a1a 0%,#2d4a3e 50%,#4a8a6a 100%)',
+  'linear-gradient(155deg,#1a0a05 0%,#3d2010 45%,#c4803a 100%)',
+  'linear-gradient(155deg,#0a0a1a 0%,#1a0a2e 50%,#5a1a7e 100%)',
+  'linear-gradient(155deg,#050510 0%,#0a0820 45%,#1a1a6e 100%)',
+  'linear-gradient(155deg,#0a1a05 0%,#1a3a0a 45%,#3a7a1a 100%)',
+  'linear-gradient(155deg,#1a1005 0%,#3a2a05 45%,#9a7a10 100%)',
+  'linear-gradient(155deg,#1a0505 0%,#3a0a0a 45%,#9a2a2a 100%)',
+  'linear-gradient(155deg,#050a1a 0%,#0a1a3a 45%,#1a3a8a 100%)',
+  'linear-gradient(155deg,#0a0a05 0%,#2a2a0a 45%,#7a7a1a 100%)',
+];
+
+const filmData = [
+  {title:'Parasite',            author:'Bong Joon-ho',       note:9.5, fav:true,  heart:true,  vu:true,  g:0 },
+  {title:'La La Land',          author:'Damien Chazelle',    note:8.9, fav:true,  heart:false, vu:true,  g:4 },
+  {title:'Inception',           author:'Christopher Nolan',  note:9.2, fav:false, heart:true,  vu:true,  g:1 },
+  {title:'Portrait de la jeune fille en feu', author:'Céline Sciamma', note:9.0, fav:true, heart:true, vu:true, g:5 },
+  {title:'The Favourite',       author:'Yórgos Lánthimos',   note:8.4, fav:false, heart:false, vu:true,  g:6 },
+  {title:'Annihilation',        author:'Alex Garland',       note:8.6, fav:true,  heart:false, vu:true,  g:3 },
+  {title:'Drive My Car',        author:'Ryûsuke Hamaguchi',  note:9.1, fav:true,  heart:true,  vu:true,  g:7 },
+  {title:'Aftersun',            author:'Charlotte Wells',    note:9.3, fav:true,  heart:true,  vu:true,  g:2 },
+  {title:'Dune',                author:'Denis Villeneuve',   note:8.8, fav:false, heart:false, vu:false, g:8 },
+  {title:'Spencer',             author:'Pablo Larraín',      note:8.1, fav:false, heart:false, vu:false, g:9 },
+  {title:'The Lighthouse',      author:'Robert Eggers',      note:8.7, fav:true,  heart:false, vu:true,  g:10},
+  {title:'Midsommar',           author:'Ari Aster',          note:8.3, fav:false, heart:false, vu:false, g:11},
+];
+
+const filterCounts = {
+  'Tout':10, 'Vu':8, 'À voir':3, 'Favoris':6, 'Coups de cœur':5,
+};
+
+/* ── DONUT CHART ── */
+const DonutChart = () => {
+  // Segments: Cinema 85%, Music 72%, Theatre 68%, Series 55%, Books 40%
+  // Displayed as proportional arcs on a donut
+  const r = 70, cx = 90, cy = 90;
+  const circ = 2 * Math.PI * r;
+  const segments = [
+    { pct:0.85, color:C.copper,      label:'Cinéma',  val:'85%' },
+    { pct:0.72, color:'#c4aec5',     label:'Musique', val:'72%' },
+    { pct:0.68, color:'#9b8ea0',     label:'Théâtre', val:'68%' },
+    { pct:0.55, color:'rgba(233,177,166,0.45)', label:'Séries', val:'55%' },
+    { pct:0.40, color:'rgba(242,214,214,0.35)', label:'Livres',  val:'40%' },
+  ];
+  // Build arcs as proportional slices
+  const total = segments.reduce((s,x) => s + x.pct, 0);
+  let offset = 0;
+  const arcs = segments.map(seg => {
+    const dash = (seg.pct / total) * circ * 0.88; // 88% fill, 12% gap
+    const gap  = circ - dash;
+    const rot  = (offset / total) * 360 - 90;
+    offset += seg.pct;
+    return { ...seg, dash, gap, rot };
+  });
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:20}}>
+      {/* SVG donut */}
+      <div style={{position:'relative'}}>
+        <svg width="180" height="180" viewBox="0 0 180 180">
+          {/* Track */}
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="18"/>
+          {arcs.map((a,i) => (
+            <circle key={i} cx={cx} cy={cy} r={r} fill="none"
+              stroke={a.color} strokeWidth="18" strokeLinecap="round"
+              strokeDasharray={`${a.dash} ${a.gap}`}
+              strokeDashoffset={-((offset - a.pct) / total) * circ}
+              style={{transform:`rotate(${a.rot}deg)`,transformOrigin:`${cx}px ${cy}px`}}
+            />
+          ))}
+          {/* Center */}
+          <text x={cx} y={cy - 8} textAnchor="middle" fontFamily="Playfair Display,serif" fontSize="24" fontWeight="700" fill={C.copper}>78%</text>
+          <text x={cx} y={cy + 10} textAnchor="middle" fontFamily="Inter,sans-serif" fontSize="9" fill={C.mauve}>affinité</text>
+          <text x={cx} y={cy + 22} textAnchor="middle" fontFamily="Inter,sans-serif" fontSize="9" fill={C.mauve}>globale</text>
+        </svg>
+      </div>
+
+      {/* Legend */}
+      <div style={{width:'100%',display:'flex',flexDirection:'column',gap:10}}>
+        {segments.map((s,i) => (
+          <div key={i}>
+            <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}>
+              <div style={{width:8,height:8,borderRadius:'50%',background:s.color,flexShrink:0}}/>
+              <span style={{fontSize:12,color:C.text,flex:1}}>{s.label}</span>
+              <span style={{fontSize:12,fontWeight:600,color:C.copper}}>{s.val}</span>
+            </div>
+            <div style={{height:3,background:'rgba(255,255,255,0.06)',borderRadius:2,overflow:'hidden',marginLeft:16}}>
+              <div style={{height:'100%',width:s.val,background:`linear-gradient(to right, rgba(233,177,166,0.4), ${s.color})`,borderRadius:2,transition:'width 0.8s ease'}}/>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ── COLLECTION CARD ── */
+const CollectionCard = ({item}) => {
+  const [hov, setHov] = useState(false);
+  return (
+    <div onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{background:hov?'rgba(255,255,255,0.07)':C.glass,
+        border:`1px solid ${hov?'rgba(233,177,166,0.3)':C.glassBorder}`,
+        borderRadius:12,overflow:'hidden',cursor:'pointer',backdropFilter:'blur(8px)',
+        boxShadow:hov?'0 8px 28px rgba(233,177,166,0.1)':'none',
+        transform:hov?'translateY(-4px) scale(1.01)':'none',transition:'all 0.22s ease',
+        position:'relative'}}>
+
+      {/* Cover */}
+      <div style={{height:148,background:grads[item.g],position:'relative'}}>
+        <div style={{position:'absolute',inset:0,background:'linear-gradient(to top,rgba(11,19,43,0.85) 0%,transparent 60%)'}}/>
+
+        {/* Heart badge */}
+        {item.heart && (
+          <div style={{position:'absolute',top:10,right:10,width:28,height:28,borderRadius:'50%',
+            background:'rgba(233,177,166,0.2)',backdropFilter:'blur(6px)',
+            border:`1px solid rgba(233,177,166,0.35)`,
+            display:'flex',alignItems:'center',justifyContent:'center'}}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill={C.copper} stroke="none">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </div>
+        )}
+
+        {/* Vu badge */}
+        {item.vu && (
+          <div style={{position:'absolute',bottom:10,left:10,display:'flex',alignItems:'center',gap:4,
+            padding:'3px 8px',borderRadius:5,background:'rgba(16,185,129,0.15)',
+            border:'1px solid rgba(16,185,129,0.25)'}}>
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#34D399" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span style={{fontSize:9,color:'#34D399',fontWeight:600}}>Vu</span>
+          </div>
+        )}
+        {!item.vu && (
+          <div style={{position:'absolute',bottom:10,left:10,padding:'3px 8px',borderRadius:5,
+            background:'rgba(233,177,166,0.1)',border:`1px solid ${C.glassBorder}`}}>
+            <span style={{fontSize:9,color:C.mauve,fontWeight:500}}>À voir</span>
+          </div>
+        )}
+      </div>
+
+      {/* Body */}
+      <div style={{padding:'12px 14px'}}>
+        <div style={{fontFamily:'Playfair Display,serif',fontSize:13,fontWeight:600,
+          color:C.text,lineHeight:1.35,marginBottom:3,
+          whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{item.title}</div>
+        <div style={{fontSize:11,color:C.mauve,marginBottom:9,
+          whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{item.author}</div>
+
+        {/* Footer */}
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          {/* Note */}
+          <div style={{display:'flex',alignItems:'center',gap:4}}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill={C.copper} stroke="none">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+            <span style={{fontFamily:'Playfair Display,serif',fontSize:13,fontWeight:700,color:C.copper}}>{item.note}</span>
+            <span style={{fontSize:9,color:C.mauve}}>/10</span>
+          </div>
+          {/* Fav */}
+          <div style={{display:'flex',alignItems:'center',gap:5}}>
+            {item.fav && (
+              <div style={{padding:'2px 8px',borderRadius:4,
+                background:'rgba(233,177,166,0.12)',border:`1px solid rgba(233,177,166,0.2)`}}>
+                <span style={{fontSize:9,color:C.copper,fontWeight:600}}>★ Favori</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── MAIN PAGE ── */
+const CollectionPage = () => {
+  const tabs = ['Films','Séries','Musique','Livres','Podcasts','Documentaires','Vidéos'];
+  const subFilters = ['Tout','Vu','À voir','Favoris','Coups de cœur'];
+  const [activeTab, setActiveTab] = useState('Films');
+  const [activeFilter, setActiveFilter] = useState('Tout');
+  const [sortOpen, setSortOpen] = useState(false);
+  const [sort, setSort] = useState('Date d\'ajout');
+
+  const sortOptions = ['Date d\'ajout','Note','Titre A–Z','Titre Z–A','Année'];
+
+  const filtered = filmData.filter(f => {
+    if (activeFilter === 'Vu')           return f.vu;
+    if (activeFilter === 'À voir')       return !f.vu;
+    if (activeFilter === 'Favoris')      return f.fav;
+    if (activeFilter === 'Coups de cœur') return f.heart;
+    return true;
+  });
+
+  const countLabel = {
+    'Films':'127 films dans votre collection',
+    'Séries':'58 séries dans votre collection',
+    'Musique':'203 albums dans votre collection',
+    'Livres':'37 livres dans votre collection',
+    'Podcasts':'22 podcasts dans votre collection',
+    'Documentaires':'14 documentaires dans votre collection',
+    'Vidéos':'9 vidéos dans votre collection',
+  };
+
+  return (
+    <div style={{display:'flex',minHeight:'100vh',background:C.night}}>
+      <Sidebar active="collection"/>
+      <div style={{marginLeft:240,flex:1,paddingTop:60,minHeight:'100vh'}}>
+        <Header/>
+        <main style={{padding:'0 0 80px'}}>
+
+          {/* ── TABS BAR ── */}
+          <div style={{padding:'0 48px',borderBottom:`1px solid ${C.glassBorder}`,
+            background:'rgba(28,37,65,0.2)',backdropFilter:'blur(8px)',
+            position:'sticky',top:60,zIndex:80}}>
+            <div style={{display:'flex',alignItems:'flex-end',gap:0,paddingTop:20}}>
+              {tabs.map(tab => {
+                const on = tab === activeTab;
+                return (
+                  <button key={tab} onClick={()=>{ setActiveTab(tab); setActiveFilter('Tout'); }}
+                    style={{padding:'10px 20px',background:'none',border:'none',cursor:'pointer',
+                      borderBottom:`2px solid ${on?C.copper:'transparent'}`,
+                      color:on?C.copper:C.mauve,
+                      fontSize:13,fontWeight:on?600:400,
+                      transition:'all 0.18s',marginBottom:-1,
+                      fontFamily:'Inter,sans-serif',letterSpacing:0.2}}>
+                    {tab}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── CONTENT AREA ── */}
+          <div style={{display:'grid',gridTemplateColumns:'1fr 300px',gap:0,alignItems:'start'}}>
+
+            {/* LEFT — main grid */}
+            <div style={{padding:'28px 48px 40px 48px'}}>
+
+              {/* Sub-filters + counter + sort */}
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:24}}>
+                <div style={{display:'flex',alignItems:'center',gap:8}}>
+                  {subFilters.map(f => {
+                    const on = f === activeFilter;
+                    return (
+                      <button key={f} onClick={()=>setActiveFilter(f)}
+                        style={{padding:'6px 16px',borderRadius:20,fontSize:12,fontWeight:on?600:400,
+                          border:`1px solid ${on?C.copper:C.glassBorder}`,
+                          background:on?C.copper:'rgba(28,37,65,0.5)',
+                          color:on?C.night:C.mauve,cursor:'pointer',transition:'all 0.16s'}}>
+                        {f}{on && filterCounts[f] ? ` · ${filterCounts[f]}` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Sort + count */}
+                <div style={{display:'flex',alignItems:'center',gap:12}}>
+                  <span style={{fontSize:12,color:C.mauve,fontStyle:'italic'}}>
+                    {activeFilter==='Tout' ? countLabel[activeTab] : `${filtered.length} résultats`}
+                  </span>
+                  {/* Sort dropdown */}
+                  <div style={{position:'relative'}}>
+                    <div onClick={()=>setSortOpen(o=>!o)}
+                      style={{display:'flex',alignItems:'center',gap:8,padding:'7px 14px',
+                        background:'rgba(28,37,65,0.6)',border:`1px solid ${sortOpen?'rgba(233,177,166,0.35)':C.glassBorder}`,
+                        borderRadius:8,cursor:'pointer',fontSize:12,color:C.text,transition:'border 0.15s'}}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="1.8" strokeLinecap="round">
+                        <path d="M3 6h18M6 12h12M9 18h6"/>
+                      </svg>
+                      {sort}
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="2"
+                        style={{transform:sortOpen?'rotate(180deg)':'none',transition:'transform 0.18s'}}>
+                        <polyline points="6 9 12 15 18 9"/>
+                      </svg>
+                    </div>
+                    {sortOpen && (
+                      <div style={{position:'absolute',right:0,top:'calc(100% + 6px)',
+                        background:'#1C2541',border:`1px solid ${C.glassBorder}`,
+                        borderRadius:10,padding:'6px',zIndex:200,boxShadow:'0 12px 32px rgba(0,0,0,0.4)',minWidth:160}}>
+                        {sortOptions.map(opt => (
+                          <div key={opt} onClick={()=>{setSort(opt);setSortOpen(false)}}
+                            style={{padding:'8px 12px',borderRadius:7,fontSize:12,cursor:'pointer',
+                              color:sort===opt?C.copper:C.text,
+                              background:sort===opt?'rgba(233,177,166,0.1)':'transparent'}}>{opt}</div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Grid */}
+              {activeTab === 'Films' ? (
+                filtered.length > 0 ? (
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:20}}>
+                    {filtered.map((item,i) => <CollectionCard key={i} item={item}/>)}
+                  </div>
+                ) : (
+                  <div style={{padding:'60px 0',display:'flex',flexDirection:'column',alignItems:'center',gap:16}}>
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="1" strokeLinecap="round" opacity="0.5">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </svg>
+                    <span style={{fontSize:15,color:C.mauve,fontStyle:'italic'}}>Aucune œuvre dans cette catégorie</span>
+                  </div>
+                )
+              ) : (
+                <div style={{padding:'60px 0',display:'flex',flexDirection:'column',alignItems:'center',gap:16}}>
+                  <div style={{width:64,height:64,borderRadius:'50%',background:'rgba(233,177,166,0.06)',
+                    border:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',justifyContent:'center'}}>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1" strokeLinecap="round" opacity="0.5">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </svg>
+                  </div>
+                  <div style={{textAlign:'center'}}>
+                    <div style={{fontFamily:'Playfair Display,serif',fontSize:18,color:C.text,marginBottom:6}}>Votre collection {activeTab}</div>
+                    <div style={{fontSize:13,color:C.mauve}}>Commencez à explorer pour enrichir votre collection</div>
+                  </div>
+                  <button style={{marginTop:8,padding:'10px 24px',background:C.copper,color:C.night,border:'none',
+                    borderRadius:9,fontSize:13,fontWeight:600,cursor:'pointer'}}>Explorer →</button>
+                </div>
+              )}
+
+              {/* Add btn */}
+              {activeTab === 'Films' && filtered.length > 0 && (
+                <div style={{marginTop:32,display:'flex',justifyContent:'center'}}>
+                  <button style={{display:'flex',alignItems:'center',gap:8,padding:'11px 28px',
+                    background:'transparent',border:`1px solid rgba(233,177,166,0.25)`,
+                    borderRadius:10,color:C.copper,fontSize:13,fontWeight:500,cursor:'pointer'}}
+                    onMouseEnter={e=>{e.currentTarget.style.background='rgba(233,177,166,0.08)';e.currentTarget.style.borderColor='rgba(233,177,166,0.45)'}}
+                    onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.borderColor='rgba(233,177,166,0.25)'}}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
+                    Ajouter une œuvre
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT — Widget */}
+            <div style={{padding:'28px 32px 28px 0',position:'sticky',top:121}}>
+              <div style={{background:'rgba(28,37,65,0.6)',backdropFilter:'blur(14px)',
+                border:`1px solid ${C.glassBorder}`,borderRadius:16,padding:'28px 24px',
+                boxShadow:'0 4px 32px rgba(0,0,0,0.2)'}}>
+
+                {/* Widget header */}
+                <div style={{marginBottom:24}}>
+                  <h3 style={{fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,
+                    color:C.text,marginBottom:4}}>Analyse de vos goûts</h3>
+                  <p style={{fontSize:12,color:C.mauve}}>Basé sur vos 247 œuvres</p>
+                </div>
+
+                <DonutChart/>
+
+                {/* Rapport link */}
+                <div style={{marginTop:24,paddingTop:18,borderTop:`1px solid ${C.glassBorder}`,
+                  display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                  <div>
+                    <div style={{fontSize:12,color:C.text,fontWeight:500,marginBottom:2}}>Votre rapport complet</div>
+                    <div style={{fontSize:11,color:C.mauve}}>Tendances, évolution, insights</div>
+                  </div>
+                  <div style={{display:'flex',alignItems:'center',gap:4,fontSize:12,color:C.copper,cursor:'pointer'}}>
+                    Voir
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+                  </div>
+                </div>
+
+                {/* Quick stats */}
+                <div style={{marginTop:20,display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+                  {[
+                    {label:'Œuvres vues',   val:'198', icon:'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z'},
+                    {label:'Coups de cœur', val:'34',  icon:'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z'},
+                    {label:'Favoris',       val:'62',  icon:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'},
+                    {label:'À voir',        val:'49',  icon:'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0'},
+                  ].map((s,i) => (
+                    <div key={i} style={{padding:'12px',background:'rgba(11,19,43,0.5)',borderRadius:10,
+                      border:`1px solid rgba(255,255,255,0.04)`}}>
+                      <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:6}}>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><path d={s.icon}/></svg>
+                        <span style={{fontSize:9,color:C.mauve,letterSpacing:0.3}}>{s.label}</span>
+                      </div>
+                      <div style={{fontFamily:'Playfair Display,serif',fontSize:22,fontWeight:700,color:C.text}}>{s.val}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<CollectionPage/>);
+</script>
+</body>
+</html>

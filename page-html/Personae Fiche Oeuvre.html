@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personae — La La Land</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body,#root{height:100%;width:100%}
+  body{background:#0B132B;font-family:'Inter',sans-serif;color:#F0E6E6;min-width:1440px;overflow-x:hidden}
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(233,177,166,0.2);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef } = React;
+
+const C = {
+  night:'#0B132B', dark:'#1C2541', mauve:'#6D5B6E',
+  rose:'#F2D6D6', copper:'#E9B1A6', text:'#F0E6E6',
+  glass:'rgba(255,255,255,0.05)', glassBorder:'rgba(233,177,166,0.12)',
+};
+
+/* ── LOGO ── */
+const Logo = () => (
+  <div style={{display:'flex',alignItems:'center',gap:10}}>
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <text x="3" y="30" fill={C.copper} fontFamily="Playfair Display,Georgia,serif" fontSize="32" fontWeight="700" fontStyle="italic">P</text>
+      <path d="M29,4 L30.2,8 L34,9 L30.2,10 L29,14 L27.8,10 L24,9 L27.8,8 Z" fill={C.copper}/>
+    </svg>
+    <span style={{fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,letterSpacing:6,color:C.copper}}>PERSONAE</span>
+  </div>
+);
+
+/* ── SIDEBAR ── */
+const navItems = [
+  {key:'home',       label:'Accueil',       d:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10"},
+  {key:'explore',    label:'Explorer',      d:"M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M21 21l-4.35-4.35"},
+  {key:'collection', label:'Ma Collection', d:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"},
+  {key:'debate',     label:'Débats',        d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"},
+  {key:'quiz',       label:'Quiz & Défis',  d:"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"},
+  {key:'activity',   label:'Activité',      d:"M22 12h-4l-3 9L9 3l-3 9H2"},
+];
+const Sidebar = ({active}) => {
+  const [hov,setHov] = useState(null);
+  return (
+    <aside style={{width:240,minWidth:240,background:C.dark,height:'100vh',position:'fixed',left:0,top:0,display:'flex',flexDirection:'column',borderRight:`1px solid ${C.glassBorder}`,zIndex:100}}>
+      <div style={{padding:'28px 24px 24px'}}><Logo/></div>
+      <nav style={{flex:1,padding:'0 12px',display:'flex',flexDirection:'column',gap:2}}>
+        {navItems.map(item => {
+          const on=item.key===active,h=hov===item.key;
+          return (
+            <div key={item.key} onMouseEnter={()=>setHov(item.key)} onMouseLeave={()=>setHov(null)}
+              style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',
+                background:on?'rgba(233,177,166,0.1)':h?'rgba(255,255,255,0.03)':'transparent',
+                color:on?C.copper:h?C.rose:C.mauve,transition:'all 0.18s'}}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d={item.d}/></svg>
+              <span style={{fontSize:13,fontWeight:on?600:400}}>{item.label}</span>
+              {on&&<div style={{marginLeft:'auto',width:4,height:20,background:C.copper,borderRadius:2}}/>}
+            </div>
+          );
+        })}
+        <div style={{height:1,background:C.glassBorder,margin:'12px 4px'}}/>
+        <div onMouseEnter={()=>setHov('profile')} onMouseLeave={()=>setHov(null)}
+          style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',color:hov==='profile'?C.rose:C.mauve,transition:'all 0.18s'}}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+          <span style={{fontSize:13}}>Mon Profil</span>
+        </div>
+      </nav>
+      <div style={{padding:'16px 20px',borderTop:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',gap:12}}>
+        <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose,flexShrink:0}}>A</div>
+        <div><div style={{fontSize:13,fontWeight:600,color:C.text}}>Alexandre</div><div style={{fontSize:11,color:C.mauve}}>Cinéphile · Niv. 8</div></div>
+      </div>
+    </aside>
+  );
+};
+
+/* ── HEADER ── */
+/* ── BACK BUTTON ── */
+const BackBtn = () => {
+  const [h,setH]=useState(false);
+  return (
+    <button onClick={()=>window.history.back()} onMouseEnter={()=>setH(true)} onMouseLeave={()=>setH(false)}
+      title="Retour" aria-label="Retour"
+      style={{width:32,height:32,borderRadius:9,flexShrink:0,marginRight:14,cursor:'pointer',
+        background:h?'rgba(233,177,166,0.12)':'rgba(28,37,65,0.8)',
+        border:`1px solid ${h?'rgba(233,177,166,0.35)':C.glassBorder}`,
+        display:'flex',alignItems:'center',justifyContent:'center',transition:'all 0.18s'}}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={h?C.copper:C.mauve} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/>
+      </svg>
+    </button>
+  );
+};
+
+const Header = () => (
+  <header style={{position:'fixed',top:0,left:240,right:0,height:60,background:'rgba(11,19,43,0.92)',backdropFilter:'blur(12px)',borderBottom:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',padding:'0 32px',gap:24,zIndex:90}}>
+    <BackBtn/>
+    {/* Breadcrumb */}
+    <div style={{display:'flex',alignItems:'center',gap:8,fontSize:12,color:C.mauve}}>
+      <span style={{cursor:'pointer',color:C.mauve}}>Ma Collection</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+      <span style={{cursor:'pointer',color:C.mauve}}>Films</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+      <span style={{color:C.text,fontWeight:500}}>La La Land</span>
+    </div>
+    <div style={{flex:1,maxWidth:420,margin:'0 auto',display:'flex',alignItems:'center',gap:10,background:'rgba(28,37,65,0.8)',border:`1px solid ${C.glassBorder}`,borderRadius:10,padding:'9px 16px'}}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round" opacity="0.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span style={{fontSize:13,color:'rgba(240,230,230,0.3)'}}>Rechercher un film, un artiste, une œuvre…</span>
+    </div>
+    <div style={{display:'flex',alignItems:'center',gap:12,marginLeft:'auto'}}>
+      <div style={{position:'relative',width:36,height:36,borderRadius:9,background:'rgba(233,177,166,0.06)',border:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div style={{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:'50%',background:C.copper,border:`2px solid ${C.dark}`}}/>
+      </div>
+      <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose}}>A</div>
+    </div>
+  </header>
+);
+
+/* ── STAR DISPLAY ── */
+const Stars = ({n, size=13}) => {
+  const full = Math.floor(n/2), half = (n%2)>=1;
+  return (
+    <div style={{display:'flex',gap:2}}>
+      {[0,1,2,3,4].map(i => (
+        <svg key={i} width={size} height={size} viewBox="0 0 24 24" fill={i<full?C.copper:i===full&&half?'url(#half)':'rgba(233,177,166,0.2)'} stroke="none">
+          <defs><linearGradient id="half"><stop offset="50%" stopColor={C.copper}/><stop offset="50%" stopColor="rgba(233,177,166,0.2)"/></linearGradient></defs>
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        </svg>
+      ))}
+    </div>
+  );
+};
+
+/* ── TYPE BADGE ── */
+const TypeBadge = ({type, small=false}) => {
+  const map = {
+    'Film':     {bg:'rgba(233,177,166,0.15)',c:C.copper},
+    'Livre':    {bg:'rgba(100,149,200,0.15)',c:'#93c5fd'},
+    'Podcast':  {bg:'rgba(250,200,100,0.12)',c:'#fcd34d'},
+    'Musique':  {bg:'rgba(242,214,214,0.1)', c:C.rose},
+    'Documentaire':{bg:'rgba(100,220,150,0.12)',c:'#6ee7b7'},
+    'Série':    {bg:'rgba(109,91,110,0.25)', c:'#c4aec5'},
+  };
+  const s = map[type]||map['Film'];
+  return (
+    <span style={{background:s.bg,color:s.c,fontSize:small?8:10,fontWeight:600,
+      padding:small?'2px 6px':'3px 9px',borderRadius:5,letterSpacing:0.3}}>{type}</span>
+  );
+};
+
+/* ── ACTION BUTTON ── */
+const ActionBtn = ({icon, label, active, onClick, danger}) => {
+  const [hov,setHov] = useState(false);
+  const col = danger ? '#f87171' : C.copper;
+  return (
+    <button onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)} onClick={onClick}
+      style={{display:'flex',alignItems:'center',gap:8,padding:'10px 20px',borderRadius:9,cursor:'pointer',
+        border:`1px solid ${active?col:hov?col:'rgba(233,177,166,0.25)'}`,
+        background:active?`rgba(${danger?'248,113,113':'233,177,166'},0.12)`:hov?'rgba(233,177,166,0.06)':'transparent',
+        color:active?col:hov?col:C.mauve,fontSize:13,fontWeight:active?600:400,transition:'all 0.18s'}}>
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+};
+
+/* ── RECO CARD ── */
+const grads = [
+  'linear-gradient(155deg,#1a0a2e 0%,#3d1c52 50%,#e8a87c 100%)',
+  'linear-gradient(155deg,#0a1628 0%,#162544 45%,#2a5a9a 100%)',
+  'linear-gradient(155deg,#0a0a0a 0%,#1a0505 45%,#8b1a00 100%)',
+  'linear-gradient(155deg,#0a1a1a 0%,#2d4a3e 50%,#4a8a6a 100%)',
+  'linear-gradient(155deg,#1a0a05 0%,#3d2010 45%,#c4803a 100%)',
+];
+const RecoCard = ({item}) => {
+  const [hov,setHov] = useState(false);
+  return (
+    <div onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{flexShrink:0,width:180,background:hov?'rgba(255,255,255,0.07)':C.glass,
+        border:`1px solid ${hov?'rgba(233,177,166,0.28)':C.glassBorder}`,
+        borderRadius:12,overflow:'hidden',cursor:'pointer',backdropFilter:'blur(8px)',
+        boxShadow:hov?'0 0 22px rgba(233,177,166,0.1)':'none',
+        transform:hov?'translateY(-3px)':'none',transition:'all 0.22s'}}>
+      <div style={{height:110,background:grads[item.g],position:'relative'}}>
+        <div style={{position:'absolute',inset:0,background:'linear-gradient(to top,rgba(11,19,43,0.85) 0%,transparent 55%)'}}/>
+        <div style={{position:'absolute',top:9,left:9}}><TypeBadge type={item.type} small/></div>
+        <div style={{position:'absolute',bottom:9,right:9}}>
+          <div style={{display:'flex',alignItems:'center',gap:3}}>
+            <svg width="9" height="9" viewBox="0 0 24 24" fill={C.copper} stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <span style={{fontFamily:'Playfair Display,serif',fontSize:11,fontWeight:700,color:C.copper}}>{item.note}</span>
+          </div>
+        </div>
+      </div>
+      <div style={{padding:'10px 12px'}}>
+        <div style={{fontFamily:'Playfair Display,serif',fontSize:12,fontWeight:600,color:C.text,lineHeight:1.35,marginBottom:3}}>{item.title}</div>
+        <div style={{fontSize:10,color:C.mauve}}>{item.sub}</div>
+      </div>
+    </div>
+  );
+};
+
+/* ── REVIEW CARD ── */
+const ReviewCard = ({r}) => (
+  <div style={{padding:'20px 22px',background:'rgba(28,37,65,0.5)',borderRadius:12,
+    border:`1px solid rgba(255,255,255,0.05)`,backdropFilter:'blur(6px)'}}>
+    <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:10}}>
+      <div style={{width:38,height:38,borderRadius:'50%',background:r.bg,border:`1.5px solid rgba(233,177,166,0.3)`,
+        display:'flex',alignItems:'center',justifyContent:'center',
+        fontFamily:'Playfair Display,serif',fontSize:15,fontWeight:700,color:C.rose,flexShrink:0}}>{r.init}</div>
+      <div>
+        <div style={{fontSize:13,fontWeight:600,color:C.text}}>{r.name}</div>
+        <div style={{fontSize:11,color:C.mauve}}>{r.date}</div>
+      </div>
+      <div style={{marginLeft:'auto',display:'flex',flexDirection:'column',alignItems:'flex-end',gap:3}}>
+        <div style={{display:'flex',alignItems:'center',gap:5}}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill={C.copper} stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          <span style={{fontFamily:'Playfair Display,serif',fontSize:15,fontWeight:700,color:C.copper}}>{r.note}</span>
+          <span style={{fontSize:10,color:C.mauve}}>/10</span>
+        </div>
+        <Stars n={Math.round(r.note/2)*2} size={10}/>
+      </div>
+    </div>
+    <p style={{fontSize:13,color:'rgba(240,230,230,0.65)',lineHeight:1.7,fontStyle:'italic'}}>"{r.text}"</p>
+    <div style={{marginTop:10,display:'flex',alignItems:'center',gap:12}}>
+      <button style={{display:'flex',alignItems:'center',gap:4,background:'none',border:'none',cursor:'pointer',color:C.mauve,fontSize:11}}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/></svg>
+        Utile ({r.likes})
+      </button>
+      <button style={{background:'none',border:'none',cursor:'pointer',color:C.mauve,fontSize:11}}>Répondre</button>
+    </div>
+  </div>
+);
+
+/* ── DEBATE MESSAGE ── */
+const DebateMsg = ({m}) => (
+  <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>
+    <div style={{width:30,height:30,borderRadius:'50%',background:m.bg,flexShrink:0,
+      border:'1.5px solid rgba(233,177,166,0.25)',display:'flex',alignItems:'center',justifyContent:'center',
+      fontFamily:'Playfair Display,serif',fontSize:12,fontWeight:700,color:C.rose}}>{m.init}</div>
+    <div style={{flex:1,background:'rgba(28,37,65,0.6)',borderRadius:'4px 12px 12px 12px',
+      padding:'10px 14px',border:`1px solid rgba(255,255,255,0.04)`}}>
+      <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:5}}>
+        <span style={{fontSize:12,fontWeight:600,color:C.copper}}>{m.name}</span>
+        <span style={{fontSize:10,color:C.mauve}}>{m.time}</span>
+      </div>
+      <p style={{fontSize:12,color:'rgba(240,230,230,0.65)',lineHeight:1.6}}>{m.text}</p>
+    </div>
+  </div>
+);
+
+/* ── CAST PERSON ── */
+const CastPerson = ({p}) => {
+  const [hov,setHov] = useState(false);
+  return (
+    <a href="Personae Fiche Personne.html" onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8,cursor:'pointer',minWidth:72,textDecoration:'none'}}>
+      <div style={{width:60,height:60,borderRadius:'50%',background:p.bg,
+        border:`2px solid ${hov?C.copper:C.glassBorder}`,
+        boxShadow:hov?`0 0 16px rgba(233,177,166,0.2)`:' none',
+        display:'flex',alignItems:'center',justifyContent:'center',
+        fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,color:C.rose,
+        transition:'all 0.2s',flexShrink:0}}>{p.init}</div>
+      <div style={{textAlign:'center'}}>
+        <div style={{fontSize:11,fontWeight:500,color:hov?C.copper:C.text,transition:'color 0.18s'}}>{p.name}</div>
+        <div style={{fontSize:10,color:C.mauve,marginTop:2}}>{p.role}</div>
+      </div>
+    </a>
+  );
+};
+
+/* ── PERSON LINK ── */
+const PersonLink = ({name, style}) => {
+  const [hov,setHov] = useState(false);
+  return (
+    <a href="Personae Fiche Personne.html" onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{textDecoration:'none',color:hov?C.copper:'inherit',
+        borderBottom:`1px solid ${hov?C.copper:'rgba(233,177,166,0.3)'}`,
+        transition:'all 0.18s',cursor:'pointer',...style}}>{name}</a>
+  );
+};
+
+/* ── SECTION WRAPPER ── */
+const Section = ({title, children, action}) => (
+  <section style={{marginBottom:44}}>
+    <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',marginBottom:20}}>
+      <h2 style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.text}}>{title}</h2>
+      {action}
+    </div>
+    {children}
+  </section>
+);
+
+/* ── MAIN PAGE ── */
+const FicheOeuvre = () => {
+  const [vu, setVu] = useState(true);
+  const [heart, setHeart] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [notePerso] = useState(9.2);
+
+  const recos = [
+    {title:"Chantons sous la pluie : L'art du musical",type:'Livre',    sub:'Donald O\'Connor · 1995', note:8.4, g:1},
+    {title:"The Rewatchables — La La Land",           type:'Podcast',  sub:'The Ringer · 2021',       note:9.0, g:4},
+    {title:"City of Stars — B.O. complète",           type:'Musique',  sub:'Justin Hurwitz · 2016',   note:9.1, g:0},
+    {title:"Whiplash",                                type:'Film',     sub:'Damien Chazelle · 2014',  note:9.0, g:2},
+    {title:"Hollywood et le jazz",                    type:'Documentaire', sub:'Arte · 2019',          note:8.2, g:3},
+  ];
+
+  const reviews = [
+    {init:'M',name:'Marie T.',bg:'linear-gradient(135deg,#3d1c52,#6D5B6E)',date:'12 mars 2024',note:9.5,likes:47,
+      text:"Un film d'une beauté formelle rare, qui sublime Los Angeles comme personne ne l'avait fait depuis les grands musicaux de l'âge d'or. La scène finale m'a brisée en deux."},
+    {init:'K',name:'Karl P.',bg:'linear-gradient(135deg,#0a1628,#162544)',date:'3 jan. 2024',note:7.8,likes:19,
+      text:"Techniquement époustouflant, émotionnellement frustrant. Chazelle préfère l'esthétisme à l'authenticité. La fin est trop sage pour son ambition initiale."},
+    {init:'S',name:'Sophie M.',bg:'linear-gradient(135deg,#0a0a1a,#1a0a2e)',date:'28 fév. 2024',note:9.0,likes:33,
+      text:"Rare film contemporain qui m'a donné envie de danser en sortant de la salle. La direction artistique est irréprochable, chaque plan est un tableau."},
+    {init:'J',name:'Jules D.',bg:'linear-gradient(135deg,#0a1a0a,#1a3a1a)',date:'15 avr. 2024',note:8.5,likes:28,
+      text:"Le vrai film de jazz de la décennie — pas pour sa technique mais pour sa nostalgie de ce que le jazz représentait : liberté, imperfection, amour du risque."},
+  ];
+
+  const debateMsgs = [
+    {init:'S',name:'Sophie M.',bg:'linear-gradient(135deg,#0a0a1a,#1a0a2e)',time:'il y a 2h',
+      text:"La fin alternative aurait-elle été plus honnête ? Je pense que Chazelle a choisi la nostalgie pure, ce qui est à la fois sa force et sa limite."},
+    {init:'K',name:'Karl P.',bg:'linear-gradient(135deg,#0a1628,#162544)',time:'il y a 1h',
+      text:"Le vrai sujet c'est le sacrifice artistique. Mia choisit sa carrière, Seb choisit son club. Ils s'aiment, mais ils s'aiment moins qu'ils n'aiment leur art."},
+    {init:'A',name:'Amara L.',bg:'linear-gradient(135deg,#1a0a05,#6a3010)',time:'il y a 45min',
+      text:"Ce qui me fascine c'est que le film ne juge ni l'un ni l'autre. C'est sa grande intelligence — il célèbre l'ambition sans en faire un crime."},
+  ];
+
+  const cast = [
+    {init:'RG',name:'Ryan Gosling',role:'Sebastian',bg:'linear-gradient(135deg,#1a0a2e,#3d1c52)'},
+    {init:'ES',name:'Emma Stone',role:'Mia',bg:'linear-gradient(135deg,#3d1010,#8b2020)'},
+    {init:'JK',name:'J.K. Simmons',role:'Bill',bg:'linear-gradient(135deg,#0a1628,#2a5a9a)'},
+    {init:'RB',name:'Rosemarie DeWitt',role:'Laura',bg:'linear-gradient(135deg,#0a1a0a,#2a5a2a)'},
+    {init:'JL',name:'John Legend',role:'Keith',bg:'linear-gradient(135deg,#1a0a05,#6a3010)'},
+    {init:'FD',name:'Finn Wittrock',role:'Greg',bg:'linear-gradient(135deg,#050a1a,#1a3a8a)'},
+  ];
+
+  return (
+    <div style={{display:'flex',minHeight:'100vh',background:C.night}}>
+      <Sidebar active="collection"/>
+      <div style={{marginLeft:240,flex:1,minWidth:0,paddingTop:60,minHeight:'100vh'}}>
+        <Header/>
+        <main>
+
+          {/* ── HERO BANNER ── */}
+          <div style={{position:'relative',height:380,overflow:'hidden',
+            background:'linear-gradient(135deg, #050210 0%, #0e0428 25%, #1a0a3e 50%, #3d1060 75%, #c87060 100%)'}}>
+            {/* Atmospheric glow layers */}
+            <div style={{position:'absolute',top:'-20%',left:'30%',width:600,height:600,
+              background:'radial-gradient(circle,rgba(233,177,166,0.08) 0%,transparent 65%)',pointerEvents:'none'}}/>
+            <div style={{position:'absolute',bottom:'-30%',right:'20%',width:500,height:400,
+              background:'radial-gradient(ellipse,rgba(100,50,200,0.1) 0%,transparent 70%)',pointerEvents:'none'}}/>
+            <div style={{position:'absolute',top:'10%',right:'10%',width:400,height:400,
+              background:'radial-gradient(circle,rgba(200,112,96,0.06) 0%,transparent 60%)',pointerEvents:'none'}}/>
+
+            {/* Overlay */}
+            <div style={{position:'absolute',inset:0,
+              background:'linear-gradient(to right, rgba(5,2,16,0.95) 35%, rgba(5,2,16,0.6) 70%, rgba(5,2,16,0.2) 100%)'}}/>
+            <div style={{position:'absolute',inset:0,
+              background:'linear-gradient(to top, rgba(11,19,43,1) 0%, transparent 50%)'}}/>
+
+            {/* Decorative poster art (right side) */}
+            <div style={{position:'absolute',right:120,top:'50%',transform:'translateY(-50%)',
+              display:'flex',gap:20,alignItems:'center',opacity:0.45}}>
+              {[
+                {g:'linear-gradient(155deg,#1a0a2e 0%,#e8a87c 100%)',rot:-6,w:110,h:160},
+                {g:'linear-gradient(155deg,#0a0820 0%,#6040c0 100%)',rot:2,w:130,h:190},
+                {g:'linear-gradient(155deg,#200510 0%,#c87060 100%)',rot:-3,w:100,h:150},
+              ].map((p,i)=>(
+                <div key={i} style={{width:p.w,height:p.h,borderRadius:10,background:p.g,
+                  transform:`rotate(${p.rot}deg)`,border:'1px solid rgba(255,255,255,0.1)',
+                  boxShadow:'0 12px 32px rgba(0,0,0,0.6)'}}/>
+              ))}
+            </div>
+
+            {/* Content */}
+            <div style={{position:'absolute',inset:0,padding:'40px 52px',display:'flex',flexDirection:'column',justifyContent:'flex-end',paddingBottom:36}}>
+              {/* Genre tag */}
+              <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+                <div style={{height:1,width:28,background:C.copper,opacity:0.7}}/>
+                <span style={{fontSize:10,fontWeight:600,letterSpacing:3,color:C.copper,textTransform:'uppercase'}}>Comédie musicale · Romance</span>
+              </div>
+
+              {/* Title */}
+              <h1 style={{fontFamily:'Playfair Display,serif',fontSize:52,fontWeight:700,
+                color:'#fff',lineHeight:1.1,marginBottom:12,
+                textShadow:'0 4px 24px rgba(0,0,0,0.5)'}}>
+                La La Land
+              </h1>
+
+              {/* Meta */}
+              <div style={{display:'flex',alignItems:'center',gap:16,marginBottom:20}}>
+                {['Damien Chazelle','2016','2h 08min','États-Unis'].map((m,i)=>(
+                  <React.Fragment key={i}>
+                    {i>0&&<div style={{width:3,height:3,borderRadius:'50%',background:C.mauve}}/>}
+                    {i===0
+                      ? <PersonLink name={m} style={{fontSize:13,color:'rgba(240,230,230,0.65)'}}/>
+                      : <span style={{fontSize:13,color:'rgba(240,230,230,0.65)'}}>{m}</span>}
+                  </React.Fragment>
+                ))}
+              </div>
+
+              {/* Ratings row */}
+              <div style={{display:'flex',alignItems:'center',gap:20}}>
+                {/* Community */}
+                <div style={{display:'flex',alignItems:'center',gap:10,
+                  padding:'10px 18px',borderRadius:10,
+                  background:'rgba(233,177,166,0.1)',border:`1px solid rgba(233,177,166,0.2)`,
+                  backdropFilter:'blur(8px)'}}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill={C.copper} stroke="none">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                  </svg>
+                  <div>
+                    <div style={{display:'flex',alignItems:'baseline',gap:3}}>
+                      <span style={{fontFamily:'Playfair Display,serif',fontSize:28,fontWeight:700,color:C.copper,lineHeight:1}}>8.9</span>
+                      <span style={{fontSize:12,color:C.mauve}}>/10</span>
+                    </div>
+                    <div style={{fontSize:10,color:C.mauve,marginTop:1}}>12 450 avis communauté</div>
+                  </div>
+                </div>
+                {/* Personal */}
+                <div style={{display:'flex',alignItems:'center',gap:10,
+                  padding:'10px 18px',borderRadius:10,
+                  background:'rgba(255,255,255,0.04)',border:`1px solid rgba(255,255,255,0.08)`,
+                  backdropFilter:'blur(8px)'}}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                  </svg>
+                  <div>
+                    <div style={{display:'flex',alignItems:'baseline',gap:3}}>
+                      <span style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.rose,lineHeight:1}}>{notePerso}</span>
+                      <span style={{fontSize:11,color:C.mauve}}>/10</span>
+                    </div>
+                    <div style={{fontSize:10,color:C.mauve,marginTop:1}}>Ma note personnelle</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ── ACTION BUTTONS ── */}
+          <div style={{padding:'22px 52px',borderBottom:`1px solid ${C.glassBorder}`,
+            background:'rgba(11,19,43,0.6)',backdropFilter:'blur(8px)',
+            display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+            <ActionBtn
+              active={vu} onClick={()=>setVu(v=>!v)}
+              icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>}
+              label={vu?"Vu ✓":"Marquer comme vu"}/>
+            <ActionBtn
+              active={heart} onClick={()=>setHeart(v=>!v)}
+              icon={<svg width="14" height="14" viewBox="0 0 24 24" fill={heart?"currentColor":"none"} stroke="currentColor" strokeWidth="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>}
+              label="Coup de cœur"/>
+            <ActionBtn
+              active={pinned} onClick={()=>setPinned(v=>!v)}
+              icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>}
+              label={pinned?"Épinglé (48h)":"Épingler sur mon profil"}/>
+            <ActionBtn
+              icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>}
+              label="Partager"/>
+            {/* Note selector */}
+            <div style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:10,
+              padding:'8px 16px',borderRadius:9,background:'rgba(28,37,65,0.6)',
+              border:`1px solid ${C.glassBorder}`}}>
+              <span style={{fontSize:12,color:C.mauve}}>Ma note :</span>
+              <Stars n={Math.round(notePerso/2)*2} size={12}/>
+              <span style={{fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.copper}}>{notePerso}</span>
+              <button style={{padding:'3px 10px',borderRadius:6,background:'rgba(233,177,166,0.1)',
+                border:`1px solid rgba(233,177,166,0.2)`,color:C.copper,fontSize:11,cursor:'pointer'}}>Modifier</button>
+            </div>
+          </div>
+
+          {/* ── CONTENT ── */}
+          <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 320px',alignItems:'start',gap:0}}>
+
+            {/* LEFT col */}
+            <div style={{minWidth:0,padding:'36px 44px 60px'}}>
+
+              {/* SYNOPSIS */}
+              <Section title="Synopsis">
+                <p style={{fontSize:14,color:'rgba(240,230,230,0.7)',lineHeight:1.85,maxWidth:680,
+                  borderLeft:`3px solid rgba(233,177,166,0.3)`,paddingLeft:20,
+                  fontStyle:'italic',fontFamily:'Playfair Display,serif',fontSize:15}}>
+                  À Los Angeles, Mia, aspirante actrice, et Sebastian, pianiste de jazz passionné, tombent amoureux. Mais leurs rêves respectifs les entraînent vers des chemins divergents. Entre instants de grâce et sacrifices nécessaires, <em style={{color:C.copper}}>La La Land</em> interroge le prix de l'ambition et la beauté mélancolique de ce qui aurait pu être.
+                </p>
+                <div style={{marginTop:16,display:'flex',gap:8,flexWrap:'wrap'}}>
+                  {['Comédie musicale','Romance','Drame','USA','2016'].map((t,i)=>(
+                    <span key={i} style={{padding:'4px 12px',borderRadius:20,fontSize:11,
+                      background:'rgba(28,37,65,0.7)',border:`1px solid rgba(255,255,255,0.07)`,
+                      color:C.mauve}}>{t}</span>
+                  ))}
+                </div>
+              </Section>
+
+              {/* RECOS CROISÉES */}
+              <Section title='Si vous avez aimé La La Land, découvrez aussi'
+                action={<span style={{fontSize:12,color:C.copper,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}>Tout voir <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg></span>}>
+                <div style={{display:'flex',gap:16,overflowX:'auto',paddingBottom:4,scrollbarWidth:'none'}}>
+                  {recos.map((r,i)=><RecoCard key={i} item={r}/>)}
+                </div>
+              </Section>
+
+              {/* AVIS */}
+              <Section title="Avis de la communauté"
+                action={
+                  <button style={{display:'flex',alignItems:'center',gap:7,padding:'8px 18px',
+                    background:C.copper,color:C.night,border:'none',borderRadius:8,
+                    fontSize:12,fontWeight:600,cursor:'pointer'}}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                    Écrire un avis
+                  </button>
+                }>
+                {/* Rating distribution */}
+                <div style={{display:'flex',alignItems:'center',gap:32,padding:'18px 24px',
+                  background:'rgba(28,37,65,0.4)',borderRadius:12,border:`1px solid ${C.glassBorder}`,
+                  marginBottom:20}}>
+                  <div style={{textAlign:'center',flexShrink:0}}>
+                    <div style={{fontFamily:'Playfair Display,serif',fontSize:48,fontWeight:700,color:C.copper,lineHeight:1}}>8.9</div>
+                    <Stars n={9} size={12}/>
+                    <div style={{fontSize:11,color:C.mauve,marginTop:4}}>12 450 avis</div>
+                  </div>
+                  <div style={{flex:1,display:'flex',flexDirection:'column',gap:5}}>
+                    {[[10,'45%'],[8,'32%'],[6,'15%'],[4,'6%'],[2,'2%']].map(([n,pct])=>(
+                      <div key={n} style={{display:'flex',alignItems:'center',gap:8}}>
+                        <span style={{fontSize:10,color:C.mauve,minWidth:14,textAlign:'right'}}>{n}</span>
+                        <svg width="9" height="9" viewBox="0 0 24 24" fill={C.copper} stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        <div style={{flex:1,height:4,background:'rgba(255,255,255,0.06)',borderRadius:2,overflow:'hidden'}}>
+                          <div style={{height:'100%',width:pct,background:`linear-gradient(to right,rgba(233,177,166,0.4),${C.copper})`,borderRadius:2}}/>
+                        </div>
+                        <span style={{fontSize:10,color:C.mauve,minWidth:28}}>{pct}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div style={{display:'flex',flexDirection:'column',gap:14}}>
+                  {reviews.map((r,i)=><ReviewCard key={i} r={r}/>)}
+                </div>
+              </Section>
+
+              {/* CASTING */}
+              <Section title="Casting & Personnes">
+                <div style={{display:'flex',gap:28,flexWrap:'wrap'}}>
+                  {cast.map((p,i)=><CastPerson key={i} p={p}/>)}
+                </div>
+              </Section>
+
+            </div>
+
+            {/* RIGHT col — DÉBAT */}
+            <div style={{padding:'36px 36px 36px 0',position:'sticky',top:121}}>
+              <div style={{background:'rgba(28,37,65,0.55)',backdropFilter:'blur(14px)',
+                border:`1px solid ${C.glassBorder}`,borderRadius:16,padding:'24px',
+                boxShadow:'0 4px 32px rgba(0,0,0,0.2)'}}>
+
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:16}}>
+                  <h3 style={{fontFamily:'Playfair Display,serif',fontSize:17,fontWeight:700,color:C.text}}>Débat en cours</h3>
+                  <div style={{display:'flex',alignItems:'center',gap:5,padding:'3px 10px',
+                    borderRadius:20,background:'rgba(233,177,166,0.1)',border:`1px solid rgba(233,177,166,0.2)`}}>
+                    <div style={{width:6,height:6,borderRadius:'50%',background:'#34D399'}}/>
+                    <span style={{fontSize:10,color:'#34D399',fontWeight:500}}>24 actifs</span>
+                  </div>
+                </div>
+
+                <div style={{display:'flex',flexDirection:'column',gap:12,marginBottom:16}}>
+                  {debateMsgs.map((m,i)=><DebateMsg key={i} m={m}/>)}
+                </div>
+
+                {/* Input */}
+                <div style={{display:'flex',gap:8,alignItems:'center',
+                  padding:'10px 14px',borderRadius:10,
+                  background:'rgba(11,19,43,0.7)',border:`1px solid rgba(233,177,166,0.15)`}}>
+                  <div style={{width:26,height:26,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',
+                    border:`1.5px solid rgba(233,177,166,0.3)`,display:'flex',alignItems:'center',justifyContent:'center',
+                    fontFamily:'Playfair Display,serif',fontSize:11,fontWeight:700,color:C.rose,flexShrink:0}}>A</div>
+                  <span style={{flex:1,fontSize:12,color:'rgba(240,230,230,0.25)'}}>Votre message…</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.8" strokeLinecap="round" opacity="0.5"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+                </div>
+
+                {/* CTA buttons */}
+                <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:14}}>
+                  <button style={{width:'100%',padding:'10px',background:C.copper,color:C.night,
+                    border:'none',borderRadius:9,fontSize:12,fontWeight:600,cursor:'pointer',
+                    display:'flex',alignItems:'center',justifyContent:'center',gap:7}}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    Rejoindre le débat public
+                  </button>
+                  <button style={{width:'100%',padding:'10px',background:'transparent',
+                    border:`1px solid rgba(233,177,166,0.25)`,borderRadius:9,
+                    fontSize:12,color:C.mauve,cursor:'pointer',
+                    display:'flex',alignItems:'center',justifyContent:'center',gap:7}}
+                    onMouseEnter={e=>{e.currentTarget.style.borderColor='rgba(233,177,166,0.45)';e.currentTarget.style.color=C.copper}}
+                    onMouseLeave={e=>{e.currentTarget.style.borderColor='rgba(233,177,166,0.25)';e.currentTarget.style.color=C.mauve}}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Créer un débat privé (max 10)
+                  </button>
+                </div>
+
+                {/* Infos film */}
+                <div style={{marginTop:20,paddingTop:18,borderTop:`1px solid ${C.glassBorder}`}}>
+                  <div style={{fontSize:11,fontWeight:600,color:C.mauve,letterSpacing:1.5,
+                    textTransform:'uppercase',marginBottom:12}}>Infos</div>
+                  {[
+                    ['Réalisateur','Damien Chazelle'],
+                    ['Durée','2h 08min'],
+                    ['Pays','États-Unis'],
+                    ['Langue','Anglais'],
+                    ['Budget','30 M$'],
+                    ['Box-office','445 M$'],
+                    ['Prix','6 Oscars'],
+                  ].map(([k,v])=>(
+                    <div key={k} style={{display:'flex',justifyContent:'space-between',
+                      padding:'6px 0',borderBottom:`1px solid rgba(255,255,255,0.04)`}}>
+                      <span style={{fontSize:12,color:C.mauve}}>{k}</span>
+                      {k==='Réalisateur'
+                        ? <PersonLink name={v} style={{fontSize:12,color:C.text,fontWeight:500}}/>
+                        : <span style={{fontSize:12,color:C.text,fontWeight:500}}>{v}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<FicheOeuvre/>);
+</script>
+<template id="__bundler_thumbnail" data-bg-color="#0B132B">
+<svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg"><rect width="1200" height="800" fill="#0B132B"/><text x="600" y="440" font-family="Georgia,serif" font-size="300" font-weight="700" fill="#E9B1A6" text-anchor="middle">P</text><text x="770" y="330" font-family="Georgia,serif" font-size="120" fill="#E9B1A6" text-anchor="middle">+</text></svg>
+</template>
+</body>
+</html>

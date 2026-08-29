@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personae — Débats</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body,#root{height:100%;width:100%}
+  body{background:#0B132B;font-family:'Inter',sans-serif;color:#F0E6E6;min-width:1440px;overflow-x:hidden}
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(233,177,166,0.2);border-radius:3px}
+  textarea{resize:none;font-family:'Inter',sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef, useEffect } = React;
+
+const C = {
+  night:'#0B132B', dark:'#1C2541', mauve:'#6D5B6E',
+  rose:'#F2D6D6', copper:'#E9B1A6', text:'#F0E6E6',
+  glass:'rgba(255,255,255,0.05)', glassBorder:'rgba(233,177,166,0.12)',
+};
+
+/* ── LOGO ── */
+const Logo = () => (
+  <div style={{display:'flex',alignItems:'center',gap:10}}>
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <text x="3" y="30" fill={C.copper} fontFamily="Playfair Display,Georgia,serif" fontSize="32" fontWeight="700" fontStyle="italic">P</text>
+      <path d="M29,4 L30.2,8 L34,9 L30.2,10 L29,14 L27.8,10 L24,9 L27.8,8 Z" fill={C.copper}/>
+    </svg>
+    <span style={{fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,letterSpacing:6,color:C.copper}}>PERSONAE</span>
+  </div>
+);
+
+/* ── SIDEBAR ── */
+const navItems = [
+  {key:'home',       label:'Accueil',       d:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10"},
+  {key:'explore',    label:'Explorer',      d:"M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M21 21l-4.35-4.35"},
+  {key:'collection', label:'Ma Collection', d:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"},
+  {key:'debate',     label:'Débats',        d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"},
+  {key:'quiz',       label:'Quiz & Défis',  d:"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"},
+  {key:'activity',   label:'Activité',      d:"M22 12h-4l-3 9L9 3l-3 9H2"},
+];
+const Sidebar = ({active}) => {
+  const [hov,setHov] = useState(null);
+  return (
+    <aside style={{width:240,minWidth:240,background:C.dark,height:'100vh',position:'fixed',left:0,top:0,display:'flex',flexDirection:'column',borderRight:`1px solid ${C.glassBorder}`,zIndex:100}}>
+      <div style={{padding:'28px 24px 24px'}}><Logo/></div>
+      <nav style={{flex:1,padding:'0 12px',display:'flex',flexDirection:'column',gap:2}}>
+        {navItems.map(item=>{
+          const on=item.key===active,h=hov===item.key;
+          return(
+            <div key={item.key} onMouseEnter={()=>setHov(item.key)} onMouseLeave={()=>setHov(null)}
+              style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',
+                background:on?'rgba(233,177,166,0.1)':h?'rgba(255,255,255,0.03)':'transparent',
+                color:on?C.copper:h?C.rose:C.mauve,transition:'all 0.18s'}}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d={item.d}/></svg>
+              <span style={{fontSize:13,fontWeight:on?600:400}}>{item.label}</span>
+              {on&&<div style={{marginLeft:'auto',width:4,height:20,background:C.copper,borderRadius:2}}/>}
+            </div>
+          );
+        })}
+        <div style={{height:1,background:C.glassBorder,margin:'12px 4px'}}/>
+        <div onMouseEnter={()=>setHov('profile')} onMouseLeave={()=>setHov(null)}
+          style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',color:hov==='profile'?C.rose:C.mauve,transition:'all 0.18s'}}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+          <span style={{fontSize:13}}>Mon Profil</span>
+        </div>
+      </nav>
+      <div style={{padding:'16px 20px',borderTop:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',gap:12}}>
+        <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose,flexShrink:0}}>A</div>
+        <div><div style={{fontSize:13,fontWeight:600,color:C.text}}>Alexandre</div><div style={{fontSize:11,color:C.mauve}}>Cinéphile · Niv. 8</div></div>
+      </div>
+    </aside>
+  );
+};
+
+/* ── HEADER ── */
+const Header = () => (
+  <header style={{position:'fixed',top:0,left:240,right:0,height:60,background:'rgba(11,19,43,0.92)',backdropFilter:'blur(12px)',borderBottom:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',padding:'0 32px',gap:24,zIndex:90}}>
+    <div style={{flex:1,maxWidth:520,margin:'0 auto',display:'flex',alignItems:'center',gap:10,background:'rgba(28,37,65,0.8)',border:`1px solid ${C.glassBorder}`,borderRadius:10,padding:'9px 16px'}}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round" opacity="0.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span style={{fontSize:13,color:'rgba(240,230,230,0.3)'}}>Rechercher un film, un artiste, une œuvre…</span>
+      <span style={{marginLeft:'auto',fontSize:11,color:'rgba(240,230,230,0.18)',fontFamily:'monospace'}}>⌘K</span>
+    </div>
+    <div style={{display:'flex',alignItems:'center',gap:12,marginLeft:'auto'}}>
+      <div style={{position:'relative',width:36,height:36,borderRadius:9,background:'rgba(233,177,166,0.06)',border:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div style={{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:'50%',background:C.copper,border:`2px solid ${C.dark}`}}/>
+      </div>
+      <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose}}>A</div>
+    </div>
+  </header>
+);
+
+/* ── DATA ── */
+const grads = [
+  'linear-gradient(155deg,#1a0a2e 0%,#3d1c52 50%,#e8a87c 100%)',
+  'linear-gradient(155deg,#0a1628 0%,#162544 45%,#2a5a9a 100%)',
+  'linear-gradient(155deg,#0a0a0a 0%,#1a0505 45%,#8b1a00 100%)',
+  'linear-gradient(155deg,#0a1a1a 0%,#2d4a3e 50%,#4a8a6a 100%)',
+  'linear-gradient(155deg,#1a0a05 0%,#3d2010 45%,#c4803a 100%)',
+  'linear-gradient(155deg,#050510 0%,#0a0820 45%,#1a1a6e 100%)',
+];
+const typeStyle = {
+  'Film':   {bg:'rgba(233,177,166,0.15)',c:C.copper},
+  'Musique':{bg:'rgba(242,214,214,0.1)', c:C.rose},
+  'Livre':  {bg:'rgba(100,149,200,0.15)',c:'#93c5fd'},
+  'Série':  {bg:'rgba(109,91,110,0.25)', c:'#c4aec5'},
+};
+
+const debats = [
+  {
+    id:1, title:"Nolan est-il surcôté ?",
+    work:'Oppenheimer', workType:'Film', g:1,
+    desc:"Son œuvre est-elle du génie ou de l'emphase calculée ? Peut-on vraiment parler de profondeur quand chaque film se vend comme un événement ?",
+    participants:142, messages:387, activity:'il y a 3 min',
+    tags:['#cinéma','#nolan','#débat'], hot:true, joined:true,
+    avatars:['M','J','S','K','A'],
+  },
+  {
+    id:2, title:"Le meilleur album de 2025",
+    work:'Short n\' Sweet', workType:'Musique', g:4,
+    desc:"Entre Sabrina Carpenter, Charli XCX et les nouvelles sorties jazz, qui mérite vraiment le titre d'album de l'année ?",
+    participants:89, messages:214, activity:'il y a 15 min',
+    tags:['#musique','#2025','#pop'], hot:true, joined:false,
+    avatars:['L','T','N','R'],
+  },
+  {
+    id:3, title:"Dune 2 : fidèle ou trahison ?",
+    work:'Dune: Deuxième Partie', workType:'Film', g:5,
+    desc:"Villeneuve a pris des libertés importantes avec le roman de Herbert. Sont-elles justifiées artistiquement ou frustrent-elles les fans ?",
+    participants:203, messages:621, activity:'il y a 32 min',
+    tags:['#dune','#adaptation','#sciencefiction'], hot:false, joined:false,
+    avatars:['A','M','J','S','K'],
+  },
+  {
+    id:4, title:"Le roman policier est-il de la vraie littérature ?",
+    work:'La Vérité sur l\'affaire Harry Quebert', workType:'Livre', g:3,
+    desc:"Certains critiques refusent encore de placer le polar au même niveau que la littérature blanche. Ce débat est-il encore pertinent en 2025 ?",
+    participants:67, messages:178, activity:'il y a 1h',
+    tags:['#littérature','#polar','#culture'], hot:false, joined:false,
+    avatars:['K','L','T'],
+  },
+  {
+    id:5, title:"Succession : la fin était-elle juste ?",
+    work:'Succession', workType:'Série', g:1,
+    desc:"Le final de Succession a divisé. Était-ce la seule fin possible ou un choix paresseux ? Et que dit-il sur la nature du pouvoir ?",
+    participants:118, messages:445, activity:'il y a 2h',
+    tags:['#succession','#série','#finale'], hot:false, joined:true,
+    avatars:['S','A','M'],
+  },
+  {
+    id:6, title:"La nostalgie tue-t-elle la création ?",
+    work:'La La Land', workType:'Film', g:0,
+    desc:"De Chazelle à Anderson, les cinéastes actuels semblent obsédés par les formes du passé. Est-ce un signe de maturité ou d'épuisement créatif ?",
+    participants:55, messages:132, activity:'il y a 3h',
+    tags:['#cinéma','#nostalgie','#création'], hot:false, joined:false,
+    avatars:['J','N','R'],
+  },
+];
+
+const trending = [
+  {title:"Nolan est-il surcôté ?",         participants:142, growth:'+23 aujourd\'hui', heat:5},
+  {title:"Le meilleur album de 2025",       participants:89,  growth:'+15 aujourd\'hui', heat:4},
+  {title:"Dune 2 : fidèle ou trahison ?",   participants:203, growth:'+8 aujourd\'hui',  heat:4},
+  {title:"Succession : la fin était-elle juste ?", participants:118, growth:'+6 aujourd\'hui', heat:3},
+  {title:"Jazz vs Neo-Soul : quel futur ?", participants:44,  growth:'+12 aujourd\'hui', heat:3},
+];
+
+const openDebat = {
+  title: "Nolan est-il surcôté ?",
+  work: 'Oppenheimer',
+  messages: [
+    {init:'S', name:'Sophie M.', bg:'linear-gradient(135deg,#0a0a1a,#1a0a2e)', time:'14:32',
+      text:"Personnellement je trouve que Nolan a un problème avec les émotions. Ses films sont froids, mécaniques. Tout est calculé pour impressionner, rien pour toucher."},
+    {init:'J', name:'Jules D.',  bg:'linear-gradient(135deg,#0a3a4a,#1a6a8a)', time:'14:35',
+      text:"Tu confonds maîtrise et froideur. Interstellar m'a arraché des larmes. Memento reste une des œuvres les plus humaines sur le deuil et la mémoire."},
+    {init:'K', name:'Karl P.',   bg:'linear-gradient(135deg,#0a1a0a,#2a5a2a)', time:'14:38',
+      text:"Le vrai problème c'est le marketing. Chaque film est présenté comme le film de la décennie avant même sa sortie. Ça crée des attentes impossibles et nuit à sa réception."},
+    {init:'M', name:'Marie T.',  bg:'linear-gradient(135deg,#3d1c52,#6D5B6E)', time:'14:41',
+      text:"Je suis d'accord avec Karl. Oppenheimer est bon, mais pas le chef-d'œuvre qu'on nous a vendu. La forme écrase régulièrement le fond chez lui."},
+    {init:'A', name:'Amara L.',  bg:'linear-gradient(135deg,#1a0a05,#6a3010)', time:'14:44',
+      text:"Et si c'était précisément son sujet ? L'hubris, la grandeur qui aveugle. Ses films parlent d'hommes qui construisent des monuments à leur propre intelligence — et Nolan fait pareil."},
+  ],
+};
+
+/* ── AVATAR ROW ── */
+const AvatarStack = ({inits}) => (
+  <div style={{display:'flex'}}>
+    {inits.slice(0,4).map((init,i)=>(
+      <div key={i} style={{width:22,height:22,borderRadius:'50%',
+        background:`linear-gradient(135deg,hsl(${i*60+200},40%,20%),hsl(${i*60+220},50%,35%))`,
+        border:`1.5px solid ${C.dark}`,marginLeft:i>0?-6:0,
+        display:'flex',alignItems:'center',justifyContent:'center',
+        fontSize:8,fontWeight:700,color:C.rose,fontFamily:'Playfair Display,serif',
+        zIndex:inits.length-i}}>
+        {init}
+      </div>
+    ))}
+    {inits.length>4&&(
+      <div style={{width:22,height:22,borderRadius:'50%',background:'rgba(233,177,166,0.1)',
+        border:`1.5px solid ${C.dark}`,marginLeft:-6,display:'flex',alignItems:'center',justifyContent:'center',
+        fontSize:7,color:C.mauve,zIndex:0}}>+{inits.length-4}</div>
+    )}
+  </div>
+);
+
+/* ── DEBATE CARD ── */
+const DebatCard = ({d, onOpen, active}) => {
+  const [hov,setHov] = useState(false);
+  const ts = typeStyle[d.workType]||typeStyle['Film'];
+  return (
+    <div onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)} onClick={()=>onOpen(d)}
+      style={{padding:'20px 24px',borderRadius:14,cursor:'pointer',
+        background: active?'rgba(233,177,166,0.06)':hov?'rgba(255,255,255,0.04)':'rgba(28,37,65,0.4)',
+        border:`1px solid ${active?'rgba(233,177,166,0.3)':hov?'rgba(233,177,166,0.15)':C.glassBorder}`,
+        backdropFilter:'blur(8px)',transition:'all 0.2s',
+        boxShadow:active?'0 0 24px rgba(233,177,166,0.07)':'none'}}>
+
+      <div style={{display:'flex',gap:16,alignItems:'flex-start'}}>
+        {/* Work cover */}
+        <div style={{width:52,height:68,borderRadius:8,background:grads[d.g],flexShrink:0,
+          border:'1px solid rgba(255,255,255,0.07)',position:'relative',overflow:'hidden'}}>
+          <div style={{position:'absolute',bottom:0,left:0,right:0,padding:'3px',
+            background:'rgba(11,19,43,0.85)',textAlign:'center'}}>
+            <span style={{...ts,fontSize:7,fontWeight:700,padding:'1px 4px',borderRadius:3}}>{d.workType}</span>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:8,marginBottom:4}}>
+            <h3 style={{fontFamily:'Playfair Display,serif',fontSize:16,fontWeight:700,
+              color:C.text,lineHeight:1.3}}>{d.title}</h3>
+            <div style={{display:'flex',alignItems:'center',gap:6,flexShrink:0}}>
+              {d.hot && (
+                <div style={{display:'flex',alignItems:'center',gap:4,padding:'2px 8px',borderRadius:12,
+                  background:'rgba(244,63,94,0.1)',border:'1px solid rgba(244,63,94,0.2)'}}>
+                  <span style={{fontSize:10}}>🔥</span>
+                  <span style={{fontSize:9,color:'#fb7185',fontWeight:600}}>Actif</span>
+                </div>
+              )}
+              {d.joined && (
+                <div style={{padding:'2px 8px',borderRadius:12,
+                  background:'rgba(233,177,166,0.12)',border:`1px solid rgba(233,177,166,0.25)`}}>
+                  <span style={{fontSize:9,color:C.copper,fontWeight:600}}>Rejoint</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div style={{fontSize:12,color:C.mauve,marginBottom:6,fontStyle:'italic'}}>
+            Lié à : <span style={{color:C.text,fontStyle:'normal'}}>{d.work}</span>
+          </div>
+
+          <p style={{fontSize:12,color:'rgba(240,230,230,0.55)',lineHeight:1.6,marginBottom:12,
+            display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical',overflow:'hidden'}}>
+            {d.desc}
+          </p>
+
+          {/* Footer */}
+          <div style={{display:'flex',alignItems:'center',gap:16,flexWrap:'wrap'}}>
+            <AvatarStack inits={d.avatars}/>
+            <div style={{display:'flex',alignItems:'center',gap:4,fontSize:11,color:C.mauve}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+              {d.participants} participants
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:4,fontSize:11,color:C.mauve}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              {d.messages} messages
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:4,fontSize:11,color:C.mauve}}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              {d.activity}
+            </div>
+            <div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+              {d.tags.map((t,i)=>(
+                <span key={i} style={{fontSize:10,color:C.mauve,padding:'1px 7px',borderRadius:10,
+                  background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.06)'}}>{t}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── OPEN DEBATE PANEL ── */
+const DebatePanel = ({debat, onClose}) => {
+  const [msg,setMsg] = useState('');
+  const [messages,setMessages] = useState(openDebat.messages);
+  const bottomRef = useRef(null);
+
+  const send = () => {
+    if(!msg.trim()) return;
+    setMessages(prev=>[...prev,{
+      init:'A',name:'Alexandre',bg:'linear-gradient(135deg,#3d1c52,#6D5B6E)',
+      time:'maintenant',text:msg,isMe:true
+    }]);
+    setMsg('');
+  };
+
+  return (
+    <div style={{background:'rgba(28,37,65,0.55)',backdropFilter:'blur(16px)',
+      border:`1px solid ${C.glassBorder}`,borderRadius:16,
+      display:'flex',flexDirection:'column',height:580,overflow:'hidden',
+      boxShadow:'0 4px 40px rgba(0,0,0,0.3)'}}>
+
+      {/* Panel header */}
+      <div style={{padding:'18px 22px',borderBottom:`1px solid ${C.glassBorder}`,
+        display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+        <div>
+          <h3 style={{fontFamily:'Playfair Display,serif',fontSize:15,fontWeight:700,color:C.text,marginBottom:3}}>
+            {debat.title}
+          </h3>
+          <div style={{display:'flex',alignItems:'center',gap:10}}>
+            <div style={{display:'flex',alignItems:'center',gap:5}}>
+              <div style={{width:7,height:7,borderRadius:'50%',background:'#34D399',
+                boxShadow:'0 0 6px rgba(52,211,153,0.6)'}}/>
+              <span style={{fontSize:11,color:'#34D399',fontWeight:500}}>142 en ligne</span>
+            </div>
+            <span style={{fontSize:11,color:C.mauve}}>· 387 messages</span>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          <button style={{padding:'6px 14px',background:C.copper,color:C.night,border:'none',
+            borderRadius:7,fontSize:11,fontWeight:600,cursor:'pointer',display:'flex',alignItems:'center',gap:5}}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Rejoint
+          </button>
+          <button onClick={onClose} style={{width:30,height:30,borderRadius:7,background:'rgba(255,255,255,0.05)',
+            border:`1px solid ${C.glassBorder}`,color:C.mauve,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div style={{flex:1,overflowY:'auto',padding:'18px 22px',display:'flex',flexDirection:'column',gap:14}}>
+        {messages.map((m,i)=>(
+          <div key={i} style={{display:'flex',gap:10,alignItems:'flex-start',
+            flexDirection:m.isMe?'row-reverse':'row'}}>
+            <div style={{width:32,height:32,borderRadius:'50%',background:m.bg,flexShrink:0,
+              border:'1.5px solid rgba(233,177,166,0.25)',
+              display:'flex',alignItems:'center',justifyContent:'center',
+              fontFamily:'Playfair Display,serif',fontSize:12,fontWeight:700,color:C.rose}}>
+              {m.init}
+            </div>
+            <div style={{maxWidth:'72%'}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4,
+                justifyContent:m.isMe?'flex-end':'flex-start'}}>
+                <span style={{fontSize:11,fontWeight:600,color:m.isMe?C.copper:C.text}}>{m.name}</span>
+                <span style={{fontSize:10,color:C.mauve}}>{m.time}</span>
+              </div>
+              <div style={{padding:'10px 14px',
+                borderRadius:m.isMe?'12px 4px 12px 12px':'4px 12px 12px 12px',
+                background:m.isMe?'rgba(233,177,166,0.1)':'rgba(11,19,43,0.6)',
+                border:`1px solid ${m.isMe?'rgba(233,177,166,0.2)':'rgba(255,255,255,0.05)'}`,
+                fontSize:12,color:'rgba(240,230,230,0.75)',lineHeight:1.65}}>
+                {m.text}
+              </div>
+            </div>
+          </div>
+        ))}
+        <div ref={bottomRef}/>
+      </div>
+
+      {/* Input */}
+      <div style={{padding:'14px 18px',borderTop:`1px solid ${C.glassBorder}`,flexShrink:0}}>
+        <div style={{display:'flex',gap:10,alignItems:'flex-end',
+          background:'rgba(11,19,43,0.7)',border:`1px solid rgba(233,177,166,0.18)`,
+          borderRadius:12,padding:'10px 14px'}}>
+          <div style={{width:28,height:28,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',
+            border:`1.5px solid rgba(233,177,166,0.3)`,display:'flex',alignItems:'center',justifyContent:'center',
+            fontFamily:'Playfair Display,serif',fontSize:11,fontWeight:700,color:C.rose,flexShrink:0}}>A</div>
+          <textarea value={msg} onChange={e=>setMsg(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}}
+            placeholder="Votre message… (Entrée pour envoyer)"
+            rows={1}
+            style={{flex:1,background:'transparent',border:'none',outline:'none',
+              fontSize:12,color:C.text,lineHeight:1.5,maxHeight:80,
+              '::placeholder':{color:C.mauve}}}/>
+          <button onClick={send}
+            style={{width:32,height:32,borderRadius:8,background:msg.trim()?C.copper:'rgba(233,177,166,0.1)',
+              border:'none',cursor:msg.trim()?'pointer':'default',flexShrink:0,
+              display:'flex',alignItems:'center',justifyContent:'center',
+              transition:'background 0.18s'}}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke={msg.trim()?C.night:C.mauve} strokeWidth="2.5" strokeLinecap="round">
+              <path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/>
+            </svg>
+          </button>
+        </div>
+        <div style={{marginTop:8,display:'flex',gap:8,justifyContent:'flex-end'}}>
+          <button style={{display:'flex',alignItems:'center',gap:5,padding:'5px 12px',
+            background:'transparent',border:`1px solid rgba(233,177,166,0.2)`,
+            borderRadius:7,fontSize:11,color:C.mauve,cursor:'pointer'}}
+            onMouseEnter={e=>{e.currentTarget.style.borderColor='rgba(233,177,166,0.4)';e.currentTarget.style.color=C.copper}}
+            onMouseLeave={e=>{e.currentTarget.style.borderColor='rgba(233,177,166,0.2)';e.currentTarget.style.color=C.mauve}}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Inviter (max 10)
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── TRENDING ITEM ── */
+const TrendingItem = ({t, rank}) => {
+  const [hov,setHov] = useState(false);
+  const flames = '🔥'.repeat(Math.min(t.heat,5));
+  return (
+    <div onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{display:'flex',gap:12,alignItems:'flex-start',padding:'12px 14px',
+        borderRadius:10,cursor:'pointer',
+        background:hov?'rgba(255,255,255,0.04)':'transparent',transition:'background 0.18s'}}>
+      <div style={{width:24,height:24,borderRadius:6,background:'rgba(233,177,166,0.08)',
+        border:`1px solid rgba(233,177,166,0.15)`,display:'flex',alignItems:'center',justifyContent:'center',
+        fontSize:11,fontWeight:700,color:C.copper,flexShrink:0}}>{rank}</div>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{fontSize:12,fontWeight:500,color:hov?C.text:C.text,
+          lineHeight:1.4,marginBottom:4,
+          whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{t.title}</div>
+        <div style={{display:'flex',alignItems:'center',gap:8}}>
+          <span style={{fontSize:10,color:C.mauve}}>{t.participants} participants</span>
+          <span style={{fontSize:10,color:'#34D399'}}>{t.growth}</span>
+        </div>
+      </div>
+      <span style={{fontSize:12,flexShrink:0}}>{flames}</span>
+    </div>
+  );
+};
+
+/* ── PRIVATE DEBATE CARD ── */
+const PrivateCard = ({d}) => {
+  const [hov,setHov] = useState(false);
+  return (
+    <div onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{padding:'18px 22px',borderRadius:14,cursor:'pointer',
+        background:hov?'rgba(255,255,255,0.04)':'rgba(28,37,65,0.3)',
+        border:`1px solid ${hov?'rgba(233,177,166,0.2)':C.glassBorder}`,
+        backdropFilter:'blur(8px)',transition:'all 0.2s',display:'flex',gap:16,alignItems:'center'}}>
+      <div style={{width:44,height:58,borderRadius:7,background:grads[d.g],flexShrink:0}}/>
+      <div style={{flex:1}}>
+        <div style={{fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.text,marginBottom:3}}>{d.title}</div>
+        <div style={{fontSize:11,color:C.mauve,marginBottom:8}}>{d.work} · {d.participants}/10 participants</div>
+        <div style={{display:'flex',gap:8,alignItems:'center'}}>
+          <AvatarStack inits={d.avatars}/>
+          <span style={{fontSize:10,color:C.mauve}}>{d.activity}</span>
+          <div style={{marginLeft:'auto',padding:'3px 10px',borderRadius:10,
+            background:'rgba(233,177,166,0.08)',border:`1px solid rgba(233,177,166,0.15)`}}>
+            <span style={{fontSize:9,color:C.copper,fontWeight:500}}>Privé · {d.participants}/10</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const privates = [
+  {title:"La nostalgie comme esthétique",  work:'La La Land',  g:0, participants:4, activity:'il y a 22 min', avatars:['M','J','S','K']},
+  {title:"Ambiguïté morale au cinéma",     work:'Oppenheimer', g:1, participants:7, activity:'il y a 3h',    avatars:['A','L','T','N','R','K','J']},
+];
+
+/* ── MAIN PAGE ── */
+const DebatsPage = () => {
+  const [tab,setTab] = useState('public');
+  const [openId,setOpenId] = useState(1);
+  const [createHov,setCreateHov] = useState(false);
+  const [filterHov,setFilterHov] = useState(null);
+
+  const activeDebat = debats.find(d=>d.id===openId);
+
+  return (
+    <div style={{display:'flex',minHeight:'100vh',background:C.night}}>
+      <Sidebar active="debate"/>
+      <div style={{marginLeft:240,flex:1,paddingTop:60,minHeight:'100vh'}}>
+        <Header/>
+        <main style={{padding:'0 0 80px'}}>
+
+          {/* ── PAGE HEADER ── */}
+          <div style={{padding:'36px 48px 28px',borderBottom:`1px solid ${C.glassBorder}`,
+            background:'linear-gradient(to bottom,rgba(28,37,65,0.3) 0%,transparent 100%)'}}>
+            <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between'}}>
+              <div>
+                <h1 style={{fontFamily:'Playfair Display,serif',fontSize:34,fontWeight:700,
+                  color:C.text,marginBottom:6,letterSpacing:'-0.3px'}}>
+                  Débats
+                </h1>
+                <p style={{fontSize:14,color:C.mauve}}>
+                  Discutez, argumentez, découvrez d'autres points de vue.
+                </p>
+              </div>
+              <button onMouseEnter={()=>setCreateHov(true)} onMouseLeave={()=>setCreateHov(false)}
+                style={{display:'flex',alignItems:'center',gap:8,padding:'11px 24px',
+                  background:createHov?'#f2c4b6':C.copper,color:C.night,border:'none',
+                  borderRadius:10,fontSize:13,fontWeight:600,cursor:'pointer',transition:'background 0.18s',
+                  boxShadow:`0 0 20px rgba(233,177,166,0.2)`}}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                Créer un débat
+              </button>
+            </div>
+
+            {/* Tabs */}
+            <div style={{display:'flex',gap:0,marginTop:24}}>
+              {[
+                {key:'public',  label:'Débats publics',    count:6},
+                {key:'private', label:'Mes débats privés', count:2},
+                {key:'popular', label:'Populaires',        count:null},
+              ].map(t=>{
+                const on=t.key===tab;
+                return (
+                  <button key={t.key} onClick={()=>setTab(t.key)}
+                    style={{display:'flex',alignItems:'center',gap:7,padding:'10px 20px',
+                      background:'none',border:'none',cursor:'pointer',
+                      borderBottom:`2px solid ${on?C.copper:'transparent'}`,
+                      color:on?C.copper:C.mauve,fontSize:13,fontWeight:on?600:400,
+                      transition:'all 0.18s',marginBottom:-1}}>
+                    {t.label}
+                    {t.count&&(
+                      <span style={{padding:'1px 7px',borderRadius:10,fontSize:10,fontWeight:600,
+                        background:on?'rgba(233,177,166,0.15)':'rgba(255,255,255,0.06)',
+                        color:on?C.copper:C.mauve}}>{t.count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── CONTENT ── */}
+          <div style={{display:'grid',gridTemplateColumns:'1fr 300px',gap:0,alignItems:'start'}}>
+
+            {/* LEFT — debates list */}
+            <div style={{padding:'28px 48px',borderRight:`1px solid ${C.glassBorder}`}}>
+
+              {tab==='public' && (
+                <>
+                  {/* Filters */}
+                  <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:24,flexWrap:'wrap'}}>
+                    {['Tous','Films','Musique','Livres','Séries','En direct'].map((f,i)=>{
+                      const on=filterHov===f||(!filterHov&&f==='Tous');
+                      return (
+                        <button key={f} onMouseEnter={()=>setFilterHov(f)} onMouseLeave={()=>setFilterHov(null)}
+                          style={{padding:'5px 14px',borderRadius:20,fontSize:11,fontWeight:i===0?600:400,
+                            border:`1px solid ${i===0?C.copper:C.glassBorder}`,
+                            background:i===0?C.copper:'rgba(28,37,65,0.5)',
+                            color:i===0?C.night:C.mauve,cursor:'pointer',transition:'all 0.16s'}}>
+                          {f}
+                        </button>
+                      );
+                    })}
+                    <div style={{marginLeft:'auto',display:'flex',gap:6,alignItems:'center'}}>
+                      <span style={{fontSize:11,color:C.mauve}}>Trier :</span>
+                      <div style={{display:'flex',alignItems:'center',gap:6,padding:'5px 12px',
+                        background:'rgba(28,37,65,0.6)',border:`1px solid ${C.glassBorder}`,
+                        borderRadius:7,fontSize:11,color:C.text,cursor:'pointer'}}>
+                        Activité récente
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{display:'flex',flexDirection:'column',gap:14}}>
+                    {debats.map(d=>(
+                      <DebatCard key={d.id} d={d} onOpen={d=>setOpenId(d.id)} active={d.id===openId}/>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {tab==='private' && (
+                <div style={{display:'flex',flexDirection:'column',gap:14}}>
+                  <div style={{padding:'14px 18px',borderRadius:12,background:'rgba(233,177,166,0.04)',
+                    border:`1px solid rgba(233,177,166,0.12)`,display:'flex',alignItems:'center',gap:10,marginBottom:8}}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span style={{fontSize:12,color:C.mauve}}>Les débats privés sont visibles uniquement par les invités · Maximum 10 participants</span>
+                  </div>
+                  {privates.map((d,i)=><PrivateCard key={i} d={d}/>)}
+                  <div style={{padding:'32px',textAlign:'center',borderRadius:14,
+                    background:'rgba(28,37,65,0.3)',border:`1px dashed rgba(233,177,166,0.15)`}}>
+                    <div style={{fontSize:13,color:C.mauve,marginBottom:12}}>Créez un débat privé autour d'une œuvre</div>
+                    <button style={{padding:'9px 22px',background:'transparent',
+                      border:`1px solid rgba(233,177,166,0.3)`,borderRadius:9,
+                      color:C.copper,fontSize:12,fontWeight:500,cursor:'pointer'}}>
+                      + Nouveau débat privé
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {tab==='popular' && (
+                <div style={{display:'flex',flexDirection:'column',gap:14}}>
+                  {[...debats].sort((a,b)=>b.messages-a.messages).map(d=>(
+                    <DebatCard key={d.id} d={d} onOpen={d=>setOpenId(d.id)} active={d.id===openId}/>
+                  ))}
+                </div>
+              )}
+
+              {/* Open debate panel */}
+              {openId && activeDebat && (
+                <div style={{marginTop:28}}>
+                  <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
+                    <div style={{height:1,flex:1,background:C.glassBorder}}/>
+                    <span style={{fontSize:11,color:C.mauve,padding:'0 10px',whiteSpace:'nowrap'}}>Débat ouvert</span>
+                    <div style={{height:1,flex:1,background:C.glassBorder}}/>
+                  </div>
+                  <DebatePanel debat={activeDebat} onClose={()=>setOpenId(null)}/>
+                </div>
+              )}
+            </div>
+
+            {/* RIGHT — sidebar trending */}
+            <div style={{padding:'28px 28px 28px 0',position:'sticky',top:121}}>
+
+              {/* Trending */}
+              <div style={{background:'rgba(28,37,65,0.55)',backdropFilter:'blur(14px)',
+                border:`1px solid ${C.glassBorder}`,borderRadius:16,overflow:'hidden',
+                marginBottom:20}}>
+                <div style={{padding:'18px 20px',borderBottom:`1px solid ${C.glassBorder}`,
+                  display:'flex',alignItems:'center',gap:8}}>
+                  <span style={{fontSize:16}}>🔥</span>
+                  <h3 style={{fontFamily:'Playfair Display,serif',fontSize:16,fontWeight:700,color:C.text}}>Tendances cette semaine</h3>
+                </div>
+                <div style={{padding:'8px 0'}}>
+                  {trending.map((t,i)=><TrendingItem key={i} t={t} rank={i+1}/>)}
+                </div>
+              </div>
+
+              {/* Stats */}
+              <div style={{background:'rgba(28,37,65,0.55)',backdropFilter:'blur(14px)',
+                border:`1px solid ${C.glassBorder}`,borderRadius:16,padding:'20px'}}>
+                <h3 style={{fontFamily:'Playfair Display,serif',fontSize:15,fontWeight:700,color:C.text,marginBottom:16}}>
+                  Votre activité Débats
+                </h3>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+                  {[
+                    {val:'8',  label:'Débats rejoints',  icon:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'},
+                    {val:'156',label:'Messages envoyés', icon:'M22 2L11 13 M22 2L15 22l-4-9-9-4 20-7z'},
+                    {val:'2',  label:'Débats privés',    icon:'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2'},
+                    {val:'47', label:'Votes reçus',      icon:'M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z'},
+                  ].map((s,i)=>(
+                    <div key={i} style={{padding:'12px',background:'rgba(11,19,43,0.5)',borderRadius:10,
+                      border:'1px solid rgba(255,255,255,0.04)'}}>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round" style={{marginBottom:7,display:'block'}}><path d={s.icon}/></svg>
+                      <div style={{fontFamily:'Playfair Display,serif',fontSize:22,fontWeight:700,color:C.text}}>{s.val}</div>
+                      <div style={{fontSize:10,color:C.mauve,marginTop:2}}>{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<DebatsPage/>);
+</script>
+</body>
+</html>

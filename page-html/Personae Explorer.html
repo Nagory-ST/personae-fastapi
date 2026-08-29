@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personae — Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body, #root { height: 100%; width: 100%; }
+  body { background: #0B132B; font-family: 'Inter', sans-serif; color: #F0E6E6; min-width: 1440px; overflow-x: hidden; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(233,177,166,0.2); border-radius: 3px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 3px; border-radius: 2px; background: rgba(233,177,166,0.2); outline: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #E9B1A6; border: 2px solid #0B132B; box-shadow: 0 0 6px rgba(233,177,166,0.4); }
+  select { appearance: none; -webkit-appearance: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef } = React;
+
+/* ── TOKENS ── */
+const C = {
+  night: '#0B132B', dark: '#1C2541', mauve: '#6D5B6E',
+  rose: '#F2D6D6', copper: '#E9B1A6', text: '#F0E6E6',
+  glass: 'rgba(255,255,255,0.05)', glassBorder: 'rgba(233,177,166,0.12)',
+};
+
+/* ── LOGO ── */
+const Logo = () => (
+  <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <text x="3" y="30" fill={C.copper} fontFamily="Playfair Display, Georgia, serif" fontSize="32" fontWeight="700" fontStyle="italic">P</text>
+      <path d="M29,4 L30.2,8 L34,9 L30.2,10 L29,14 L27.8,10 L24,9 L27.8,8 Z" fill={C.copper}/>
+    </svg>
+    <span style={{ fontFamily:'Playfair Display, serif', fontSize:18, fontWeight:700, letterSpacing:6, color:C.copper }}>PERSONAE</span>
+  </div>
+);
+
+/* ── NAV ITEMS ── */
+const navItems = [
+  { key:'home',       label:'Accueil',       d:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10" },
+  { key:'explore',    label:'Explorer',      d:"M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M21 21l-4.35-4.35" },
+  { key:'collection', label:'Ma Collection', d:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" },
+  { key:'debate',     label:'Débats',        d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
+  { key:'quiz',       label:'Quiz & Défis',  d:"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18" },
+  { key:'activity',   label:'Activité',      d:"M22 12h-4l-3 9L9 3l-3 9H2" },
+];
+
+/* ── SIDEBAR ── */
+const Sidebar = ({ active }) => {
+  const [hov, setHov] = useState(null);
+  return (
+    <aside style={{ width:240, minWidth:240, background:C.dark, height:'100vh', position:'fixed', left:0, top:0, display:'flex', flexDirection:'column', borderRight:`1px solid ${C.glassBorder}`, zIndex:100 }}>
+      <div style={{ padding:'28px 24px 24px' }}><Logo /></div>
+      <nav style={{ flex:1, padding:'0 12px', display:'flex', flexDirection:'column', gap:2 }}>
+        {navItems.map(item => {
+          const on = item.key === active, h = hov === item.key;
+          return (
+            <div key={item.key} onMouseEnter={() => setHov(item.key)} onMouseLeave={() => setHov(null)}
+              style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 14px', borderRadius:10, cursor:'pointer',
+                background: on ? 'rgba(233,177,166,0.1)' : h ? 'rgba(255,255,255,0.03)' : 'transparent',
+                color: on ? C.copper : h ? C.rose : C.mauve, transition:'all 0.18s' }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d={item.d}/></svg>
+              <span style={{ fontSize:13, fontWeight: on ? 600 : 400 }}>{item.label}</span>
+              {on && <div style={{ marginLeft:'auto', width:4, height:20, background:C.copper, borderRadius:2 }}/>}
+            </div>
+          );
+        })}
+        <div style={{ height:1, background:C.glassBorder, margin:'12px 4px' }}/>
+        <div onMouseEnter={() => setHov('profile')} onMouseLeave={() => setHov(null)}
+          style={{ display:'flex', alignItems:'center', gap:12, padding:'10px 14px', borderRadius:10, cursor:'pointer',
+            color: hov === 'profile' ? C.rose : C.mauve, transition:'all 0.18s' }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+          <span style={{ fontSize:13 }}>Mon Profil</span>
+        </div>
+      </nav>
+      <div style={{ padding:'16px 20px', borderTop:`1px solid ${C.glassBorder}`, display:'flex', alignItems:'center', gap:12 }}>
+        <div style={{ width:36, height:36, borderRadius:'50%', background:'linear-gradient(135deg,#3d1c52,#6D5B6E)', border:`2px solid ${C.copper}`, display:'flex', alignItems:'center', justifyContent:'center', fontFamily:'Playfair Display, serif', fontSize:14, fontWeight:700, color:C.rose, flexShrink:0 }}>A</div>
+        <div>
+          <div style={{ fontSize:13, fontWeight:600, color:C.text }}>Alexandre</div>
+          <div style={{ fontSize:11, color:C.mauve }}>Cinéphile · Niv. 8</div>
+        </div>
+      </div>
+    </aside>
+  );
+};
+
+/* ── HEADER ── */
+const Header = () => (
+  <header style={{ position:'fixed', top:0, left:240, right:0, height:60, background:'rgba(11,19,43,0.92)', backdropFilter:'blur(12px)', borderBottom:`1px solid ${C.glassBorder}`, display:'flex', alignItems:'center', padding:'0 32px', gap:24, zIndex:90 }}>
+    <div style={{ flex:1, maxWidth:520, margin:'0 auto', display:'flex', alignItems:'center', gap:10, background:'rgba(28,37,65,0.8)', border:`1px solid ${C.glassBorder}`, borderRadius:10, padding:'9px 16px' }}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round" opacity="0.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span style={{ fontSize:13, color:'rgba(240,230,230,0.3)' }}>Rechercher un film, un artiste, une œuvre…</span>
+      <span style={{ marginLeft:'auto', fontSize:11, color:'rgba(240,230,230,0.18)', fontFamily:'monospace' }}>⌘K</span>
+    </div>
+    <div style={{ display:'flex', alignItems:'center', gap:12, marginLeft:'auto' }}>
+      <div style={{ position:'relative', width:36, height:36, borderRadius:9, background:'rgba(233,177,166,0.06)', border:`1px solid ${C.glassBorder}`, display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div style={{ position:'absolute', top:7, right:7, width:7, height:7, borderRadius:'50%', background:C.copper, border:`2px solid ${C.dark}` }}/>
+      </div>
+      <div style={{ width:36, height:36, borderRadius:'50%', background:'linear-gradient(135deg,#3d1c52,#6D5B6E)', border:`2px solid ${C.copper}`, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontFamily:'Playfair Display, serif', fontSize:14, fontWeight:700, color:C.rose }}>A</div>
+    </div>
+  </header>
+);
+
+/* ── COVER GRADIENTS ── */
+const grads = [
+  'linear-gradient(155deg,#1a0a2e 0%,#3d1c52 50%,#e8a87c 100%)',
+  'linear-gradient(155deg,#0a1628 0%,#162544 45%,#2a5a9a 100%)',
+  'linear-gradient(155deg,#0a0a0a 0%,#1a0505 45%,#8b1a00 100%)',
+  'linear-gradient(155deg,#0a1a1a 0%,#2d4a3e 50%,#4a8a6a 100%)',
+  'linear-gradient(155deg,#1a0a05 0%,#3d2010 45%,#c4803a 100%)',
+  'linear-gradient(155deg,#0a0a1a 0%,#1a0a2e 50%,#5a1a7e 100%)',
+  'linear-gradient(155deg,#0a1a05 0%,#1a3a0a 45%,#3a7a1a 100%)',
+  'linear-gradient(155deg,#1a1005 0%,#3a2a05 45%,#9a7a10 100%)',
+];
+
+const typeBadge = t => {
+  const map = {
+    'Film':   { bg:'rgba(233,177,166,0.15)', c:C.copper },
+    'Série':  { bg:'rgba(109,91,110,0.25)',  c:'#c4aec5' },
+    'Musique':{ bg:'rgba(242,214,214,0.1)',  c:C.rose },
+    'Livre':  { bg:'rgba(100,149,200,0.15)', c:'#93c5fd' },
+    'Podcast':{ bg:'rgba(250,200,100,0.12)', c:'#fcd34d' },
+    'Vidéo':  { bg:'rgba(100,220,150,0.12)', c:'#6ee7b7' },
+  };
+  return map[t] || map['Film'];
+};
+
+/* ── STAR ── */
+const Star = ({ score }) => (
+  <div style={{ display:'flex', alignItems:'center', gap:4 }}>
+    <svg width="10" height="10" viewBox="0 0 24 24" fill={C.copper} stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    <span style={{ fontFamily:'Playfair Display, serif', fontSize:12, fontWeight:700, color:C.copper }}>{score}</span>
+    <span style={{ fontSize:9, color:C.mauve }}>/10</span>
+  </div>
+);
+
+/* ── NOUVEAUTÉS DATA ── */
+const nouveautes = [
+  { title:'The Brutalist',         author:'Brady Corbet',       type:'Film',    note:9.1, g:0, new:true  },
+  { title:'Émilia Pérez',          author:'Jacques Audiard',    type:'Film',    note:8.5, g:3, new:true  },
+  { title:'Silo — Saison 2',       author:'Graham Yost',        type:'Série',   note:8.8, g:1, new:false },
+  { title:'Short n\' Sweet',       author:'Sabrina Carpenter',  type:'Musique', note:8.3, g:4, new:true  },
+  { title:'Anora',                 author:'Sean Baker',         type:'Film',    note:8.9, g:2, new:false },
+  { title:'La Saison des ouragans',author:'Fernanda Melchor',   type:'Livre',   note:8.6, g:5, new:false },
+  { title:'Adolescence',           author:'Stephen Graham',     type:'Série',   note:9.3, g:6, new:true  },
+  { title:'Manning Fireworks',     author:'MJ Lenderman',       type:'Musique', note:8.4, g:7, new:false },
+];
+
+/* ── NOUVEAUTE CARD ── */
+const NouveauteCard = ({ item }) => {
+  const [hov, setHov] = useState(false);
+  const tc = typeBadge(item.type);
+  return (
+    <div onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(false)}
+      style={{ background: hov ? 'rgba(255,255,255,0.07)' : C.glass,
+        border:`1px solid ${hov ? 'rgba(233,177,166,0.28)' : C.glassBorder}`,
+        borderRadius:12, overflow:'hidden', cursor:'pointer', backdropFilter:'blur(8px)',
+        boxShadow: hov ? '0 0 22px rgba(233,177,166,0.1)' : 'none',
+        transform: hov ? 'translateY(-3px)' : 'none', transition:'all 0.22s' }}>
+      {/* Cover */}
+      <div style={{ height:140, background:grads[item.g], position:'relative' }}>
+        <div style={{ position:'absolute', inset:0, background:'linear-gradient(to top, rgba(11,19,43,0.9) 0%, transparent 55%)' }}/>
+        {item.new && (
+          <div style={{ position:'absolute', top:10, right:10, background:C.copper, color:C.night,
+            fontSize:8, fontWeight:700, letterSpacing:1, padding:'3px 7px', borderRadius:4, textTransform:'uppercase' }}>Nouveau</div>
+        )}
+        <div style={{ position:'absolute', top:10, left:10 }}>
+          <span style={{ background:tc.bg, color:tc.c, fontSize:9, fontWeight:600, padding:'3px 8px', borderRadius:4 }}>{item.type}</span>
+        </div>
+      </div>
+      {/* Body */}
+      <div style={{ padding:'12px 14px' }}>
+        <div style={{ fontFamily:'Playfair Display, serif', fontSize:14, fontWeight:600, color:C.text, lineHeight:1.35, marginBottom:4 }}>{item.title}</div>
+        <div style={{ fontSize:11, color:C.mauve, marginBottom:8 }}>{item.author}</div>
+        <Star score={item.note} />
+      </div>
+    </div>
+  );
+};
+
+/* ── THEME CARDS ── */
+const themes = [
+  { label:'Dystopie',            g:'linear-gradient(135deg,#0a0a0a 0%,#1a0505 50%,#6b1a1a 100%)' },
+  { label:'Jazz & Soul',         g:'linear-gradient(135deg,#1a0a05 0%,#3d2010 50%,#c4803a 100%)' },
+  { label:'Biographies',         g:'linear-gradient(135deg,#0a1628 0%,#162544 50%,#2a5a9a 100%)' },
+  { label:'Épopées spatiales',   g:'linear-gradient(135deg,#050510 0%,#0a0a2e 50%,#1a1a6e 100%)' },
+  { label:'Poésie contemporaine',g:'linear-gradient(135deg,#0a0a1a 0%,#2a0a3e 50%,#5a1a7e 100%)' },
+];
+
+const ThemeCard = ({ t }) => {
+  const [hov, setHov] = useState(false);
+  return (
+    <div onMouseEnter={() => setHov(true)} onMouseLeave={() => setHov(null)}
+      style={{ flex:1, minWidth:0, height:130, borderRadius:12, background:t.g,
+        position:'relative', overflow:'hidden', cursor:'pointer',
+        border:`1px solid ${hov ? 'rgba(233,177,166,0.3)' : 'rgba(255,255,255,0.06)'}`,
+        transform: hov ? 'translateY(-2px)' : 'none',
+        boxShadow: hov ? '0 8px 24px rgba(0,0,0,0.3)' : 'none', transition:'all 0.2s' }}>
+      <div style={{ position:'absolute', inset:0, background: hov ? 'rgba(233,177,166,0.06)' : 'transparent', transition:'all 0.2s' }}/>
+      <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'flex-end', padding:'14px 16px' }}>
+        <span style={{ fontFamily:'Playfair Display, serif', fontSize:15, fontWeight:700, color:'#fff', textShadow:'0 2px 8px rgba(0,0,0,0.6)', lineHeight:1.3 }}>{t.label}</span>
+      </div>
+    </div>
+  );
+};
+
+/* ── CUSTOM SELECT ── */
+const CustomSelect = ({ label, options, value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ position:'relative' }}>
+      <div onClick={() => setOpen(o => !o)}
+        style={{ display:'flex', alignItems:'center', gap:8, padding:'7px 14px', borderRadius:8,
+          background:'rgba(28,37,65,0.6)', border:`1px solid ${open ? 'rgba(233,177,166,0.35)' : C.glassBorder}`,
+          cursor:'pointer', fontSize:12, color: value ? C.text : C.mauve, whiteSpace:'nowrap',
+          transition:'border 0.15s' }}>
+        {value || label}
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="2"
+          style={{ transform: open ? 'rotate(180deg)' : 'none', transition:'transform 0.18s', flexShrink:0 }}>
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </div>
+      {open && (
+        <div style={{ position:'absolute', top:'calc(100% + 6px)', left:0, minWidth:160,
+          background:'#1C2541', border:`1px solid ${C.glassBorder}`, borderRadius:10,
+          padding:'6px', zIndex:200, boxShadow:'0 12px 32px rgba(0,0,0,0.4)' }}>
+          {options.map(opt => (
+            <div key={opt} onClick={() => { onChange(opt); setOpen(false); }}
+              style={{ padding:'8px 12px', borderRadius:7, fontSize:12, cursor:'pointer',
+                color: value === opt ? C.copper : C.text,
+                background: value === opt ? 'rgba(233,177,166,0.1)' : 'transparent' }}
+              onMouseEnter={e => { if(value !== opt) e.currentTarget.style.background='rgba(255,255,255,0.04)'; }}
+              onMouseLeave={e => { if(value !== opt) e.currentTarget.style.background='transparent'; }}>
+              {opt}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ── RANGE SLIDER ── */
+const RangeSlider = ({ label, min, max, value, onChange, suffix='' }) => (
+  <div style={{ display:'flex', flexDirection:'column', gap:5 }}>
+    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+      <span style={{ fontSize:11, color:C.mauve }}>{label}</span>
+      <span style={{ fontSize:11, color:C.copper, fontWeight:600 }}>{value}{suffix}</span>
+    </div>
+    <input type="range" min={min} max={max} value={value}
+      onChange={e => onChange(Number(e.target.value))}
+      style={{ width:'100%' }}/>
+  </div>
+);
+
+/* ── MAIN PAGE ── */
+const ExplorePage = () => {
+  const [typeFilter, setTypeFilter] = useState('Tous');
+  const [genreVal, setGenreVal] = useState(null);
+  const [langVal, setLangVal] = useState(null);
+  const [yearVal, setYearVal] = useState(2026);
+  const [noteVal, setNoteVal] = useState(6);
+  const [viewMode, setViewMode] = useState('grid');
+  const [searchVal, setSearchVal] = useState('');
+  const [showMore, setShowMore] = useState(false);
+
+  const typeFilters = ['Tous','Films','Séries','Musique','Livres','Podcasts','Docs','Vidéos'];
+  const genres = ['Action','Drame','Comédie','Thriller','Science-fiction','Horreur','Romance','Jazz','Blues','Rock','Roman policier','Biographie','Poésie','Essai'];
+  const langues = ['Toutes','Français','Anglais','Espagnol','Italien','Japonais','Coréen','Allemand','Portugais'];
+
+  const extra = [
+    { title:'The Substance',        author:'Coralie Fargeat',      type:'Film',    note:8.7, g:2, new:false },
+    { title:'Interstellar Codex',   author:'Jon Hopkins',          type:'Musique', note:8.5, g:1, new:true  },
+    { title:'Shogun — Saison 1',    author:'Rachel Kondo',         type:'Série',   note:9.3, g:3, new:false },
+    { title:'Le Monde d\'hier',     author:'Stefan Zweig',         type:'Livre',   note:9.0, g:5, new:false },
+  ];
+
+  const allCards = showMore ? [...nouveautes, ...extra] : nouveautes;
+
+  return (
+    <div style={{ display:'flex', minHeight:'100vh', background:C.night }}>
+      <Sidebar active="explore" />
+      <div style={{ marginLeft:240, flex:1, paddingTop:60, minHeight:'100vh' }}>
+        <Header />
+        <main style={{ padding:'0 0 80px' }}>
+
+          {/* ── HERO SEARCH ZONE ── */}
+          <div style={{ padding:'40px 48px 32px', borderBottom:`1px solid ${C.glassBorder}`,
+            background:'linear-gradient(to bottom, rgba(28,37,65,0.4) 0%, transparent 100%)' }}>
+
+            {/* Page title */}
+            <h1 style={{ fontFamily:'Playfair Display, serif', fontSize:32, fontWeight:700,
+              color:C.text, marginBottom:20, letterSpacing:'-0.3px' }}>
+              Explorer l'<em style={{ color:C.copper, fontStyle:'italic' }}>univers culturel</em>
+            </h1>
+
+            {/* Big search bar */}
+            <div style={{ display:'flex', alignItems:'center', gap:12, background:'rgba(28,37,65,0.8)',
+              border:`1.5px solid rgba(233,177,166,0.25)`, borderRadius:12,
+              padding:'14px 20px', marginBottom:20, maxWidth:800,
+              boxShadow:'0 0 30px rgba(233,177,166,0.06)' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={C.copper}
+                strokeWidth="1.5" strokeLinecap="round" opacity="0.7">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+              <input value={searchVal} onChange={e => setSearchVal(e.target.value)}
+                placeholder="Rechercher par titre, auteur, réalisateur, artiste…"
+                style={{ flex:1, background:'transparent', border:'none', outline:'none',
+                  fontSize:15, color:C.text, fontFamily:'Inter', '::placeholder':{color:C.mauve} }}/>
+              {searchVal && (
+                <button onClick={() => setSearchVal('')}
+                  style={{ background:'none', border:'none', cursor:'pointer', color:C.mauve, fontSize:16, lineHeight:1 }}>×</button>
+              )}
+              <div style={{ height:20, width:1, background:C.glassBorder }}/>
+              <span style={{ fontSize:12, color:'rgba(240,230,230,0.2)', fontFamily:'monospace' }}>⌘K</span>
+            </div>
+
+            {/* Filters row */}
+            <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
+              {/* Type pills */}
+              <div style={{ display:'flex', gap:6, alignItems:'center', flexWrap:'wrap' }}>
+                {typeFilters.map(t => {
+                  const on = t === typeFilter;
+                  return (
+                    <button key={t} onClick={() => setTypeFilter(t)}
+                      style={{ padding:'6px 14px', borderRadius:20, fontSize:12, fontWeight: on ? 600 : 400,
+                        border:`1px solid ${on ? C.copper : C.glassBorder}`,
+                        background: on ? C.copper : 'rgba(28,37,65,0.5)',
+                        color: on ? C.night : C.mauve, cursor:'pointer',
+                        transition:'all 0.16s' }}>
+                      {t}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Divider */}
+              <div style={{ height:28, width:1, background:C.glassBorder, margin:'0 4px' }}/>
+
+              {/* Dropdowns */}
+              <CustomSelect label="Genre" options={genres} value={genreVal} onChange={setGenreVal}/>
+              <CustomSelect label="Langue" options={langues} value={langVal} onChange={setLangVal}/>
+
+              {/* Year slider pill */}
+              <div style={{ display:'flex', alignItems:'center', gap:10, padding:'6px 14px',
+                background:'rgba(28,37,65,0.6)', border:`1px solid ${C.glassBorder}`,
+                borderRadius:8, minWidth:170 }}>
+                <span style={{ fontSize:11, color:C.mauve, whiteSpace:'nowrap' }}>Jusqu'à</span>
+                <input type="range" min={1950} max={2026} value={yearVal}
+                  onChange={e => setYearVal(Number(e.target.value))} style={{ width:80 }}/>
+                <span style={{ fontSize:11, color:C.copper, fontWeight:600, minWidth:32 }}>{yearVal}</span>
+              </div>
+
+              {/* Note min pill */}
+              <div style={{ display:'flex', alignItems:'center', gap:10, padding:'6px 14px',
+                background:'rgba(28,37,65,0.6)', border:`1px solid ${C.glassBorder}`,
+                borderRadius:8, minWidth:160 }}>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill={C.copper}><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                <input type="range" min={0} max={10} step={0.5} value={noteVal}
+                  onChange={e => setNoteVal(Number(e.target.value))} style={{ width:70 }}/>
+                <span style={{ fontSize:11, color:C.copper, fontWeight:600, minWidth:28 }}>{noteVal}+</span>
+              </div>
+
+              {/* View toggle */}
+              <div style={{ marginLeft:'auto', display:'flex', background:'rgba(28,37,65,0.6)',
+                border:`1px solid ${C.glassBorder}`, borderRadius:8, padding:3, gap:2 }}>
+                {[
+                  { mode:'grid', d:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z' },
+                  { mode:'list', d:'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01' },
+                ].map(({ mode, d }) => (
+                  <button key={mode} onClick={() => setViewMode(mode)}
+                    style={{ width:32, height:28, borderRadius:6, border:'none', cursor:'pointer',
+                      background: viewMode === mode ? 'rgba(233,177,166,0.15)' : 'transparent',
+                      display:'flex', alignItems:'center', justifyContent:'center',
+                      color: viewMode === mode ? C.copper : C.mauve, transition:'all 0.15s' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d={d}/></svg>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ padding:'36px 48px' }}>
+
+            {/* ── SÉLECTION DE LA SEMAINE ── */}
+            <section style={{ marginBottom:48 }}>
+              <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', marginBottom:20 }}>
+                <h2 style={{ fontFamily:'Playfair Display, serif', fontSize:22, fontWeight:700, color:C.text }}>Sélection de la semaine</h2>
+                <span style={{ fontSize:11, color:C.mauve, fontStyle:'italic' }}>Édition curatée par l'équipe Personae</span>
+              </div>
+
+              {/* Banner */}
+              <div style={{ height:260, borderRadius:16, overflow:'hidden', position:'relative', cursor:'pointer',
+                background:'linear-gradient(135deg,#050510 0%,#0a0820 30%,#1a0a2e 60%,#3d1020 100%)',
+                border:`1px solid rgba(233,177,166,0.15)` }}>
+                {/* Atmospheric glow */}
+                <div style={{ position:'absolute', top:'-40%', right:'-10%', width:500, height:500,
+                  background:'radial-gradient(circle, rgba(233,177,166,0.07) 0%, transparent 65%)', pointerEvents:'none' }}/>
+                <div style={{ position:'absolute', bottom:'-20%', left:'30%', width:400, height:300,
+                  background:'radial-gradient(ellipse, rgba(109,91,110,0.1) 0%, transparent 70%)', pointerEvents:'none' }}/>
+
+                {/* Content */}
+                <div style={{ position:'absolute', inset:0, padding:'40px 48px',
+                  display:'flex', flexDirection:'column', justifyContent:'flex-end',
+                  background:'linear-gradient(to right, rgba(5,5,16,0.9) 40%, rgba(5,5,16,0.3) 100%)' }}>
+                  <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:12 }}>
+                    <div style={{ height:1, width:32, background:C.copper, opacity:0.6 }}/>
+                    <span style={{ fontSize:10, fontWeight:600, letterSpacing:3, color:C.copper, textTransform:'uppercase' }}>Sélection éditoriale</span>
+                  </div>
+                  <h3 style={{ fontFamily:'Playfair Display, serif', fontSize:38, fontWeight:700,
+                    color:'#fff', lineHeight:1.15, marginBottom:10, maxWidth:600,
+                    textShadow:'0 2px 20px rgba(0,0,0,0.5)' }}>
+                    Les chefs-d'œuvre<br/>
+                    <em style={{ color:C.copper, fontStyle:'italic' }}>du cinéma coréen</em>
+                  </h3>
+                  <p style={{ fontSize:14, color:'rgba(240,230,230,0.55)', maxWidth:480, lineHeight:1.65, marginBottom:22 }}>
+                    De Park Chan-wook à Bong Joon-ho — 20 films qui ont redéfini le septième art au tournant du millénaire.
+                  </p>
+                  <div style={{ display:'flex', alignItems:'center', gap:14 }}>
+                    <button style={{ display:'flex', alignItems:'center', gap:8, padding:'11px 24px',
+                      background:C.copper, color:C.night, border:'none', borderRadius:9,
+                      fontSize:13, fontWeight:600, cursor:'pointer', letterSpacing:0.3 }}>
+                      Découvrir la sélection
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
+                    </button>
+                    <span style={{ fontSize:12, color:C.mauve }}>20 films · Mis à jour cette semaine</span>
+                  </div>
+                </div>
+
+                {/* Decorative film stills */}
+                <div style={{ position:'absolute', right:48, top:'50%', transform:'translateY(-50%)',
+                  display:'flex', gap:12, alignItems:'center' }}>
+                  {[
+                    { g:'linear-gradient(155deg,#1a0a0a 0%,#4a1010 60%,#8b2020 100%)', tilt:-5 },
+                    { g:'linear-gradient(155deg,#0a0a1a 0%,#0a1a3a 60%,#1a4a8a 100%)', tilt:2 },
+                    { g:'linear-gradient(155deg,#0a1a0a 0%,#1a3a1a 60%,#2a7a3a 100%)', tilt:-3 },
+                  ].map((f, i) => (
+                    <div key={i} style={{ width:90, height:130, borderRadius:8,
+                      background:f.g, border:'1px solid rgba(255,255,255,0.08)',
+                      transform:`rotate(${f.tilt}deg)`, boxShadow:'0 8px 24px rgba(0,0,0,0.5)',
+                      opacity: 0.7 + i * 0.1 }}/>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* ── PAR THÈME ── */}
+            <section style={{ marginBottom:48 }}>
+              <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', marginBottom:20 }}>
+                <h2 style={{ fontFamily:'Playfair Display, serif', fontSize:22, fontWeight:700, color:C.text }}>Par thème</h2>
+                <span style={{ fontSize:12, color:C.copper, cursor:'pointer', display:'flex', alignItems:'center', gap:4 }}>
+                  Tous les thèmes
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+                </span>
+              </div>
+              <div style={{ display:'flex', gap:14 }}>
+                {themes.map((t,i) => <ThemeCard key={i} t={t} />)}
+              </div>
+            </section>
+
+            {/* ── NOUVEAUTÉS ── */}
+            <section>
+              <div style={{ display:'flex', alignItems:'baseline', justifyContent:'space-between', marginBottom:20 }}>
+                <h2 style={{ fontFamily:'Playfair Display, serif', fontSize:22, fontWeight:700, color:C.text }}>Nouveautés</h2>
+                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                  <span style={{ fontSize:11, color:C.mauve }}>{allCards.length} résultats</span>
+                  {/* Sort */}
+                  <div style={{ display:'flex', alignItems:'center', gap:6, padding:'5px 12px',
+                    background:'rgba(28,37,65,0.6)', border:`1px solid ${C.glassBorder}`,
+                    borderRadius:7, fontSize:11, color:C.mauve, cursor:'pointer' }}>
+                    Trier : Date
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </div>
+                </div>
+              </div>
+
+              {viewMode === 'grid' ? (
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:20 }}>
+                  {allCards.map((item,i) => <NouveauteCard key={i} item={item} />)}
+                </div>
+              ) : (
+                <div style={{ display:'flex', flexDirection:'column', gap:2 }}>
+                  {allCards.map((item, i) => {
+                    const tc = typeBadge(item.type);
+                    return (
+                      <div key={i} style={{ display:'flex', alignItems:'center', gap:16, padding:'12px 16px',
+                        borderRadius:10, background:'rgba(28,37,65,0.4)',
+                        border:`1px solid rgba(255,255,255,0.04)`, cursor:'pointer' }}>
+                        <div style={{ width:44, height:58, borderRadius:6, background:grads[item.g], flexShrink:0 }}/>
+                        <div style={{ flex:1 }}>
+                          <div style={{ fontFamily:'Playfair Display, serif', fontSize:14, fontWeight:600, color:C.text }}>{item.title}</div>
+                          <div style={{ fontSize:11, color:C.mauve, marginTop:2 }}>{item.author}</div>
+                        </div>
+                        <span style={{ background:tc.bg, color:tc.c, fontSize:9, fontWeight:600, padding:'3px 8px', borderRadius:4 }}>{item.type}</span>
+                        <Star score={item.note} />
+                        {item.new && <span style={{ background:C.copper, color:C.night, fontSize:8, fontWeight:700, padding:'2px 7px', borderRadius:4, textTransform:'uppercase', letterSpacing:0.5 }}>Nouveau</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Voir plus */}
+              <div style={{ marginTop:32, display:'flex', justifyContent:'center' }}>
+                <button onClick={() => setShowMore(v => !v)}
+                  style={{ display:'flex', alignItems:'center', gap:8, padding:'12px 32px',
+                    background:'transparent', border:`1px solid rgba(233,177,166,0.25)`,
+                    borderRadius:10, color:C.copper, fontSize:13, fontWeight:500, cursor:'pointer',
+                    transition:'all 0.18s' }}
+                  onMouseEnter={e => { e.currentTarget.style.background='rgba(233,177,166,0.08)'; e.currentTarget.style.borderColor='rgba(233,177,166,0.45)'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background='transparent'; e.currentTarget.style.borderColor='rgba(233,177,166,0.25)'; }}>
+                  {showMore ? 'Voir moins' : 'Voir plus de nouveautés'}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d={showMore ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"}/>
+                  </svg>
+                </button>
+              </div>
+            </section>
+
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<ExplorePage />);
+</script>
+</body>
+</html>

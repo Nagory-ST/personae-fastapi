@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personae — Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body,#root{height:100%;width:100%}
+  body{background:#0B132B;font-family:'Inter',sans-serif;color:#F0E6E6;min-width:1440px;overflow-x:hidden}
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(233,177,166,0.2);border-radius:3px}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes scaleIn{from{transform:scale(0.95);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+  @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const C = {
+  night:'#0B132B', dark:'#1C2541', mauve:'#6D5B6E',
+  rose:'#F2D6D6', copper:'#E9B1A6', text:'#F0E6E6',
+  glass:'rgba(255,255,255,0.05)', glassBorder:'rgba(233,177,166,0.12)',
+  green:'#34D399', red:'#f87171',
+};
+
+/* ── LOGO ── */
+const Logo = () => (
+  <div style={{display:'flex',alignItems:'center',gap:10}}>
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <text x="3" y="30" fill={C.copper} fontFamily="Playfair Display,Georgia,serif" fontSize="32" fontWeight="700" fontStyle="italic">P</text>
+      <path d="M29,4 L30.2,8 L34,9 L30.2,10 L29,14 L27.8,10 L24,9 L27.8,8 Z" fill={C.copper}/>
+    </svg>
+    <span style={{fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,letterSpacing:6,color:C.copper}}>PERSONAE</span>
+  </div>
+);
+
+/* ── SIDEBAR ── */
+const navItems = [
+  {key:'home',       label:'Accueil',       d:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10"},
+  {key:'explore',    label:'Explorer',      d:"M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M21 21l-4.35-4.35"},
+  {key:'collection', label:'Ma Collection', d:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"},
+  {key:'debate',     label:'Débats',        d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"},
+  {key:'quiz',       label:'Quiz & Défis',  d:"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"},
+  {key:'activity',   label:'Activité',      d:"M22 12h-4l-3 9L9 3l-3 9H2"},
+];
+const Sidebar = ({active}) => {
+  const [hov,setHov] = useState(null);
+  return (
+    <aside style={{width:240,minWidth:240,background:C.dark,height:'100vh',position:'fixed',left:0,top:0,display:'flex',flexDirection:'column',borderRight:`1px solid ${C.glassBorder}`,zIndex:100}}>
+      <div style={{padding:'28px 24px 24px'}}><Logo/></div>
+      <nav style={{flex:1,padding:'0 12px',display:'flex',flexDirection:'column',gap:2}}>
+        {navItems.map(item=>{
+          const on=item.key===active,h=hov===item.key;
+          return(
+            <div key={item.key} onMouseEnter={()=>setHov(item.key)} onMouseLeave={()=>setHov(null)}
+              style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',
+                background:on?'rgba(233,177,166,0.1)':h?'rgba(255,255,255,0.03)':'transparent',
+                color:on?C.copper:h?C.rose:C.mauve,transition:'all 0.18s'}}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d={item.d}/></svg>
+              <span style={{fontSize:13,fontWeight:on?600:400}}>{item.label}</span>
+              {on&&<div style={{marginLeft:'auto',width:4,height:20,background:C.copper,borderRadius:2}}/>}
+            </div>
+          );
+        })}
+        <div style={{height:1,background:C.glassBorder,margin:'12px 4px'}}/>
+        <div onMouseEnter={()=>setHov('profile')} onMouseLeave={()=>setHov(null)}
+          style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',color:hov==='profile'?C.rose:C.mauve,transition:'all 0.18s'}}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+          <span style={{fontSize:13}}>Mon Profil</span>
+        </div>
+      </nav>
+      <div style={{padding:'16px 20px',borderTop:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',gap:12}}>
+        <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose,flexShrink:0}}>A</div>
+        <div><div style={{fontSize:13,fontWeight:600,color:C.text}}>Alexandre</div><div style={{fontSize:11,color:C.mauve}}>Cinéphile · Niv. 8</div></div>
+      </div>
+    </aside>
+  );
+};
+
+/* ── HEADER ── */
+const Header = () => (
+  <header style={{position:'fixed',top:0,left:240,right:0,height:60,background:'rgba(11,19,43,0.92)',backdropFilter:'blur(12px)',borderBottom:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',padding:'0 32px',gap:24,zIndex:90}}>
+    <div style={{flex:1,maxWidth:520,margin:'0 auto',display:'flex',alignItems:'center',gap:10,background:'rgba(28,37,65,0.8)',border:`1px solid ${C.glassBorder}`,borderRadius:10,padding:'9px 16px'}}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round" opacity="0.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span style={{fontSize:13,color:'rgba(240,230,230,0.3)'}}>Rechercher un film, un artiste, une œuvre…</span>
+      <span style={{marginLeft:'auto',fontSize:11,color:'rgba(240,230,230,0.18)',fontFamily:'monospace'}}>⌘K</span>
+    </div>
+    <div style={{display:'flex',alignItems:'center',gap:12,marginLeft:'auto'}}>
+      <div style={{position:'relative',width:36,height:36,borderRadius:9,background:'rgba(233,177,166,0.06)',border:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div style={{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:'50%',background:C.copper,border:`2px solid ${C.dark}`}}/>
+      </div>
+      <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose}}>A</div>
+    </div>
+  </header>
+);
+
+/* ── QUIZ DATA ── */
+const questions = [
+  {
+    n:1,
+    q:"Dans quel film de Damien Chazelle le personnage principal rêve-t-il de devenir batteur de jazz ?",
+    context:"Damien Chazelle · Cinéma américain",
+    answers:['La La Land','Whiplash','First Man','Babylon'],
+    correct:1,
+  },
+  {
+    n:2,
+    q:"Quel romancier français a écrit \"À la recherche du temps perdu\" ?",
+    context:"Littérature française · XIXe-XXe siècle",
+    answers:['Gustave Flaubert','Émile Zola','Marcel Proust','André Gide'],
+    correct:2,
+  },
+  {
+    n:3,
+    q:"Quel album de Miles Davis est souvent cité comme le plus vendu de l'histoire du jazz ?",
+    context:"Jazz · Discographie fondamentale",
+    answers:['Bitches Brew','Kind of Blue','Sketches of Spain','In a Silent Way'],
+    correct:1,
+  },
+  {
+    n:4,
+    q:"Dans \"Parasite\" de Bong Joon-ho, dans quelle pièce de la maison Park la famille Ki-taek se cache-t-elle ?",
+    context:"Bong Joon-ho · Palme d'Or 2019",
+    answers:['La cave','Le sous-sol secret','Le grenier','La chambre froide'],
+    correct:1,
+  },
+  {
+    n:5,
+    q:"Quel est le vrai nom de scène de l'auteure de \"Normal People\" ?",
+    context:"Littérature irlandaise contemporaine",
+    answers:['Edna O\'Brien','Anne Enright','Sally Rooney','Claire Keegan'],
+    correct:2,
+  },
+];
+
+/* ── PAST RESULTS ── */
+const pastResults = [
+  {date:'Quiz du 21 avril', score:4, total:5, theme:'Cinéma français'},
+  {date:'Quiz du 14 avril', score:3, total:5, theme:'Musique des années 90'},
+  {date:'Quiz du 7 avril',  score:5, total:5, theme:'Littérature japonaise'},
+  {date:'Quiz du 31 mars',  score:4, total:5, theme:'Séries américaines'},
+];
+
+/* ── LEADERBOARD ── */
+const leaderboard = [
+  {init:'M', name:'Marie T.',  bg:'linear-gradient(135deg,#3d1c52,#6D5B6E)', avg:9.2, rank:1, streak:4},
+  {init:'S', name:'Sophie M.', bg:'linear-gradient(135deg,#0a0a1a,#1a0a2e)', avg:8.8, rank:2, streak:3},
+  {init:'A', name:'Alexandre', bg:'linear-gradient(135deg,#3d1c52,#6D5B6E)', avg:8.4, rank:3, streak:2, isMe:true},
+  {init:'J', name:'Jules D.',  bg:'linear-gradient(135deg,#0a3a4a,#1a6a8a)', avg:8.0, rank:4, streak:1},
+  {init:'K', name:'Karl P.',   bg:'linear-gradient(135deg,#0a1a0a,#2a5a2a)', avg:7.6, rank:5, streak:0},
+];
+
+/* ── STARS ── */
+const ScoreStars = ({score,total}) => (
+  <div style={{display:'flex',gap:3}}>
+    {Array.from({length:total}).map((_,i)=>(
+      <svg key={i} width="13" height="13" viewBox="0 0 24 24"
+        fill={i<score?C.copper:'rgba(233,177,166,0.15)'} stroke="none">
+        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+      </svg>
+    ))}
+  </div>
+);
+
+/* ── ANSWER OPTION ── */
+const AnswerOption = ({letter, text, state, onClick}) => {
+  const [hov,setHov] = useState(false);
+  const isCorrect = state === 'correct';
+  const isWrong   = state === 'wrong';
+  const isNeutral = !state;
+  const isRevealed = state === 'revealed';
+
+  const borderColor = isCorrect ? C.green
+    : isWrong ? C.red
+    : isRevealed ? `rgba(52,211,153,0.4)`
+    : hov ? 'rgba(233,177,166,0.4)' : C.glassBorder;
+
+  const bg = isCorrect ? 'rgba(52,211,153,0.1)'
+    : isWrong ? 'rgba(248,113,113,0.08)'
+    : isRevealed ? 'rgba(52,211,153,0.06)'
+    : hov ? 'rgba(233,177,166,0.06)' : 'rgba(28,37,65,0.5)';
+
+  return (
+    <div onMouseEnter={()=>{ if(isNeutral) setHov(true); }}
+      onMouseLeave={()=>setHov(false)}
+      onClick={()=>{ if(isNeutral) onClick(); }}
+      style={{display:'flex',alignItems:'center',gap:16,padding:'16px 20px',
+        borderRadius:12,cursor:isNeutral?'pointer':'default',
+        border:`1px solid ${borderColor}`,background:bg,
+        transition:'all 0.2s',
+        transform: hov&&isNeutral?'translateX(4px)':'none',
+        animation: (isCorrect||isWrong) ? 'scaleIn 0.2s ease' : 'none'}}>
+
+      {/* Letter badge */}
+      <div style={{width:34,height:34,borderRadius:9,flexShrink:0,
+        background: isCorrect ? C.green
+          : isWrong ? C.red
+          : isRevealed ? 'rgba(52,211,153,0.2)'
+          : hov ? 'rgba(233,177,166,0.12)' : 'rgba(11,19,43,0.6)',
+        border:`1px solid ${isCorrect?C.green:isWrong?C.red:isRevealed?'rgba(52,211,153,0.3)':hov?'rgba(233,177,166,0.3)':'rgba(255,255,255,0.07)'}`,
+        display:'flex',alignItems:'center',justifyContent:'center',
+        transition:'all 0.2s'}}>
+        {isCorrect ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.night} strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+        ) : isWrong ? (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        ) : (
+          <span style={{fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,
+            color:isRevealed?C.green:hov?C.copper:C.mauve}}>{letter}</span>
+        )}
+      </div>
+
+      <span style={{fontSize:14,fontWeight: (isCorrect||isRevealed) ? 600 : 400,
+        color: isCorrect ? C.green : isWrong ? C.red : isRevealed ? C.green : hov ? C.text : 'rgba(240,230,230,0.8)',
+        transition:'color 0.2s', lineHeight:1.4}}>{text}</span>
+
+      {/* Correct indicator */}
+      {isRevealed && (
+        <div style={{marginLeft:'auto',fontSize:11,color:C.green,fontWeight:500,display:'flex',alignItems:'center',gap:4}}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.green} strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Bonne réponse
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ── QUIZ COMPLETE SCREEN ── */
+const QuizComplete = ({score, onRetry}) => {
+  const pct = Math.round((score/5)*100);
+  const msg = score===5 ? "Parfait ! Vous maîtrisez votre culture."
+    : score>=4 ? "Excellent résultat, presque parfait !"
+    : score>=3 ? "Bon travail, continuez à explorer !"
+    : "Encore un peu d'exploration et vous y serez.";
+
+  return (
+    <div style={{textAlign:'center',padding:'48px 40px',animation:'fadeIn 0.5s ease'}}>
+      {/* Score circle */}
+      <div style={{position:'relative',width:140,height:140,margin:'0 auto 28px'}}>
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(233,177,166,0.1)" strokeWidth="10"/>
+          <circle cx="70" cy="70" r="60" fill="none" stroke={score===5?C.green:C.copper} strokeWidth="10"
+            strokeLinecap="round"
+            strokeDasharray={`${(pct/100)*2*Math.PI*60} ${2*Math.PI*60}`}
+            strokeDashoffset={2*Math.PI*60*0.25}
+            style={{transition:'stroke-dasharray 1s ease'}}/>
+          {score===5 && (
+            <circle cx="70" cy="70" r="60" fill="none" stroke="rgba(52,211,153,0.2)" strokeWidth="18"
+              strokeLinecap="round"
+              strokeDasharray={`${2*Math.PI*60} 0`}/>
+          )}
+        </svg>
+        <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}}>
+          <span style={{fontFamily:'Playfair Display,serif',fontSize:40,fontWeight:700,
+            color:score===5?C.green:C.copper,lineHeight:1}}>{score}/5</span>
+          <span style={{fontSize:11,color:C.mauve,marginTop:3}}>{pct}%</span>
+        </div>
+      </div>
+
+      <h2 style={{fontFamily:'Playfair Display,serif',fontSize:26,fontWeight:700,color:C.text,marginBottom:10}}>
+        {score===5 ? '🎉 Score parfait !' : score>=4 ? 'Très bien joué !' : 'Quiz terminé'}
+      </h2>
+      <p style={{fontSize:14,color:C.mauve,marginBottom:32,lineHeight:1.7,maxWidth:400,margin:'0 auto 32px'}}>{msg}</p>
+
+      <div style={{display:'flex',gap:12,justifyContent:'center'}}>
+        <button onClick={onRetry}
+          style={{display:'flex',alignItems:'center',gap:8,padding:'12px 28px',
+            background:C.copper,color:C.night,border:'none',borderRadius:10,
+            fontSize:13,fontWeight:600,cursor:'pointer'}}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Rejouer
+        </button>
+        <button style={{padding:'12px 28px',background:'transparent',
+          border:`1px solid rgba(233,177,166,0.25)`,borderRadius:10,
+          fontSize:13,color:C.copper,cursor:'pointer'}}>
+          Voir les explications
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/* ── MAIN PAGE ── */
+const QuizPage = () => {
+  const [currentQ, setCurrentQ] = useState(0);
+  const [selected, setSelected] = useState(null);   // index of chosen answer
+  const [answered, setAnswered] = useState(false);
+  const [score, setScore] = useState(0);
+  const [done, setDone] = useState(false);
+  const [answers, setAnswers] = useState(Array(5).fill(null)); // track all answers
+
+  const q = questions[currentQ];
+  const letters = ['A','B','C','D'];
+
+  const handleAnswer = (idx) => {
+    if(answered) return;
+    setSelected(idx);
+    setAnswered(true);
+    const isCorrect = idx === q.correct;
+    const newAnswers = [...answers];
+    newAnswers[currentQ] = idx;
+    setAnswers(newAnswers);
+    if(isCorrect) setScore(s=>s+1);
+  };
+
+  const handleNext = () => {
+    if(currentQ < questions.length-1){
+      setCurrentQ(c=>c+1);
+      setSelected(null);
+      setAnswered(false);
+    } else {
+      setDone(true);
+    }
+  };
+
+  const handleRetry = () => {
+    setCurrentQ(0); setSelected(null); setAnswered(false);
+    setScore(0); setDone(false); setAnswers(Array(5).fill(null));
+  };
+
+  const getAnswerState = (idx) => {
+    if(!answered) return null;
+    if(idx === q.correct) return answered ? 'revealed' : null;
+    if(idx === selected && selected !== q.correct) return 'wrong';
+    if(idx === selected && selected === q.correct) return 'correct';
+    return null;
+  };
+
+  // Refined state: if chosen == correct → correct, else chosen → wrong, correct → revealed
+  const getState = (idx) => {
+    if(!answered) return null;
+    if(idx === selected && idx === q.correct) return 'correct';
+    if(idx === selected && idx !== q.correct) return 'wrong';
+    if(idx === q.correct && answered) return 'revealed';
+    return null;
+  };
+
+  return (
+    <div style={{display:'flex',minHeight:'100vh',background:C.night}}>
+      <Sidebar active="quiz"/>
+      <div style={{marginLeft:240,flex:1,paddingTop:60,minHeight:'100vh'}}>
+        <Header/>
+        <main style={{padding:'0 0 80px'}}>
+
+          {/* ── PAGE HEADER ── */}
+          <div style={{padding:'36px 48px 28px',borderBottom:`1px solid ${C.glassBorder}`,
+            background:'linear-gradient(to bottom,rgba(28,37,65,0.3) 0%,transparent 100%)'}}>
+            <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between'}}>
+              <div>
+                <h1 style={{fontFamily:'Playfair Display,serif',fontSize:34,fontWeight:700,
+                  color:C.text,marginBottom:6,letterSpacing:'-0.3px'}}>
+                  Quiz de la semaine
+                </h1>
+                <p style={{fontSize:14,color:C.mauve}}>
+                  5 questions sur vos œuvres notées. Testez votre mémoire culturelle !
+                </p>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:10,padding:'10px 18px',
+                background:'rgba(28,37,65,0.6)',border:`1px solid ${C.glassBorder}`,borderRadius:10}}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <div>
+                  <div style={{fontSize:11,color:C.copper,fontWeight:600}}>Nouveau quiz</div>
+                  <div style={{fontSize:10,color:C.mauve}}>Chaque lundi · 5 questions</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ── CONTENT ── */}
+          <div style={{display:'grid',gridTemplateColumns:'1fr 320px',gap:0,alignItems:'start'}}>
+
+            {/* LEFT — Quiz + Past Results */}
+            <div style={{padding:'32px 48px',borderRight:`1px solid ${C.glassBorder}`}}>
+
+              {/* ── QUIZ CARD ── */}
+              <div style={{background:'rgba(28,37,65,0.55)',backdropFilter:'blur(16px)',
+                border:`1px solid ${C.glassBorder}`,borderRadius:20,overflow:'hidden',
+                marginBottom:36,boxShadow:'0 8px 40px rgba(0,0,0,0.25)',
+                animation:'scaleIn 0.3s ease'}}>
+
+                {/* Progress bar */}
+                <div style={{height:3,background:'rgba(255,255,255,0.06)',position:'relative'}}>
+                  <div style={{position:'absolute',top:0,left:0,height:'100%',
+                    width:`${done?100:((currentQ+(answered?1:0))/5)*100}%`,
+                    background:`linear-gradient(to right, rgba(233,177,166,0.6), ${C.copper})`,
+                    borderRadius:2,transition:'width 0.5s ease'}}/>
+                </div>
+
+                {done ? (
+                  <QuizComplete score={score} onRetry={handleRetry}/>
+                ) : (
+                  <div style={{padding:'36px 40px'}}>
+
+                    {/* Question header */}
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:28}}>
+                      <div style={{display:'flex',alignItems:'center',gap:10}}>
+                        {/* Progress dots */}
+                        <div style={{display:'flex',gap:6,alignItems:'center'}}>
+                          {questions.map((_,i)=>(
+                            <div key={i} style={{width:i===currentQ?24:8,height:8,borderRadius:4,
+                              background: i<currentQ
+                                ? (answers[i]===questions[i].correct?C.green:'rgba(248,113,113,0.7)')
+                                : i===currentQ?C.copper:'rgba(255,255,255,0.1)',
+                              transition:'all 0.3s ease'}}/>
+                          ))}
+                        </div>
+                        <span style={{fontSize:12,color:C.mauve,fontWeight:500}}>
+                          Question {currentQ+1} sur 5
+                        </span>
+                      </div>
+                      <div style={{display:'flex',alignItems:'center',gap:6,padding:'4px 12px',
+                        background:'rgba(233,177,166,0.08)',border:`1px solid rgba(233,177,166,0.15)`,
+                        borderRadius:20}}>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill={C.copper} stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        <span style={{fontSize:11,fontWeight:600,color:C.copper}}>{score} / {currentQ}</span>
+                      </div>
+                    </div>
+
+                    {/* Context */}
+                    <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:14}}>
+                      <div style={{height:1,width:20,background:'rgba(233,177,166,0.3)'}}/>
+                      <span style={{fontSize:10,color:C.mauve,letterSpacing:1}}>{q.context}</span>
+                    </div>
+
+                    {/* Question */}
+                    <h2 style={{fontFamily:'Playfair Display,serif',fontSize:22,fontWeight:700,
+                      color:C.text,lineHeight:1.45,marginBottom:32,maxWidth:580}}>
+                      {q.q}
+                    </h2>
+
+                    {/* Answers */}
+                    <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:28}}>
+                      {q.answers.map((ans,i)=>(
+                        <AnswerOption key={i}
+                          letter={letters[i]} text={ans}
+                          state={getState(i)}
+                          onClick={()=>handleAnswer(i)}/>
+                      ))}
+                    </div>
+
+                    {/* Feedback + Next */}
+                    {answered && (
+                      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',
+                        animation:'fadeIn 0.3s ease'}}>
+                        <div style={{display:'flex',alignItems:'center',gap:10}}>
+                          {selected===q.correct ? (
+                            <>
+                              <div style={{width:32,height:32,borderRadius:8,background:'rgba(52,211,153,0.12)',
+                                display:'flex',alignItems:'center',justifyContent:'center'}}>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.green} strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                              </div>
+                              <div>
+                                <div style={{fontSize:13,fontWeight:600,color:C.green}}>Bonne réponse !</div>
+                                <div style={{fontSize:11,color:C.mauve}}>+1 point</div>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div style={{width:32,height:32,borderRadius:8,background:'rgba(248,113,113,0.1)',
+                                display:'flex',alignItems:'center',justifyContent:'center'}}>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.red} strokeWidth="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                              </div>
+                              <div>
+                                <div style={{fontSize:13,fontWeight:600,color:C.red}}>Raté — la bonne réponse est surlignée</div>
+                                <div style={{fontSize:11,color:C.mauve}}>Réessayez la semaine prochaine</div>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                        <button onClick={handleNext}
+                          style={{display:'flex',alignItems:'center',gap:8,padding:'11px 26px',
+                            background:C.copper,color:C.night,border:'none',borderRadius:10,
+                            fontSize:13,fontWeight:600,cursor:'pointer',
+                            boxShadow:`0 0 16px rgba(233,177,166,0.2)`}}>
+                          {currentQ<4 ? 'Question suivante' : 'Voir mon score'}
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 18l6-6-6-6"/></svg>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* ── PAST RESULTS ── */}
+              <section style={{marginBottom:36}}>
+                <h2 style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.text,marginBottom:18}}>
+                  Vos résultats passés
+                </h2>
+                <div style={{display:'flex',flexDirection:'column',gap:10}}>
+                  {pastResults.map((r,i)=>(
+                    <div key={i} style={{display:'flex',alignItems:'center',gap:16,padding:'14px 18px',
+                      background:'rgba(28,37,65,0.4)',borderRadius:12,
+                      border:`1px solid ${C.glassBorder}`,backdropFilter:'blur(6px)'}}>
+                      {/* Score circle */}
+                      <div style={{width:44,height:44,borderRadius:12,flexShrink:0,
+                        background:r.score===5?'rgba(52,211,153,0.1)':'rgba(233,177,166,0.08)',
+                        border:`1px solid ${r.score===5?'rgba(52,211,153,0.25)':C.glassBorder}`,
+                        display:'flex',alignItems:'center',justifyContent:'center'}}>
+                        <span style={{fontFamily:'Playfair Display,serif',fontSize:16,fontWeight:700,
+                          color:r.score===5?C.green:C.copper}}>{r.score}/5</span>
+                      </div>
+                      <div style={{flex:1}}>
+                        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:4}}>
+                          <span style={{fontSize:13,fontWeight:500,color:C.text}}>{r.date}</span>
+                          <span style={{fontSize:11,color:C.mauve}}>· {r.theme}</span>
+                        </div>
+                        <ScoreStars score={r.score} total={r.total}/>
+                      </div>
+                      {r.score===5 && (
+                        <div style={{padding:'3px 10px',borderRadius:20,
+                          background:'rgba(52,211,153,0.1)',border:'1px solid rgba(52,211,153,0.2)'}}>
+                          <span style={{fontSize:10,color:C.green,fontWeight:600}}>Parfait !</span>
+                        </div>
+                      )}
+                      <div style={{display:'flex',alignItems:'center',gap:4,fontSize:12,color:C.mauve,cursor:'pointer'}}>
+                        Revoir
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+            </div>
+
+            {/* RIGHT — Leaderboard + Badge */}
+            <div style={{padding:'32px 32px 32px 0',position:'sticky',top:121,
+              display:'flex',flexDirection:'column',gap:20}}>
+
+              {/* ── LEADERBOARD ── */}
+              <div style={{background:'rgba(28,37,65,0.55)',backdropFilter:'blur(14px)',
+                border:`1px solid ${C.glassBorder}`,borderRadius:16,overflow:'hidden'}}>
+                <div style={{padding:'18px 20px',borderBottom:`1px solid ${C.glassBorder}`}}>
+                  <h3 style={{fontFamily:'Playfair Display,serif',fontSize:16,fontWeight:700,color:C.text,marginBottom:2}}>
+                    Classement amis
+                  </h3>
+                  <p style={{fontSize:11,color:C.mauve}}>Score moyen sur les 4 derniers quiz</p>
+                </div>
+                <div style={{padding:'8px 0'}}>
+                  {leaderboard.map((p,i)=>(
+                    <div key={i} style={{display:'flex',alignItems:'center',gap:12,
+                      padding:'10px 18px',
+                      background:p.isMe?'rgba(233,177,166,0.06)':'transparent',
+                      borderLeft:p.isMe?`3px solid ${C.copper}`:'3px solid transparent',
+                      transition:'background 0.18s'}}>
+                      {/* Rank */}
+                      <div style={{width:22,height:22,borderRadius:6,flexShrink:0,
+                        background: i===0?'rgba(252,211,77,0.15)':i===1?'rgba(200,200,200,0.1)':i===2?'rgba(205,127,50,0.1)':'rgba(255,255,255,0.04)',
+                        border:`1px solid ${i===0?'rgba(252,211,77,0.3)':i===1?'rgba(200,200,200,0.2)':i===2?'rgba(205,127,50,0.2)':'rgba(255,255,255,0.06)'}`,
+                        display:'flex',alignItems:'center',justifyContent:'center',
+                        fontSize:11,fontWeight:700,
+                        color:i===0?'#fcd34d':i===1?'#e2e8f0':i===2?'#cd7f32':C.mauve}}>
+                        {i+1}
+                      </div>
+                      {/* Avatar */}
+                      <div style={{width:34,height:34,borderRadius:'50%',flexShrink:0,
+                        background:p.bg,
+                        border:`2px solid ${p.isMe?C.copper:'rgba(233,177,166,0.2)'}`,
+                        display:'flex',alignItems:'center',justifyContent:'center',
+                        fontFamily:'Playfair Display,serif',fontSize:13,fontWeight:700,color:C.rose}}>
+                        {p.init}
+                      </div>
+                      {/* Name + streak */}
+                      <div style={{flex:1,minWidth:0}}>
+                        <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:2}}>
+                          <span style={{fontSize:12,fontWeight:p.isMe?600:400,
+                            color:p.isMe?C.copper:C.text}}>{p.name}</span>
+                          {p.isMe && <span style={{fontSize:9,color:C.copper,fontWeight:600}}>Vous</span>}
+                        </div>
+                        {p.streak>0 && (
+                          <div style={{display:'flex',alignItems:'center',gap:3}}>
+                            <span style={{fontSize:9}}>🔥</span>
+                            <span style={{fontSize:9,color:C.mauve}}>{p.streak} parfait{p.streak>1?'s':''} d'affilée</span>
+                          </div>
+                        )}
+                      </div>
+                      {/* Score */}
+                      <div style={{textAlign:'right'}}>
+                        <div style={{fontFamily:'Playfair Display,serif',fontSize:16,fontWeight:700,
+                          color:p.isMe?C.copper:C.text}}>{p.avg}</div>
+                        <div style={{fontSize:9,color:C.mauve}}>/10 moy.</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* ── BADGE À DÉBLOQUER ── */}
+              <div style={{background:'rgba(28,37,65,0.55)',backdropFilter:'blur(14px)',
+                border:`1px solid rgba(233,177,166,0.15)`,borderRadius:16,padding:'22px 20px',
+                position:'relative',overflow:'hidden'}}>
+                {/* Glow */}
+                <div style={{position:'absolute',top:'-50%',right:'-20%',width:200,height:200,
+                  background:'radial-gradient(circle,rgba(233,177,166,0.06) 0%,transparent 65%)',
+                  pointerEvents:'none'}}/>
+
+                <div style={{display:'flex',gap:14,alignItems:'flex-start',marginBottom:16}}>
+                  {/* Badge icon */}
+                  <div style={{width:52,height:52,borderRadius:14,flexShrink:0,
+                    background:'rgba(233,177,166,0.08)',
+                    border:`1px solid rgba(233,177,166,0.2)`,
+                    display:'flex',alignItems:'center',justifyContent:'center',
+                    boxShadow:'0 0 16px rgba(233,177,166,0.08)'}}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round">
+                      <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div style={{fontSize:11,color:C.mauve,letterSpacing:1,textTransform:'uppercase',
+                      fontWeight:600,marginBottom:3}}>Badge à débloquer</div>
+                    <h4 style={{fontFamily:'Playfair Display,serif',fontSize:16,fontWeight:700,
+                      color:C.text,marginBottom:3}}>Quiz Master</h4>
+                    <p style={{fontSize:11,color:C.mauve,lineHeight:1.5}}>
+                      Obtenez 5/5 trois fois d'affilée
+                    </p>
+                  </div>
+                </div>
+
+                {/* Progress */}
+                <div>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+                    <span style={{fontSize:12,color:C.text,fontWeight:500}}>Progression</span>
+                    <span style={{fontSize:12,fontWeight:700,color:C.copper}}>2 / 3</span>
+                  </div>
+                  <div style={{height:6,background:'rgba(255,255,255,0.06)',borderRadius:3,overflow:'hidden',marginBottom:8}}>
+                    <div style={{height:'100%',width:'66%',
+                      background:`linear-gradient(to right,rgba(233,177,166,0.5),${C.copper})`,
+                      borderRadius:3,transition:'width 1s ease'}}/>
+                  </div>
+                  {/* 3 dots */}
+                  <div style={{display:'flex',gap:8,alignItems:'center'}}>
+                    {[1,2,3].map(n=>(
+                      <div key={n} style={{display:'flex',alignItems:'center',gap:5}}>
+                        <div style={{width:20,height:20,borderRadius:6,
+                          background:n<=2?C.copper:'rgba(255,255,255,0.06)',
+                          border:`1px solid ${n<=2?C.copper:'rgba(255,255,255,0.1)'}`,
+                          display:'flex',alignItems:'center',justifyContent:'center',
+                          transition:'all 0.3s'}}>
+                          {n<=2 && <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={C.night} strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>}
+                        </div>
+                        {n<3&&<div style={{width:12,height:1,background:'rgba(255,255,255,0.08)'}}/>}
+                      </div>
+                    ))}
+                    <span style={{fontSize:11,color:C.mauve,marginLeft:4}}>Plus qu'un quiz parfait !</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* ── NEXT QUIZ ── */}
+              <div style={{padding:'16px 18px',background:'rgba(11,19,43,0.5)',
+                border:`1px solid ${C.glassBorder}`,borderRadius:12,
+                display:'flex',alignItems:'center',gap:12}}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <div>
+                  <div style={{fontSize:12,fontWeight:600,color:C.text}}>Prochain quiz dans</div>
+                  <div style={{fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,color:C.copper,lineHeight:1.2}}>3j 14h 22min</div>
+                </div>
+                <button style={{marginLeft:'auto',padding:'6px 14px',background:'rgba(233,177,166,0.08)',
+                  border:`1px solid rgba(233,177,166,0.2)`,borderRadius:7,
+                  fontSize:11,color:C.copper,cursor:'pointer'}}>
+                  Rappel
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<QuizPage/>);
+</script>
+</body>
+</html>

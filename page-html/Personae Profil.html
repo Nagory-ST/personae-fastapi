@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personae — Profil Alexandre</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body,#root{height:100%;width:100%}
+  body{background:#0B132B;font-family:'Inter',sans-serif;color:#F0E6E6;min-width:1440px;overflow-x:hidden}
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:rgba(233,177,166,0.2);border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const C = {
+  night:'#0B132B', dark:'#1C2541', mauve:'#6D5B6E',
+  rose:'#F2D6D6', copper:'#E9B1A6', text:'#F0E6E6',
+  glass:'rgba(255,255,255,0.05)', glassBorder:'rgba(233,177,166,0.12)',
+};
+
+/* ── LOGO ── */
+const Logo = () => (
+  <div style={{display:'flex',alignItems:'center',gap:10}}>
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <text x="3" y="30" fill={C.copper} fontFamily="Playfair Display,Georgia,serif" fontSize="32" fontWeight="700" fontStyle="italic">P</text>
+      <path d="M29,4 L30.2,8 L34,9 L30.2,10 L29,14 L27.8,10 L24,9 L27.8,8 Z" fill={C.copper}/>
+    </svg>
+    <span style={{fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,letterSpacing:6,color:C.copper}}>PERSONAE</span>
+  </div>
+);
+
+/* ── SIDEBAR ── */
+const navItems = [
+  {key:'home',       label:'Accueil',       d:"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10"},
+  {key:'explore',    label:'Explorer',      d:"M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15z M21 21l-4.35-4.35"},
+  {key:'collection', label:'Ma Collection', d:"M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"},
+  {key:'debate',     label:'Débats',        d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"},
+  {key:'quiz',       label:'Quiz & Défis',  d:"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"},
+  {key:'activity',   label:'Activité',      d:"M22 12h-4l-3 9L9 3l-3 9H2"},
+];
+const Sidebar = ({active}) => {
+  const [hov,setHov] = useState(null);
+  return (
+    <aside style={{width:240,minWidth:240,background:C.dark,height:'100vh',position:'fixed',left:0,top:0,display:'flex',flexDirection:'column',borderRight:`1px solid ${C.glassBorder}`,zIndex:100}}>
+      <div style={{padding:'28px 24px 24px'}}><Logo/></div>
+      <nav style={{flex:1,padding:'0 12px',display:'flex',flexDirection:'column',gap:2}}>
+        {navItems.map(item => {
+          const on=item.key===active,h=hov===item.key;
+          return (
+            <div key={item.key} onMouseEnter={()=>setHov(item.key)} onMouseLeave={()=>setHov(null)}
+              style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',
+                background:on?'rgba(233,177,166,0.1)':h?'rgba(255,255,255,0.03)':'transparent',
+                color:on?C.copper:h?C.rose:C.mauve,transition:'all 0.18s'}}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d={item.d}/></svg>
+              <span style={{fontSize:13,fontWeight:on?600:400}}>{item.label}</span>
+              {on&&<div style={{marginLeft:'auto',width:4,height:20,background:C.copper,borderRadius:2}}/>}
+            </div>
+          );
+        })}
+        <div style={{height:1,background:C.glassBorder,margin:'12px 4px'}}/>
+        <div onMouseEnter={()=>setHov('profile')} onMouseLeave={()=>setHov(null)}
+          style={{display:'flex',alignItems:'center',gap:12,padding:'10px 14px',borderRadius:10,cursor:'pointer',
+            background:'rgba(233,177,166,0.1)',color:C.copper,transition:'all 0.18s'}}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+          <span style={{fontSize:13,fontWeight:600}}>Mon Profil</span>
+          <div style={{marginLeft:'auto',width:4,height:20,background:C.copper,borderRadius:2}}/>
+        </div>
+      </nav>
+      <div style={{padding:'16px 20px',borderTop:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',gap:12}}>
+        <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose,flexShrink:0}}>A</div>
+        <div><div style={{fontSize:13,fontWeight:600,color:C.text}}>Alexandre</div><div style={{fontSize:11,color:C.mauve}}>Cinéphile · Niv. 8</div></div>
+      </div>
+    </aside>
+  );
+};
+
+/* ── HEADER ── */
+const Header = () => (
+  <header style={{position:'fixed',top:0,left:240,right:0,height:60,background:'rgba(11,19,43,0.92)',backdropFilter:'blur(12px)',borderBottom:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',padding:'0 32px',gap:24,zIndex:90}}>
+    <div style={{flex:1,maxWidth:520,margin:'0 auto',display:'flex',alignItems:'center',gap:10,background:'rgba(28,37,65,0.8)',border:`1px solid ${C.glassBorder}`,borderRadius:10,padding:'9px 16px'}}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round" opacity="0.6"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span style={{fontSize:13,color:'rgba(240,230,230,0.3)'}}>Rechercher un film, un artiste, une œuvre…</span>
+      <span style={{marginLeft:'auto',fontSize:11,color:'rgba(240,230,230,0.18)',fontFamily:'monospace'}}>⌘K</span>
+    </div>
+    <div style={{display:'flex',alignItems:'center',gap:12,marginLeft:'auto'}}>
+      <div style={{position:'relative',width:36,height:36,borderRadius:9,background:'rgba(233,177,166,0.06)',border:`1px solid ${C.glassBorder}`,display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="1.5" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div style={{position:'absolute',top:7,right:7,width:7,height:7,borderRadius:'50%',background:C.copper,border:`2px solid ${C.dark}`}}/>
+      </div>
+      <div style={{width:36,height:36,borderRadius:'50%',background:'linear-gradient(135deg,#3d1c52,#6D5B6E)',border:`2px solid ${C.copper}`,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Playfair Display,serif',fontSize:14,fontWeight:700,color:C.rose}}>A</div>
+    </div>
+  </header>
+);
+
+/* ── COUNTDOWN TIMER ── */
+const Timer = ({hours}) => {
+  const pct = (hours / 48) * 100;
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:6}}>
+      <div style={{width:40,height:3,background:'rgba(255,255,255,0.1)',borderRadius:2,overflow:'hidden'}}>
+        <div style={{height:'100%',width:`${pct}%`,background: hours < 6 ? '#f87171' : C.copper,borderRadius:2}}/>
+      </div>
+      <span style={{fontSize:9,color: hours < 6 ? '#f87171' : C.copper,fontWeight:600}}>
+        Expire dans {hours}h
+      </span>
+    </div>
+  );
+};
+
+/* ── PINNED CARD ── */
+const grads = [
+  'linear-gradient(155deg,#1a0a2e 0%,#3d1c52 50%,#e8a87c 100%)',
+  'linear-gradient(155deg,#0a0a0a 0%,#1a0505 45%,#8b1a00 100%)',
+  'linear-gradient(155deg,#0a1a1a 0%,#2d4a3e 50%,#4a8a6a 100%)',
+  'linear-gradient(155deg,#1a0a05 0%,#3d2010 45%,#c4803a 100%)',
+];
+const PinnedCard = ({item}) => {
+  const [hov,setHov] = useState(false);
+  return (
+    <div onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{flex:1,background:hov?'rgba(255,255,255,0.07)':C.glass,
+        border:`1px solid ${hov?'rgba(233,177,166,0.3)':C.glassBorder}`,
+        borderRadius:12,overflow:'hidden',cursor:'pointer',backdropFilter:'blur(8px)',
+        transform:hov?'translateY(-2px)':'none',transition:'all 0.2s',
+        boxShadow:hov?'0 8px 24px rgba(233,177,166,0.08)':'none'}}>
+      <div style={{height:100,background:grads[item.g],position:'relative'}}>
+        <div style={{position:'absolute',inset:0,background:'linear-gradient(to top,rgba(11,19,43,0.85) 0%,transparent 55%)'}}/>
+        <div style={{position:'absolute',top:8,left:8,display:'flex',alignItems:'center',gap:5,
+          padding:'3px 8px',borderRadius:5,background:'rgba(233,177,166,0.15)',border:`1px solid rgba(233,177,166,0.25)`,backdropFilter:'blur(4px)'}}>
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke={C.copper} strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span style={{fontSize:9,color:C.copper,fontWeight:600}}>Épinglé</span>
+        </div>
+      </div>
+      <div style={{padding:'11px 14px'}}>
+        <div style={{fontFamily:'Playfair Display,serif',fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>{item.title}</div>
+        <div style={{fontSize:10,color:C.mauve,marginBottom:8}}>{item.author}</div>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <div style={{display:'flex',alignItems:'center',gap:4}}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill={C.copper} stroke="none"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            <span style={{fontFamily:'Playfair Display,serif',fontSize:12,fontWeight:700,color:C.copper}}>{item.note}</span>
+          </div>
+          <Timer hours={item.hours}/>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── DONUT MINI ── */
+const MiniDonut = () => {
+  const segments = [
+    {pct:0.42,color:C.copper,     label:'Cinéma'},
+    {pct:0.23,color:'#c4aec5',    label:'Musique'},
+    {pct:0.16,color:'#93c5fd',    label:'Livres'},
+    {pct:0.12,color:'rgba(233,177,166,0.4)',label:'Séries'},
+    {pct:0.07,color:'rgba(242,214,214,0.35)',label:'Podcasts'},
+  ];
+  const r=52,cx=64,cy=64,circ=2*Math.PI*r;
+  let off=0;
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:20}}>
+      <div style={{position:'relative',flexShrink:0}}>
+        <svg width="128" height="128" viewBox="0 0 128 128">
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="14"/>
+          {segments.map((s,i)=>{
+            const dash=(s.pct)*circ*0.87;
+            const gap=circ-dash;
+            const rot=(off)*360-90;
+            off+=s.pct;
+            return (
+              <circle key={i} cx={cx} cy={cy} r={r} fill="none"
+                stroke={s.color} strokeWidth="14" strokeLinecap="round"
+                strokeDasharray={`${dash} ${gap}`}
+                style={{transform:`rotate(${rot}deg)`,transformOrigin:`${cx}px ${cy}px`}}/>
+            );
+          })}
+          <text x={cx} y={cy-6} textAnchor="middle" fontFamily="Playfair Display,serif" fontSize="18" fontWeight="700" fill={C.copper}>342</text>
+          <text x={cx} y={cx+8} textAnchor="middle" fontFamily="Inter,sans-serif" fontSize="8" fill={C.mauve}>œuvres</text>
+        </svg>
+      </div>
+      <div style={{display:'flex',flexDirection:'column',gap:7}}>
+        {segments.map((s,i)=>(
+          <div key={i} style={{display:'flex',alignItems:'center',gap:7}}>
+            <div style={{width:7,height:7,borderRadius:'50%',background:s.color,flexShrink:0}}/>
+            <span style={{fontSize:11,color:C.text}}>{s.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ── FRIEND CARD ── */
+const relationMeta = {
+  'suivi':  {label:'Suivi',       color:C.mauve,    icon:'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0'},
+  'ami':    {label:'Ami',         color:'#93c5fd',  icon:'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'},
+  'proche': {label:'Proche',      color:C.copper,   icon:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'},
+  'favori': {label:'Favori',      color:C.copper,   icon:'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z'},
+};
+
+const friendsData = [
+  {init:'M', name:'Marie T.',    level:'Niv. 9',  relation:'favori', bg:'linear-gradient(135deg,#3d1c52,#6D5B6E)', online:true},
+  {init:'J', name:'Jules D.',    level:'Niv. 7',  relation:'proche', bg:'linear-gradient(135deg,#0a3a4a,#1a6a8a)', online:true},
+  {init:'S', name:'Sophie M.',   level:'Niv. 6',  relation:'proche', bg:'linear-gradient(135deg,#0a0a1a,#1a0a2e)', online:false},
+  {init:'K', name:'Karl P.',     level:'Niv. 5',  relation:'ami',    bg:'linear-gradient(135deg,#0a1a0a,#2a5a2a)', online:false},
+  {init:'A', name:'Amara L.',    level:'Niv. 8',  relation:'ami',    bg:'linear-gradient(135deg,#1a0a05,#6a3010)', online:true},
+  {init:'L', name:'Léa R.',      level:'Niv. 4',  relation:'ami',    bg:'linear-gradient(135deg,#0a0a2a,#1a1a6a)', online:false},
+  {init:'T', name:'Thomas B.',   level:'Niv. 6',  relation:'suivi',  bg:'linear-gradient(135deg,#1a0505,#6a1010)', online:false},
+  {init:'N', name:'Nina V.',     level:'Niv. 3',  relation:'suivi',  bg:'linear-gradient(135deg,#050a1a,#1a3a8a)', online:false},
+  {init:'R', name:'Romain C.',   level:'Niv. 5',  relation:'suivi',  bg:'linear-gradient(135deg,#0a1a05,#2a6a1a)', online:true},
+];
+
+const FriendCard = ({f}) => {
+  const [hov,setHov] = useState(false);
+  const rel = relationMeta[f.relation];
+  const isFav = f.relation === 'favori';
+  return (
+    <div onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8,padding:'16px 12px',
+        borderRadius:12,background:hov?'rgba(255,255,255,0.05)':'rgba(28,37,65,0.4)',
+        border:`1px solid ${hov?(isFav?'rgba(233,177,166,0.3)':'rgba(255,255,255,0.1)'):'rgba(255,255,255,0.05)'}`,
+        cursor:'pointer',transition:'all 0.18s',position:'relative'}}>
+      {/* Online dot */}
+      {f.online && (
+        <div style={{position:'absolute',top:12,right:12,width:8,height:8,borderRadius:'50%',
+          background:'#34D399',border:`2px solid ${C.dark}`,
+          boxShadow:'0 0 6px rgba(52,211,153,0.6)'}}/>
+      )}
+      {/* Avatar */}
+      <div style={{width:52,height:52,borderRadius:'50%',background:f.bg,
+        border:`2px solid ${isFav?C.copper:hov?'rgba(233,177,166,0.4)':C.glassBorder}`,
+        boxShadow:isFav?'0 0 16px rgba(233,177,166,0.2)':'none',
+        display:'flex',alignItems:'center',justifyContent:'center',
+        fontFamily:'Playfair Display,serif',fontSize:18,fontWeight:700,color:C.rose,
+        transition:'all 0.2s'}}>
+        {f.init}
+      </div>
+      {/* Name */}
+      <div style={{textAlign:'center'}}>
+        <div style={{fontSize:12,fontWeight:500,color:hov?C.text:C.text}}>{f.name}</div>
+        <div style={{fontSize:10,color:C.mauve}}>{f.level}</div>
+      </div>
+      {/* Relation badge */}
+      <div style={{display:'flex',alignItems:'center',gap:4,padding:'2px 8px',borderRadius:10,
+        background:`rgba(${isFav?'233,177,166':f.relation==='proche'?'233,177,166':f.relation==='ami'?'147,197,253':'100,116,139'},0.1)`,
+        border:`1px solid rgba(${isFav?'233,177,166':f.relation==='proche'?'233,177,166':f.relation==='ami'?'147,197,253':'100,116,139'},0.2)`}}>
+        <svg width="9" height="9" viewBox="0 0 24 24" fill={isFav?C.copper:'none'} stroke={rel.color} strokeWidth="1.8" strokeLinecap="round"><path d={rel.icon}/></svg>
+        <span style={{fontSize:9,color:rel.color,fontWeight:500}}>{rel.label}</span>
+      </div>
+    </div>
+  );
+};
+
+/* ── BADGE ── */
+const badges = [
+  {icon:'M2 2h20v20H2z M7 2v20 M17 2v20 M2 12h20',    label:'Cinéphile 100+',  sub:'124 films vus',     unlocked:true,  color:C.copper},
+  {icon:'M9 18V5l12-2v13 M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',label:'Mélomane',sub:'203 albums',unlocked:true,color:C.copper},
+  {icon:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',label:'Lecteur assidu',sub:'37 livres',unlocked:true,color:C.copper},
+  {icon:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',label:'Débatteur',sub:'156 messages',unlocked:true,color:'#c4aec5'},
+  {icon:'M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18',label:'Quiz Master',sub:'92% réussite',unlocked:true,color:'#fcd34d'},
+  {icon:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',label:'Top Critique',sub:'47 avis utiles',unlocked:true,color:C.copper},
+  {icon:'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z',label:'Collectionneur',sub:'342 œuvres',unlocked:true,color:'#f87171'},
+  {icon:'M22 12h-4l-3 9L9 3l-3 9H2',label:'Activiste',sub:'30 jours consécutifs',unlocked:false,color:C.mauve},
+];
+
+const BadgeItem = ({b}) => {
+  const [hov,setHov] = useState(false);
+  return (
+    <div onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{display:'flex',flexDirection:'column',alignItems:'center',gap:10,padding:'18px 16px',
+        borderRadius:12,background:hov&&b.unlocked?'rgba(255,255,255,0.06)':'rgba(28,37,65,0.4)',
+        border:`1px solid ${hov&&b.unlocked?`rgba(233,177,166,0.25)`:C.glassBorder}`,
+        opacity:b.unlocked?1:0.35,cursor:b.unlocked?'pointer':'default',
+        transition:'all 0.2s',position:'relative',transform:hov&&b.unlocked?'translateY(-2px)':'none'}}>
+      {/* Glow for unlocked */}
+      {b.unlocked && (
+        <div style={{position:'absolute',top:-1,left:-1,right:-1,bottom:-1,borderRadius:12,
+          background:`radial-gradient(ellipse at 50% 0%, rgba(233,177,166,0.06) 0%, transparent 60%)`,
+          pointerEvents:'none'}}/>
+      )}
+      <div style={{width:48,height:48,borderRadius:12,
+        background:b.unlocked?`rgba(${b.color===C.copper?'233,177,166':b.color==='#c4aec5'?'196,174,197':b.color==='#fcd34d'?'252,211,77':'248,113,113'},0.12)`:'rgba(100,116,139,0.1)',
+        border:`1px solid ${b.unlocked?`rgba(${b.color===C.copper?'233,177,166':b.color==='#c4aec5'?'196,174,197':b.color==='#fcd34d'?'252,211,77':'248,113,113'},0.25)`:'rgba(255,255,255,0.06)'}`,
+        display:'flex',alignItems:'center',justifyContent:'center',
+        boxShadow:b.unlocked&&hov?`0 0 20px rgba(233,177,166,0.15)`:'none'}}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill={b.unlocked&&b.color===C.copper?'none':b.unlocked?'none':'none'}
+          stroke={b.unlocked?b.color:C.mauve} strokeWidth="1.5" strokeLinecap="round">
+          <path d={b.icon}/>
+        </svg>
+      </div>
+      <div style={{textAlign:'center'}}>
+        <div style={{fontSize:11,fontWeight:600,color:b.unlocked?C.text:C.mauve}}>{b.label}</div>
+        <div style={{fontSize:10,color:C.mauve,marginTop:2}}>{b.sub}</div>
+      </div>
+      {!b.unlocked && (
+        <div style={{position:'absolute',top:8,right:8}}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={C.mauve} strokeWidth="1.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ── TIMELINE ITEM ── */
+const TimelineItem = ({item, last}) => (
+  <div style={{display:'flex',gap:16,alignItems:'flex-start'}}>
+    {/* Line */}
+    <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:0,flexShrink:0}}>
+      <div style={{width:36,height:36,borderRadius:'50%',background:'rgba(28,37,65,0.8)',
+        border:`1.5px solid ${item.color||C.glassBorder}`,
+        display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill={item.filled?item.color:'none'}
+          stroke={item.color||C.mauve} strokeWidth="1.6" strokeLinecap="round">
+          <path d={item.icon}/>
+        </svg>
+      </div>
+      {!last && <div style={{width:1,height:40,background:'rgba(255,255,255,0.06)',marginTop:2}}/>}
+    </div>
+    {/* Content */}
+    <div style={{flex:1,paddingTop:6,paddingBottom:last?0:20}}>
+      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:12}}>
+        <div>
+          <span style={{fontSize:13,color:C.text}}>{item.pre}</span>
+          {item.work && <span style={{fontFamily:'Playfair Display,serif',fontSize:13,fontStyle:'italic',color:C.copper}}> {item.work}</span>}
+          {item.post && <span style={{fontSize:13,color:C.text}}> {item.post}</span>}
+        </div>
+        <span style={{fontSize:11,color:C.mauve,flexShrink:0,marginTop:1}}>{item.time}</span>
+      </div>
+      {item.extra && (
+        <div style={{marginTop:6,padding:'8px 12px',borderRadius:8,
+          background:'rgba(28,37,65,0.5)',border:`1px solid rgba(255,255,255,0.04)`,
+          fontSize:12,color:'rgba(240,230,230,0.5)',fontStyle:'italic'}}>
+          "{item.extra}"
+        </div>
+      )}
+    </div>
+  </div>
+);
+
+/* ── STAT CARD ── */
+const StatCard = ({children, title}) => (
+  <div style={{background:'rgba(28,37,65,0.55)',backdropFilter:'blur(12px)',
+    border:`1px solid ${C.glassBorder}`,borderRadius:14,padding:'22px 24px'}}>
+    <div style={{fontSize:11,fontWeight:600,letterSpacing:1.5,textTransform:'uppercase',
+      color:C.mauve,marginBottom:16}}>{title}</div>
+    {children}
+  </div>
+);
+
+/* ── MAIN PAGE ── */
+const ProfilePage = () => {
+  const [editHov, setEditHov] = useState(false);
+
+  const pinnedItems = [
+    {title:'La La Land',       author:'Damien Chazelle',   note:9.2, hours:12, g:0},
+    {title:'Kind of Blue',     author:'Miles Davis',       note:9.7, hours:5,  g:3},
+    {title:'Aftersun',         author:'Charlotte Wells',   note:9.3, hours:28, g:1},
+    {title:'Normal People',    author:'Sally Rooney',      note:8.8, hours:36, g:2},
+  ];
+
+  const genres = [
+    {name:'Thriller',pct:82},
+    {name:'Drame',   pct:74},
+    {name:'Sci-Fi',  pct:68},
+    {name:'Romance', pct:55},
+    {name:'Horreur', pct:41},
+  ];
+
+  const timeline = [
+    {icon:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+      color:C.copper, filled:true,
+      pre:'A noté',work:'Inception',post:'',
+      extra:null, time:'il y a 2h',
+      badge:<span style={{display:'inline-flex',alignItems:'center',gap:3,marginLeft:8,padding:'2px 7px',borderRadius:4,background:'rgba(233,177,166,0.12)',fontSize:10,color:C.copper}}>★ 9.0/10</span>},
+    {icon:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
+      color:'#93c5fd', filled:false,
+      pre:'A ajouté',work:'Kind of Blue',post:'à sa collection Musique',
+      extra:null, time:'il y a 4h'},
+    {icon:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+      color:'#c4aec5', filled:false,
+      pre:'A participé au débat sur',work:'Interstellar',post:'',
+      extra:'L\'ambiguïté de la fin est précisément ce qui en fait un chef-d\'œuvre.', time:'il y a 6h'},
+    {icon:'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z',
+      color:'#f87171', filled:true,
+      pre:'A ajouté',work:'Portrait de la jeune fille en feu',post:'à ses coups de cœur',
+      extra:null, time:'hier'},
+    {icon:'M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18',
+      color:'#fcd34d', filled:false,
+      pre:'A complété le quiz',work:'"Maîtres du noir américain"',post:'avec un score de 18/20',
+      extra:null, time:'il y a 2 jours'},
+    {icon:'M22 12h-4l-3 9L9 3l-3 9H2',
+      color:C.copper, filled:false,
+      pre:'A atteint le',work:'Niveau 8',post:'— Cinéphile Confirmé',
+      extra:null, time:'il y a 3 jours'},
+  ];
+
+  return (
+    <div style={{display:'flex',minHeight:'100vh',background:C.night}}>
+      <Sidebar active="profile"/>
+      <div style={{marginLeft:240,flex:1,paddingTop:60,minHeight:'100vh'}}>
+        <Header/>
+        <main>
+
+          {/* ── HERO BANNER ── */}
+          <div style={{position:'relative',height:260,
+            background:'linear-gradient(135deg,#050210 0%,#0e0428 25%,#1a0a3e 55%,#3d1060 80%,#c87060 100%)',
+            overflow:'hidden'}}>
+            {/* Atmosphere */}
+            <div style={{position:'absolute',top:'-30%',left:'20%',width:500,height:500,
+              background:'radial-gradient(circle,rgba(233,177,166,0.07) 0%,transparent 65%)',pointerEvents:'none'}}/>
+            <div style={{position:'absolute',bottom:'-40%',right:'10%',width:400,height:400,
+              background:'radial-gradient(circle,rgba(100,50,200,0.08) 0%,transparent 65%)',pointerEvents:'none'}}/>
+            <div style={{position:'absolute',inset:0,
+              background:'linear-gradient(to bottom,rgba(11,19,43,0.3) 0%,rgba(11,19,43,0.7) 100%)'}}/>
+
+            {/* Content */}
+            <div style={{position:'absolute',inset:0,padding:'36px 52px',
+              display:'flex',alignItems:'flex-end',gap:28,paddingBottom:32}}>
+              {/* Avatar */}
+              <div style={{position:'relative',flexShrink:0}}>
+                <div style={{width:100,height:100,borderRadius:'50%',
+                  background:'linear-gradient(135deg,#2d0e52,#6D5B6E)',
+                  border:`3px solid ${C.copper}`,
+                  boxShadow:`0 0 28px rgba(233,177,166,0.25)`,
+                  display:'flex',alignItems:'center',justifyContent:'center',
+                  fontFamily:'Playfair Display,serif',fontSize:38,fontWeight:700,color:C.rose}}>A</div>
+                {/* Level badge */}
+                <div style={{position:'absolute',bottom:-2,right:-2,
+                  width:28,height:28,borderRadius:'50%',
+                  background:'linear-gradient(135deg,#3d1c52,#E9B1A6)',
+                  border:`2px solid ${C.night}`,
+                  display:'flex',alignItems:'center',justifyContent:'center',
+                  fontSize:10,fontWeight:700,color:C.night}}>8</div>
+              </div>
+
+              {/* Info */}
+              <div style={{flex:1}}>
+                <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:4}}>
+                  <h1 style={{fontFamily:'Playfair Display,serif',fontSize:36,fontWeight:700,
+                    color:'#fff',textShadow:'0 2px 16px rgba(0,0,0,0.4)'}}>Alexandre</h1>
+                  <div style={{padding:'3px 10px',borderRadius:20,
+                    background:'rgba(233,177,166,0.12)',border:`1px solid rgba(233,177,166,0.25)`}}>
+                    <span style={{fontSize:10,color:C.copper,fontWeight:600}}>Cinéphile · Niv. 8</span>
+                  </div>
+                </div>
+                <p style={{fontSize:13,color:'rgba(240,230,230,0.6)',marginBottom:14,fontStyle:'italic',
+                  fontFamily:'Playfair Display,serif'}}>
+                  "Cinéphile compulsif. Dévoreur de podcasts. Chercheur d'émotions."
+                </p>
+                {/* Stats */}
+                <div style={{display:'flex',alignItems:'center',gap:0}}>
+                  {[
+                    {val:'342',label:'films'},
+                    {val:'89', label:'albums'},
+                    {val:'45', label:'livres'},
+                    {val:'23', label:'podcasts'},
+                  ].map((s,i)=>(
+                    <React.Fragment key={i}>
+                      {i>0 && <div style={{width:1,height:28,background:'rgba(255,255,255,0.12)',margin:'0 16px'}}/>}
+                      <div>
+                        <span style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.copper}}>{s.val}</span>
+                        <span style={{fontSize:12,color:'rgba(240,230,230,0.5)',marginLeft:4}}>{s.label}</span>
+                      </div>
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+
+              {/* Edit btn */}
+              <button onMouseEnter={()=>setEditHov(true)} onMouseLeave={()=>setEditHov(false)}
+                style={{display:'flex',alignItems:'center',gap:8,padding:'10px 22px',
+                  background:editHov?'rgba(233,177,166,0.1)':'transparent',
+                  border:`1px solid rgba(233,177,166,${editHov?'0.45':'0.3'})`,
+                  borderRadius:9,color:editHov?C.copper:C.rose,fontSize:13,fontWeight:500,
+                  cursor:'pointer',transition:'all 0.18s',flexShrink:0,alignSelf:'flex-start',marginTop:4}}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                Modifier le profil
+              </button>
+            </div>
+          </div>
+
+          {/* ── MAIN CONTENT ── */}
+          <div style={{padding:'36px 52px 64px'}}>
+
+            {/* ── ÉPINGLES ── */}
+            <section style={{marginBottom:44}}>
+              <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',marginBottom:20}}>
+                <h2 style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.text}}>
+                  Épingles actives
+                </h2>
+                <span style={{fontSize:12,color:C.mauve,fontStyle:'italic'}}>Expire dans 48h max · visibles sur votre profil</span>
+              </div>
+              <div style={{display:'flex',gap:16}}>
+                {pinnedItems.map((item,i)=><PinnedCard key={i} item={item}/>)}
+              </div>
+            </section>
+
+            {/* ── STATS 2×2 ── */}
+            <section style={{marginBottom:44}}>
+              <h2 style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.text,marginBottom:20}}>
+                Statistiques publiques
+              </h2>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20}}>
+
+                {/* Genres */}
+                <StatCard title="Genres préférés">
+                  {genres.map((g,i)=>(
+                    <div key={i} style={{marginBottom:i<genres.length-1?12:0}}>
+                      <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
+                        <span style={{fontSize:12,color:C.text}}>{g.name}</span>
+                        <span style={{fontSize:12,fontWeight:600,color:C.copper}}>{g.pct}%</span>
+                      </div>
+                      <div style={{height:4,background:'rgba(255,255,255,0.06)',borderRadius:2,overflow:'hidden'}}>
+                        <div style={{height:'100%',width:`${g.pct}%`,
+                          background:`linear-gradient(to right, rgba(233,177,166,0.4), ${C.copper})`,
+                          borderRadius:2,transition:'width 1s ease'}}/>
+                      </div>
+                    </div>
+                  ))}
+                </StatCard>
+
+                {/* Donut */}
+                <StatCard title="Répartition par catégorie">
+                  <MiniDonut/>
+                </StatCard>
+
+                {/* Rythme */}
+                <StatCard title="Rythme culturel">
+                  <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
+                    {[
+                      {val:'12', label:"Ce mois-ci",  sub:"œuvres consommées",  icon:'M22 12h-4l-3 9L9 3l-3 9H2',         color:C.copper},
+                      {val:'94', label:"Score culturel",sub:"Percentile 94e",   icon:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',color:'#fcd34d'},
+                      {val:'30', label:"Jours actifs", sub:"Streak en cours",   icon:'M8 2v4 M16 2v4 M3 10h18 M21 8H3a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2z',color:'#6ee7b7'},
+                      {val:'8.7',label:"Note moyenne", sub:"sur vos œuvres vues",icon:'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z', color:C.copper},
+                    ].map((s,i)=>(
+                      <div key={i} style={{padding:'14px',background:'rgba(11,19,43,0.5)',borderRadius:10,
+                        border:`1px solid rgba(255,255,255,0.04)`,display:'flex',flexDirection:'column',gap:6}}>
+                        <div style={{display:'flex',alignItems:'center',gap:8}}>
+                          <div style={{width:30,height:30,borderRadius:8,
+                            background:`rgba(${s.color===C.copper?'233,177,166':s.color==='#fcd34d'?'252,211,77':s.color==='#6ee7b7'?'110,231,183':'233,177,166'},0.1)`,
+                            display:'flex',alignItems:'center',justifyContent:'center'}}>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={s.color} strokeWidth="1.6" strokeLinecap="round"><path d={s.icon}/></svg>
+                          </div>
+                          <span style={{fontSize:10,color:C.mauve}}>{s.label}</span>
+                        </div>
+                        <div style={{fontFamily:'Playfair Display,serif',fontSize:26,fontWeight:700,color:C.text,lineHeight:1}}>{s.val}</div>
+                        <div style={{fontSize:10,color:C.mauve}}>{s.sub}</div>
+                      </div>
+                    ))}
+                  </div>
+                </StatCard>
+
+                {/* Dernière activité */}
+                <StatCard title="Dernière activité">
+                  <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:20}}>
+                    <div style={{width:10,height:10,borderRadius:'50%',background:'#34D399',
+                      boxShadow:'0 0 8px rgba(52,211,153,0.5)',flexShrink:0}}/>
+                    <span style={{fontSize:13,color:C.text,fontWeight:500}}>En ligne il y a <span style={{color:'#34D399'}}>2h</span></span>
+                  </div>
+                  {/* Mini activity bars */}
+                  <div style={{display:'flex',flexDirection:'column',gap:10}}>
+                    <div style={{fontSize:11,color:C.mauve,marginBottom:4}}>Activité sur 7 jours</div>
+                    <div style={{display:'flex',gap:4,alignItems:'flex-end',height:48}}>
+                      {[40,65,30,80,55,90,70].map((h,i)=>(
+                        <div key={i} style={{flex:1,height:`${h}%`,background: i===6?C.copper:'rgba(233,177,166,0.2)',
+                          borderRadius:'3px 3px 0 0',transition:'height 0.5s ease'}}/>
+                      ))}
+                    </div>
+                    <div style={{display:'flex',justifyContent:'space-between'}}>
+                      {['L','M','M','J','V','S','D'].map((d,i)=>(
+                        <span key={i} style={{flex:1,textAlign:'center',fontSize:9,color: i===6?C.copper:C.mauve}}>{d}</span>
+                      ))}
+                    </div>
+                  </div>
+                </StatCard>
+
+              </div>
+            </section>
+
+            {/* ── TIMELINE ── */}
+            <div style={{display:'grid',gridTemplateColumns:'1fr 340px',gap:32,alignItems:'start'}}>
+              <section style={{marginBottom:44}}>
+                <h2 style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.text,marginBottom:24}}>
+                  Dernières activités
+                </h2>
+                <div style={{padding:'24px',background:'rgba(28,37,65,0.35)',borderRadius:14,
+                  border:`1px solid ${C.glassBorder}`,backdropFilter:'blur(8px)'}}>
+                  {timeline.map((item,i)=>(
+                    <TimelineItem key={i} item={item} last={i===timeline.length-1}/>
+                  ))}
+                </div>
+              </section>
+
+              {/* RIGHT — Badges + Amis */}
+              <div style={{display:'flex',flexDirection:'column',gap:32}}>
+
+                {/* BADGES */}
+                <section>
+                  <h2 style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.text,marginBottom:18}}>Badges</h2>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:10}}>
+                    {badges.map((b,i)=><BadgeItem key={i} b={b}/>)}
+                  </div>
+                </section>
+
+              </div>
+            </div>
+
+            {/* ── AMIS (full width) ── */}
+            <section>
+              <div style={{display:'flex',alignItems:'baseline',justifyContent:'space-between',marginBottom:20}}>
+                <h2 style={{fontFamily:'Playfair Display,serif',fontSize:20,fontWeight:700,color:C.text}}>Amis & Connexions</h2>
+                <div style={{display:'flex',gap:16}}>
+                  {[['favori',C.copper,'♥'],['proche',C.copper,'★'],['ami','#93c5fd','⇢'],['suivi',C.mauve,'◎']].map(([r,c,icon])=>(
+                    <div key={r} style={{display:'flex',alignItems:'center',gap:5,fontSize:11,color:c}}>
+                      <span>{icon}</span>{relationMeta[r].label}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(9,1fr)',gap:12}}>
+                {friendsData.map((f,i)=><FriendCard key={i} f={f}/>)}
+              </div>
+            </section>
+
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<ProfilePage/>);
+</script>
+</body>
+</html>

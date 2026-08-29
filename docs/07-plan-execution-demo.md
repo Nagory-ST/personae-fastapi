@@ -1,0 +1,320 @@
+# 07 — Plan d'exécution de la DÉMO Personae
+
+> **Établi le 25/08/2026**, sur GO de Kévin. Prolonge `03-plan-de-production.md` (qui reste le plan
+> **organisationnel** : phases, divisions, qui fait quoi) — celui-ci est le plan **opérationnel** :
+> lot par lot, avec **une porte de vérification par lot**, comme demandé.
+> **P-VERITE : au 25/08/2026, zéro ligne de code applicatif existe.** Tout ce qui suit est à faire.
+> Aucune date calendaire n'est promise. Charges en sessions de travail, estimations révisables.
+
+---
+
+## 0. Décisions de Kévin du 25/08/2026 — actées
+
+| # | Décision | Conséquence directe |
+|---|---|---|
+| **D-7** | **GO de construction donné.** « Passe à la prod de la démo » — en partant des maquettes HTML existantes. Exigences posées : **tout planifier pour ne rien oublier**, et **vérifier à chaque étape** | Ce document. Chaque lot porte une porte de vérification avec preuve exigible (§3) et un registre récapitulatif (§5) |
+| **D-8** | **PI : NSG détient** le code, le nom « Personae » et l'identité visuelle. Le commanditaire est **client**, pas propriétaire | Q-15 close. Q-17 : NSG sera **responsable de traitement** s'il exploite (pas sous-traitant → pas de DPA, mais mentions légales et registre à son nom). Q-18 : **NSG** porte la relation TMDB/OpenLibrary au passage commercial. ⚠️ Q-16 (cadre contractuel écrit) **reste ouverte** — voir §6 |
+| **D-9** | **Données de démo : option A** — jeu figé hybride, import unique puis gel, démo 100 % hors ligne | Lot L5 entier. L'ADR **D-15 (import paresseux)** devient inapplicable en démo → révision obligatoire (L1) |
+| **D-10** | **Identité visuelle : à décider avec le commanditaire** | Conséquence d'architecture : le logo doit avoir **un seul point de substitution** dans tout le code (composant `<Logo/>` + token). Changer d'identité doit coûter une ligne, pas une reprise des 9 écrans. Décision inscrite à l'ordre du jour de la démo (`06-perimetre-DEMO.md` §8) |
+
+---
+
+## 1. Point de départ — ce qui existe VRAIMENT [PROUVÉ 25/08/2026]
+
+| Actif | État réel | Réutilisable ? |
+|---|---|---|
+| **9 maquettes HTML** (+1 print, +1 standalone) | **React 18 UMD + Babel standalone chargés depuis unpkg**, JSX compilé dans le navigateur. Styles = **objets JS inline**, `grep -c 'class='` → **0** sur les 10 fichiers. Polices Playfair Display + Inter via Google Fonts | **Le JSX : oui, largement.** Les styles : à systématiser (§2.2) |
+| **Visuels** | **`<img>` → 0. `<svg>` inline → 175.** Les jaquettes sont **dessinées en SVG**, pas des images importées | **Oui — et ça résout Q-07 de fait** (§2.4) |
+| **Responsive** | `min-width: 1440px` sur **10/10** fichiers. Aucune adaptation mobile/tablette | Assumé desktop pour la démo (§2.3) |
+| **Navigation** | **Inexistante entre écrans** — chaque maquette est une île (`05-analyse-maquettes-et-DA.md` §2.2) | À construire intégralement (L7) |
+| **Chiffres affichés** | **En dur, et incohérents entre écrans** (124 / 127 / 342 pour la même donnée — §2.6 de l'analyse) | **À supprimer intégralement.** Tout chiffre vient de la base (CA-D3) |
+| **ADR** `02-architecture-proposee.md` | Complet, D-01→D-21. Stack : FastAPI + SQLAlchemy 2.0 async + Pydantic v2 · PostgreSQL 16 · Alembic · monorepo · Next.js 14 App Router · JWT cookie httpOnly · reverse proxy · FTS + trigram | **Oui, sauf 2 décisions périmées** (§2.1) |
+| **Code applicatif** | **RIEN** | — |
+
+---
+
+## 2. Corrections préalables — à traiter AVANT le premier commit
+
+### 2.1 Deux ADR sont périmées par les décisions du 19-25/08 — elles doivent être révisées
+
+L'ADR a été écrite à 14 h 40 le 19/08 ; les décisions « démo » sont tombées à 15 h 00. Elle n'a jamais
+été repassée dessus. Deux décisions structurantes sont désormais **en contradiction directe** avec le
+périmètre validé :
+
+| ADR | Ce qu'elle dit | Pourquoi c'est mort | Révision |
+|---|---|---|---|
+| **D-15** — import paresseux à la demande | L'API interroge la source pendant la recherche ; l'import a lieu à l'ouverture d'une fiche | **D-9 impose un jeu figé et une démo 100 % hors ligne.** Un appel réseau sur le chemin nominal est exactement le risque écarté (Q-12/C) | **Import = opération d'amorçage HORS ligne de démo**, exécutée une fois par l'admin, puis **gelée**. Le chemin nominal de la démo ne sort jamais du réseau. Le mécanisme paresseux est conservé au code mais **désactivé par configuration** (`IMPORT_MODE=frozen`), et redevient le mode de production |
+| **D-19** — hotlink des images vers le CDN de la source | Pas de copie d'actif, `img-src` ouvert au CDN | **Sa propre condition de bascule n° 3 (« besoin hors ligne réel ») est remplie** par D-9. Et D-6 (« libres de droit ») exclut de rediffuser les affiches | **Zéro image tierce.** Jaquettes SVG maison (déjà faites, §2.4) + visuels libres vérifiés stockés localement. **`img-src 'self' data:`** — la CSP la plus stricte, gratuitement |
+
+> **Porte V-1 (bloquante)** : l'ADR est republiée en **v1.1** avec D-15 et D-19 révisées et un bandeau de
+> traçabilité. Preuve : un `grep` sur le fichier renvoie les deux entrées de révision datées.
+
+### 2.2 Les styles : le vrai coût du portage
+
+Les maquettes n'ont **aucune classe CSS** — chaque couleur, chaque espacement est un littéral répété
+dans des objets JS, 9 fois. L'analyse HUMAN parle de « 7 tokens répliqués 9 fois ». Deux voies :
+
+| Voie | Coût | Verdict |
+|---|---|---|
+| Porter les styles inline tels quels | Le plus rapide au premier écran | **Écartée.** Une correction de couleur = 9 fichiers ; le standard P-DA v2 (tokens 3 niveaux) devient inatteignable ; c'est la dette qu'on paie deux fois |
+| **Extraire en tokens + Tailwind (pattern armée)** | +1 session au démarrage | **Retenue.** Les tokens sortent du code réel des maquettes (ils y sont déjà, dupliqués) — c'est de l'extraction, pas de la création |
+
+Palette relevée dans le code : fond `#0B132B` · texte `#F0E6E6` · accent cuivre `rgba(233,177,166,…)` ·
+typographie Playfair Display (titres) + Inter (texte). **La DA n'est pas à inventer : elle est à extraire.**
+
+### 2.3 Responsive : décision assumée
+
+`min-width: 1440px` partout. Pour une démo présentée sur un écran de bureau, **c'est acceptable et on
+l'assume par écrit**. Le responsive est inscrit au **backlog de production**, pas bricolé à la va-vite.
+Ce qui est exigé en démo : que la fenêtre de présentation soit ≥ 1440 px — vérifié à la répétition générale.
+
+### 2.4 Q-07 (visuels) est résolue par le code existant
+
+Les maquettes n'affichent **aucune image tierce** : les jaquettes sont des **SVG dessinés**. La politique
+« V-C jaquettes maison » n'est donc pas un chantier à ouvrir, c'est un existant à conserver. Conséquences :
+zéro risque de droit d'image en démo, zéro requête sortante, CSP stricte gratuite.
+**Seule dépendance réseau restante côté front : les Google Fonts** — à internaliser (L9).
+
+---
+
+## 3. Le plan — 13 lots, 13 portes de vérification
+
+> Règle générale (exigence de Kévin) : **aucun lot n'est déclaré fini sans sa preuve exécutée**.
+> Une case cochée sans preuve est un mensonge de statut (LL-012). Toute preuve est une **commande dont
+> la sortie est collée** au registre §5, jamais une affirmation.
+
+### L0 — Préflight environnement *(0,5 session · titulaire : Bastien)* ✅ **EXÉCUTÉ le 25/08/2026**
+Docker Desktop up, ports libres, aucun conflit avec les autres stacks du poste.
+**Porte V-0** : `docker ps` répond · ports vérifiés libres · si Docker est HS →
+**ticket P-ENV ouvert dans `ARMEE/GENERAL/tickets-env.md`, et le lot suivant ne démarre pas** (LL-013 : 3 semaines perdues).
+
+**Résultat — preuve exécutée, voir §8 :** Docker Desktop **UP** (v29.6.2). **Le port 3000 est OCCUPÉ** par
+`sologrindfull-app-1`. 8000, 5432, 8080, 5173, 8081 sont libres.
+
+**Plan d'adressage arrêté en conséquence** (à figer dans le `docker-compose.yml` du lot L3) :
+
+| Service | Port hôte | Justification |
+|---|---|---|
+| `web` (Next.js) | **3001** | 3000 est pris par SoloGrind. On ne débranche pas une stack existante pour prendre son port |
+| `api` (FastAPI) | **8000** | Libre |
+| `proxy` | **8080** | Libre — point d'entrée réel de la démo |
+| `db` (PostgreSQL) | **non publié** | Accessible uniquement depuis le réseau Docker interne. C'est la position la plus stricte, elle ne coûte rien, et elle immunise contre tout conflit futur sur 5432 (SoloGrind fait déjà ce choix) |
+
+**Tous les bindings sur `127.0.0.1` uniquement** (CA-03) — jamais `0.0.0.0`, qui exposerait la démo au réseau local.
+
+### L1 — Gel des décisions et révision de l'ADR *(0,5 session · Théo + Antoine)*
+Réviser D-15 et D-19 (§2.1) · appliquer les défauts des questions restantes (§6) · geler le CDC v1.1 ·
+matrice de traçabilité F ↔ CA.
+**Porte V-1** : ADR v1.1 publiée, les 2 révisions repérables par `grep` · CDC gelé, aucune fonction sans CA associé.
+
+### L2 — Direction Artistique complète *(1,5-2 sessions · Jade + Chloé, appui tokens Ines, verdict Max)*
+Standard **P-DA v2 (10 points)**, dérivée du code réel : tokens 3 niveaux (global → sémantique → composant),
+états hover / focus / active / disabled, bibliothèque de composants (les 7 variantes de carte relevées par
+l'analyse **fusionnées en un seul composant paramétré**), motion, iconographie, do/don't, AA intégrée.
+**+ contrainte D-10 : le logo est un composant unique `<Logo/>` alimenté par un token** — un seul point à changer.
+**Porte V-2 (bloquante — P-DA)** : `docs/DIRECTION-ARTISTIQUE.md` couvre les 10 points · **verdict anti-IA de Max : PROPRE** ·
+**validation explicite de Kévin**. ⛔ **Aucune ligne de front avant cette porte.**
+
+### L3 — Socle repo + devops *(1-1,5 session · Alexis)*
+Monorepo git initialisé · `docker-compose.yml` (db, api, web, proxy) avec **healthchecks réels** ·
+`.env.example` + secrets **hors dépôt** · `.gitignore` · Alembic initialisé · **CI qui tourne vert**
+(lint + tests + build) · stratégie de rollback d'image.
+**Porte V-3** : `docker compose up` → **tous les services `healthy`** (pas `running` : `healthy`) ·
+CI verte, run affiché · `git log` non vide · **recherche de secrets sur l'arbre versionné → 0 résultat**.
+
+### L4 — Schéma de données et migrations *(1-1,5 session · Romain)*
+Modèle polymorphe œuvres (film / série / livre) selon ADR §2 · personnes, crédits, genres · comptes,
+avis, collection, follows · **schéma de purge RGPD conçu dès maintenant** (suppression dure, §6) ·
+tables de référence, index, contraintes d'unicité nommées.
+**Porte V-4** : `alembic upgrade head` → OK · **`alembic downgrade base` → OK** · `upgrade head` de nouveau → OK.
+**Une migration non réversible est un échec de lot**, pas un détail.
+
+### L5 — Constitution du jeu de démo *(2-3 sessions · Romain — LE lot critique)*
+Sélection éditoriale de **~40 œuvres** (~25 films/séries + ~15 livres) dont **6 à 8 paires livre ↔ adaptation**
+· ~30 personnes (acteurs + auteurs) avec les croisements réels · 4 comptes fictifs · 60-80 avis à
+distributions plausibles · **textes réécrits maison** (RG-27 : jamais copiés) · jaquettes SVG ·
+`genre_mapping` **borné au jeu** (B-09) · le tout **versionné dans le dépôt** et rejouable.
+**Porte V-5 (la plus stricte)** :
+1. `seed` exécuté **deux fois** → **état final identique** (hash de contrôle sur les tables) ;
+2. **script d'intégrité vert** : aucune œuvre sans genre, aucun avis orphelin, aucune paire livre ↔ film cassée, aucune moyenne recalculée divergente ;
+3. **relecture factuelle humaine** des 40 œuvres (année, domaine, auteur / réalisateur) — **zéro erreur tolérée** (un Bergman rangé en « Livre » est disqualifiant devant le commanditaire) ;
+4. contrôle anti-copie : aucun résumé identique à sa source.
+
+### L6 — API backend *(2-3 sessions · Romain)*
+Auth JWT cookie httpOnly · `works` / `persons` / `search` (FTS + trigram) · `reviews` / `collection` /
+`follows` · reco par similarité (F-10, **zéro IA**) · `admin` · endpoints RGPD (schéma prêt, activation
+conditionnelle) · **`IMPORT_MODE=frozen` par défaut** (§2.1) · états dégradés.
+**Porte V-6** : `pytest` **vert** sur PostgreSQL jetable (pas SQLite — ADR D-21) · chaque endpoint du
+contrat §3 de l'ADR répond avec le payload figé · **contrôle négatif** : un appel non authentifié sur
+une route protégée renvoie 401, prouvé.
+
+### L7 — Front : socle et navigation *(1,5-2 sessions · Ines)*
+Next.js 14 App Router · layout et chrome applicatif · **la navigation entre écrans, qui n'existe dans
+aucune maquette** · auth (login / logout / session) · tokens DA appliqués · **états vides, chargement,
+erreur, et destination manquante** (« prévu — hors démo », jamais une 404 brute ni un bloc vide menteur).
+**Porte V-7** : **exécution réelle prouvée en jsdom** sur le code servi (LL-009 — pas une compilation qui
+passe : un rendu qui s'exécute) · **preuve d'échappement XSS** (un avis contenant `<script>` s'affiche
+en texte) · **zéro erreur console** · tous les liens du chrome mènent quelque part.
+
+### L8 — Front : les 9 écrans *(2-3 sessions · Ines)*
+Portage des maquettes sur la DA validée, branchés sur l'API : Accueil · Explorer · Fiche Œuvre ·
+Fiche Personne · Collection · Profil · (Débats et Quiz : **écrans « hors démo » assumés**, pas supprimés).
+**Règle dure : aucun chiffre en dur. Aucun. Chaque compteur, chaque moyenne, chaque distribution sort d'une requête.**
+**Porte V-8 (CA-D3)** : **contrôle croisé écran par écran** — pour chaque compteur affiché sur Accueil,
+Fiche, Collection et Profil, la valeur affichée est comparée à la requête SQL équivalente. **Une seule
+divergence bloque le lot** (c'est le défaut n° 1 des maquettes, et le commanditaire le verra).
+
+### L9 — Autonomie hors ligne *(0,5-1 session · Ines + Alexis)*
+**Internalisation des Google Fonts** (Playfair Display + Inter servies en local — dernière dépendance
+réseau du front) · aucun CDN · CSP `img-src 'self' data:` · `default-src 'self'` · vérification qu'aucun
+appel sortant ne subsiste.
+**Porte V-9** : **réseau physiquement coupé**, la démo se déroule **intégralement** · onglet réseau : **zéro
+requête vers un domaine tiers** · les polices s'affichent correctement (pas de repli système silencieux).
+
+### L10 — Audit cybersécurité bloquant *(1-2 sessions · Viktor — déclenché d'office, P-D1)*
+OWASP Top 10 · **gate P-SEC-DATA complet dès le loopback** (DS-004) · matrice de surface exhaustive
+(LL-008) · contrôle négatif · parcours dégradé sans JS.
+**Porte V-10 (bloquante, non contournable — Général compris)** : verdict à **deux colonnes** — `loopback`
+= CONFORME exigé · `exposé` = **NON AUDITÉ**, écrit tel quel. **Toute faille CRITIQUE ou MAJEURE arrête
+tout**, correction puis **re-audit**.
+
+### L11 — QA, accessibilité, humanisation, Client Devil *(2-3 sessions)*
+Lucie : les CA du CDC applicables + **CA-D1 → CA-D5** du scénario, cas limites (double avis, réseau coupé,
+compte supprimé, données manquantes) · Léa : **AA en analyse statique**, contrastes chiffrés sur fond réel
+composé · Max : anti-IA sur écrans réels · Chloé : repasse copy (messages d'erreur et états vides en
+français réel) · **Marc : verdict en conditions de démo**, le scénario lui est déroulé.
+**Porte V-11** : rapport QA par CA · rapport a11y AA (mention « non vérifié en conditions réelles » tant
+que non affiché en navigateur) · verdict anti-IA PROPRE · **Client Devil : VALIDÉ ou SOUS RÉSERVE documenté.
+REFUSÉ = correction avant remise.**
+
+### L12 — Remise de la démo *(1-1,5 session)*
+Bastien : déploiement local final + **preuve de vie P-VIVANT** (`docker ps` + smoke) · Tom : sonde smoke
+(**P-HTTP : code + taille du corps + marqueur de contenu**, jamais un 200 nu) · Élise : **runbook de démo**
+(démarrage, arrêt, reset, conduite à tenir si incident **pendant** une présentation) ·
+**RÉPÉTITION GÉNÉRALE** : scénario `06-perimetre-DEMO.md` déroulé de bout en bout, **hors ligne, chronométré, devant Marc**.
+**Porte V-12** : **reset / reseed exécuté et prouvé deux fois de suite avec état final identique** (CA-D2) ·
+déroulé complet **≤ 15 min** (CA-D5) · zéro erreur visible, zéro erreur console · runbook exécuté par
+quelqu'un qui ne l'a pas écrit.
+
+---
+
+## 4. Les 4 portes réellement bloquantes
+
+Les 13 portes se vérifient toutes. **Quatre arrêtent le chantier si elles échouent** — personne ne les outrepasse :
+
+| Porte | Pourquoi elle est dure |
+|---|---|
+| **V-2 — DA validée** | P-DA : aucun front avant. Coder les écrans sur une DA non figée, c'est les recoder |
+| **V-5 — intégrité du jeu de démo** | Le public est un partenaire qui connaît le produit. Une incohérence de données tue la démo plus sûrement qu'un écran moche |
+| **V-10 — audit cyber** | Faille CRITIQUE / MAJEURE = arrêt. Doctrine armée, non négociable |
+| **V-12 — répétition générale hors ligne** | Une démo jamais répétée n'est pas une démo, c'est un pari |
+
+---
+
+## 5. Registre de vérification — à remplir avec les preuves, pas avec des coches
+
+| Lot | Porte | Preuve exigible (commande / sortie) | Vérifié par | État |
+|---|---|---|---|---|
+| L0 | V-0 | `docker ps` + ports libres | Kévin/CC | ✅ **25/08** — voir §8. Docker UP v29.6.2 · **3000 occupé** → web sur **3001** |
+| L1 | V-1 | `grep` des 2 révisions ADR + CDC gelé | Théo / Antoine | ⬜ |
+| L2 | V-2 | DA 10 points + verdict Max + **validation Kévin** | Jade / Max / Kévin | ⬜ |
+| L3 | V-3 | tous services `healthy` + CI verte + 0 secret versionné | Alexis | ⬜ |
+| L4 | V-4 | `upgrade` → `downgrade base` → `upgrade` | Romain | ⬜ |
+| L5 | V-5 | double seed identique + intégrité verte + **relecture factuelle 40/40** | Romain + Kévin | ⬜ |
+| L6 | V-6 | `pytest` vert sur PG jetable + contrôle négatif 401 | Romain | ⬜ |
+| L7 | V-7 | exécution jsdom + preuve XSS + 0 erreur console | Ines | ⬜ |
+| L8 | V-8 | **contrôle croisé des chiffres, écran par écran** | Lucie | ⬜ |
+| L9 | V-9 | **réseau coupé** : déroulé complet, 0 requête tierce | Ines / Alexis | ⬜ |
+| L10 | V-10 | verdict 2 colonnes, CRITIQUE / MAJEURE = 0 | Viktor | ⬜ |
+| L11 | V-11 | rapports QA + a11y + anti-IA + verdict Marc | Lucie / Léa / Max / Marc | ⬜ |
+| L12 | V-12 | **double reset identique** + déroulé ≤ 15 min hors ligne | Élise / Bastien / Tom | ⬜ |
+
+**Charge totale estimée : ~15-21 sessions.** Ce n'est pas une date. À 2-3 sessions par semaine en période
+chargée (alternance + BTS + rentrée ENI), c'est un chantier de plusieurs semaines.
+
+---
+
+## 6. Ce qui reste ouvert — défauts appliqués sauf objection de Kévin
+
+Ces points ne bloquent aucun lot. **Ils sont appliqués tels quels si Kévin ne dit rien**, et inscrits ici pour qu'aucun ne passe en douce :
+
+| Q | Défaut appliqué | Réversible ? |
+|---|---|---|
+| **Q-06** notation | **/10 au pas de 0,1**, stocké `NUMERIC(3,1)` — c'est ce que ses maquettes affichent (9.2 / 9.0 / 8.9) | Oui vers des étoiles ; l'inverse non |
+| **Q-04** section « API » du brief | **Lecture A** : API backend interne à permissions strictes + reco par similarité SQL. **Aucun moteur autonome, aucune IA** | Oui — chantier séparé, Mia reste en sommeil |
+| **Q-07** visuels | **Jaquettes SVG maison** — déjà dans les maquettes (§2.4) | Sans objet |
+| **Q-08** purge RGPD | **Suppression dure**, conçue au schéma dès L4, activée avant tout compte réel | Le schéma est le point de non-retour : c'est pour ça qu'il se décide maintenant |
+| **Q-09 / Q-10** éditorial, correction de métadonnée | **Super admin seul**, corrections tracées par champ, protégées du refresh | Oui |
+| **Q-11** échéance de la démo | **[INCONNU]** — calibrera la répétition générale, sans bloquer | — |
+| **Q-13** acte TMDB commercial | **« Aucun revenu ni exposition commerciale sans accord écrit TMDB préalable »** — position par défaut, sans objet en démo non commerciale | — |
+
+### Le seul point qui reste vraiment ouvert : Q-16 — le cadre contractuel
+
+D-8 tranche **qui possède** (NSG). Ce qui n'est écrit nulle part : **le périmètre convenu avec le client,
+la contrepartie, et l'échéance.** Aucun document contractuel n'existe au dossier [INCONNU 25/08].
+
+Ce n'est pas bloquant pour construire — **ça le devient au moment où le client attend quelque chose que
+personne n'a écrit.** Les garde-fous anti-feature-creep de `01-perimetre-V1.md` §5 ne valent que si le
+périmètre est **opposable**. Une page suffit : périmètre démo, ce qui n'y est pas, contrepartie, PI à NSG.
+**Elle peut être rédigée dès que Kévin le décide.**
+
+---
+
+## 7. Risques opérationnels de ce plan
+
+| # | Risque | Parade inscrite |
+|---|---|---|
+| R-01 | **Docker Desktop tombe** (précédent : 3 semaines perdues, LL-013) | Porte V-0 en préflight de chaque reprise · ticket P-ENV obligatoire · le chantier ne démarre pas sur environnement non prouvé |
+| R-02 | **Le jeu de démo dérape en temps** (L5 sous-estimé : sélection éditoriale + réécriture + vérification factuelle de 40 œuvres, c'est du travail humain) | Ordre de sacrifice pré-décidé : descendre à ~25 œuvres / 4 paires livre ↔ film **avant** de rogner sur l'intégrité. On ne sacrifie jamais V-5 |
+| R-03 | **Le portage des styles s'éternise** (0 classe CSS, 9 fichiers de styles inline) | Extraction des tokens **une seule fois** en L2, avant tout écran · 7 variantes de carte fusionnées en 1 composant paramétré |
+| R-04 | **Feature creep venu du client** (il découvre la démo et demande les débats) | Réponses préparées, `06-perimetre-DEMO.md` §7 · règle 1 pour 1 : rien n'entre sans que quelque chose sorte |
+| R-05 | **Site Web NSG re-mobilise** (DS-010 : 2 chantiers actifs assumés) | Personae passe en **pause déclarée** par écrit — jamais deux chantiers dégradés en parallèle |
+| R-06 | **Sous-agents qui « terminent » sans livrer** (LL-003 / LL-010) | Spawns synchrones · contrôle sur preuve disque avant toute validation de porte |
+| R-07 | **Une porte cochée sans preuve** | Le registre §5 exige une **sortie de commande collée**, pas une affirmation. C'est LL-012 appliquée à ce chantier |
+
+---
+
+*Plan d'exécution établi le 25/08/2026 sur GO de Kévin (D-7). Il s'exécute lot par lot, porte par porte.
+Rien n'est construit à ce jour.*
+
+
+---
+
+## 8. Journal des vérifications exécutées
+
+> **La règle de Kévin appliquée à la lettre : une porte n'est franchie que par une sortie de commande collée.**
+> Ce journal est le seul endroit où une porte peut être déclarée franchie. Pas de coche sans preuve datée.
+
+### V-0 — Préflight environnement · 25/08/2026 · ✅ FRANCHIE avec réserve
+
+```
+$ docker ps --format "table {{.Names}}	{{.Status}}	{{.Ports}}"
+NAMES                      STATUS                    PORTS
+sologrindfull-app-1        Up 50 minutes             0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+sologrindfull-postgres-1   Up 50 minutes (healthy)   5432/tcp
+
+$ docker version --format '{{.Server.Version}}'
+29.6.2
+
+# Get-NetTCPConnection -State Listen (ports candidats)
+3000  OCCUPE  (com.docker.backend,wslrelay)
+8000  LIBRE
+5432  LIBRE
+8080  LIBRE
+5173  LIBRE
+8081  LIBRE
+```
+
+**Verdict** : environnement **PROUVÉ opérationnel**. Aucun ticket P-ENV à ouvrir — R-01 ne se déclenche pas.
+
+**Réserve n° 1 — conflit de port, traité** : le port 3000 est pris. Personae prend **3001** pour le front.
+Décision inscrite au plan d'adressage de L0. Aucune stack existante n'est débranchée.
+
+**Réserve n° 2 — à porter à la connaissance de Kévin, il décide** : `sologrindfull-app-1` et
+`sologrindfull-postgres-1` **tournent depuis ~50 minutes** alors que **SoloGrind est déclaré gelé par DS-009**.
+Ce n'est pas une faute — un conteneur qui tourne n'est pas un chantier actif, et le gel porte sur le
+développement, pas sur l'exécution. Mais c'est un fait à connaître : ça consomme un port, de la RAM et
+du disque, et ça brouille la lecture de « ce qui tourne sur ce poste ». **Deux options, au choix de Kévin :**
+laisser tourner (Personae s'adapte, c'est déjà fait), ou arrêter la stack SoloGrind pour libérer 3000 et
+les ressources. **Aucune action n'a été prise sur SoloGrind** — on ne touche pas à la stack d'un autre projet
+sans ordre.

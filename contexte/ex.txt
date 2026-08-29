@@ -1,0 +1,177 @@
+# Personae “l'application de culture par défaut”
+
+<aside>
+
+✏️ Notes :
+
+## Idée principale :
+
+Une plateforme qui regroupe tout le contenu culturel consommé au quotidiens par les utilisateurs. Que ce soit des films, de série, de la musique, des livres, des documentaires, vidéos, podcast. En permettant de partager, noté, commenter et rechercher tout ce contenu culturel que ce soit un thèmes une idée ou encore une personne.
+
+ Objectif de faire découvrir, partager et débattre sur ces domaines respectifs
+
+## La solutions :
+
+- Films / Séries
+    - catégories
+    - réalisateurs / studio / dates / sources d’inspiration
+    - notes / avis
+    - acteurs
+    - miniature
+    - résumé
+- Vidéo :
+    - catégories
+    - auteur / dates
+    - notes / avis
+    - miniature
+    - résumé
+- Musiques
+    - Styles
+    - auteur / dates
+    - notes / avis
+    - miniature
+    - album
+- Livres
+    - catégorie
+    - auteur / dates / maison d’Edition
+    - notes / avis
+    - première de couverture
+    - résumé
+- Documentaires
+    - catégorie
+    - auteur / dates
+    - notes / avis
+    - miniature
+    - résumé
+- Podcast
+    - catégorie
+    - auteur / dates
+    - notes / avis
+    - miniature
+    - résumé
+- Personnes
+    - Biographie légère
+    - historique de création
+
+- Recommandation par rapport a l’objet
+    - Films : vidéos a propos, suite, casting
+    - Vidéo : sujet
+    - Documentaires : sujet
+    - Musiques : Album, artiste, feat
+    - Podcast : sujet, invitées
+    - Livres : références, vidéo, podcast, livre audio
+    - Personnes : film, vidéo, documentaire, podcast, livre, musiques, recommandation entre personnes
+- Recommandations par rapport a la catégories
+    - Films : films similaires
+    - Vidéo :  vidéos similaires
+    - Documentaires : documentaires similaires
+    - Podcast : Podcast similaires
+    - Personnes : Proche, lien similaire,
+    - Livres : Livres similaires
+    - Musique : Musiques similaires
+
+</aside>
+
+## Fonctionnalités détaillées
+
+### Utilisateurs
+
+Recherche avec mot, description, thèmes ou le nom du film, documentaire ou autre. Il va pouvoir donner son avis par une note et un avis écrit sur l’objet., partager a d’autre par message et  le mettre en coup de cœurs sur son profil (système épingle sur le profils a durée déterminer  avec un max de 48H). 
+
+Un système de débat pour pouvoir discuter d’un films, d’une musique… de façon publique (chat générale sur l’objet) ou privé en invitent des amis sur un groupe créer avant (max 10 personnes dans le groupe). 
+
+Pouvoir ajouter des amis sur la plateforme
+
+System de suivi compte publique 
+
+System d’amis (suivi en retour)
+
+Système d’amis proche (notification sur action réaliser de ca part, et mis en avant de leur avis)
+
+Système de favori , recommandation et action de la personne afficher en priorité  
+
+Système de recommandation de suivi pour match entre gout (sans obligation) 
+
+## API :
+
+Dans cette configuration l’API aura plusieurs fonctionnalités bien propre et définit par des règles stricte. aucune sorite de données devra être possible par cela, l’API aura les droit d’écriture au niveau 3 (écriture vlogue), aucune modification dans le code ne sera accepter sans accord super admin. 
+
+### Gestion de recommandation :
+
+Dans cette partie il va être questions de traiter les recommandations automatique de chaque objet et contenu. Pour cela il faut créer des règles bien précise pour diriger l’API dans le travail qu’il doit réalisé de façon autonome. 
+
+Premièrement les règle réseaux, en effet cette api n’aura pas le droit de contredire la communauté ni de réécrire sont contenue. Chaque donnée est conserver dans la base de donnée qui est elle même isolé, de plus l’api ne peut pas les modifier si elle sont inscrite, ou alors dans certaine condition (a déterminer) 
+
+Ensuite, les règles de gestion, l’API est seulement un exécutant, il ne peut donc pas agir sans consigne utilisateurs, le but est de contrôler cette accès et laisser la liberté user  
+
+- films
+    
+    
+
+### Traduction :
+
+### Gestion globale :
+
+#### System de badge :
+
+### Catégories :
+
+- Films / Séries :
+
+Les catégories sont triés par genre (action, fantastique, horreur, science fiction….)
+
+ pour les action de l’utilisateur se référer a sa partie
+
+- Vidéos
+
+Les catégories sont triés par genres (sport, divertissement, biographie….)
+
+Pour les actions de l’utilisateur se référer a sa partie
+
+- Musiques
+
+Les catégories sont triés par genres (rock, rap, jazz…)
+
+Pour les actions de l’utilisateur se référer a sa partie 
+
+- Livres
+
+Les catégories sont triés par genres (Roman Policier, bandes dessinés, recueil de poeme…)
+
+Pour les actions de l’utilisateur se référer a sa partie
+
+- Documentaires
+
+Les catégories sont triés par genres (animalier, historiques, sociétal…)
+
+Pour les actions de l’utilisateur se référer a sa partie
+
+- Podcast
+
+Les catégories sont triés par genres (genres a trouver)
+
+Pour les actions de l’utilisateur se référer a sa partie
+
+- Personnes
+
+Les catégories sont triés par genres (acteurs, influenceurs, auteurs…)
+
+Pour les actions de l’utilisateur se référer a sa partie 
+
+- Quiz
+
+## Système de question :
+
+proposition de 5 question hebdomadaire sur les films ou contenu visionner les films noté par l’utilisateur sur l’application 
+
+- Nota
+
+Prévoir potentiellement des sous catégories sans alourdir l’arborescence ? Proposer par exemple sur la page des albums, un trie par album live, extrait de concert etc… Appliquer a chaque catégories nécessaires sans en faire une catégorie a part entière pour faciliter la recherche et la clarté 
+
+A ajouter : 
+
+Jeux video ?
+
+## DA :
+
+Note de réu

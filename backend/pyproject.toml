@@ -1,0 +1,39 @@
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "I",   # isort — ordre des imports
+    "B",   # bugbear — pièges courants
+    "UP",  # pyupgrade
+    "S",   # bandit — sécurité
+    "ASYNC",
+]
+ignore = [
+    "E501",  # longueur de ligne : géré par le formateur
+]
+
+[tool.ruff.lint.flake8-bugbear]
+# `Depends(...)` en argument par défaut est LE pattern d'injection de FastAPI,
+# pas l'erreur d'argument par défaut mutable que B008 cherche à attraper.
+# On déclare ces appels comme immuables plutôt que de désactiver la règle :
+# B008 continue de protéger partout ailleurs.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "fastapi.Header",
+    "fastapi.Cookie",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Les tests ont le droit d'utiliser assert (c'est leur métier) et des
+# secrets factices en dur.
+"tests/**" = ["S101", "S105", "S106"]
+# env.py d'Alembic : import à effet de bord volontaire et documenté.
+"alembic/env.py" = ["E402"]

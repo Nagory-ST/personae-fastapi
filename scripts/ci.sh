@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# =============================================================================
+# CI Personae — exécutable en local ET en intégration continue
+# =============================================================================
+# Doctrine armée v4 : le trou « 0 CI » a un titulaire. Un test qui ne tourne
+# qu'à la main n'est pas un test.
+#
+# Tout tourne DANS le conteneur : la CI vérifie exactement ce qui sera exécuté,
+# pas ce qu'un environnement Python local voudrait bien exécuter. Aucune
+# dépendance n'est installée sur le poste de Kévin.
+#
+# Usage :  bash scripts/ci.sh
+# Sortie :  0 = vert. Tout autre code = rouge, et la porte V-3 n'est pas franchie.
+# =============================================================================
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "=============================================="
+echo " CI Personae"
+echo "=============================================="
+
+# Le code est monté depuis le disque, PAS celui figé dans l'image au build :
+# une CI qui vérifie une image périmée valide du code que personne n'a écrit.
+# `pwd -W` donne le chemin Windows attendu par Docker Desktop (Git Bash) ;
+# MSYS_NO_PATHCONV empêche Git Bash de réécrire le chemin de destination.
+if PROJECT_DIR=$(pwd -W 2>/dev/null); then
+  export MSYS_NO_PATHCONV=1
+else
+  PROJECT_DIR=$(pwd)
+fi
+SRC_MOUNT="${PROJECT_DIR}/backend:/src"
+
+run_in_backend() {
+  docker compose run --rm --no-deps -v "$SRC_MOUNT" -w /src     -e POSTGRES_PASSWORD=ci-mot-de-passe     -e JWT_SECRET=ci-secret-de-test-suffisamment-long-pour-passer-la-garde     api "$@"
+}
+
+if [ ! -f .env ]; then
+  echo "ECHEC : aucun fichier .env." >&2
+  echo "        Copier .env.example vers .env et le remplir." >&2
+  exit 1
+fi
+
+echo
+echo "--- [1/4] Aucun secret versionné ---------------------------------------"
+# Le contrôle porte sur ce que git suit réellement, pas sur le disque : un
+# .env présent localement est normal, un .env suivi par git ne l'est pas.
+if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+  echo "ECHEC : le fichier .env est suivi par git." >&2
+  exit 1
+fi
+tracked_secrets=$(git ls-files -z \
+  | xargs -0 grep -lE '^(JWT_SECRET|POSTGRES_PASSWORD|TMDB_API_KEY)=.+' 2>/dev/null \
+  | grep -v '.env.example' || true)
+if [ -n "$tracked_secrets" ]; then
+  echo "ECHEC : secret renseigné dans un fichier versionné :" >&2
+  echo "$tracked_secrets" >&2
+  exit 1
+fi
+echo "OK : aucun secret dans l'arbre versionné."
+
+echo
+echo "--- [2/4] Lint (ruff) ---------------------------------------------------"
+run_in_backend ruff check .
+
+echo
+echo "--- [3/4] Format (ruff format --check) ----------------------------------"
+run_in_backend ruff format --check .
+
+echo
+echo "--- [4/4] Tests (pytest) ------------------------------------------------"
+# `--no-deps` : les tests unitaires ne doivent pas avoir besoin d'une base.
+# Les tests marqués `integration` tournent séparément (lot L6).
+run_in_backend pytest -m "not integration"
+
+echo
+echo "=============================================="
+echo " CI VERTE"
+echo "=============================================="

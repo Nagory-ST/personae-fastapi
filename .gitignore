@@ -1,0 +1,42 @@
+# --- Secrets : jamais versionnés (GATE PRODUCTION, doctrine armée) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.npm/
+
+# --- Docker / données locales ---
+pgdata/
+*.dump
+
+# --- OS / éditeurs ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Obsidian (ce dépôt vit dans le vault) ---
+.obsidian/
+
+# --- Sorties de vérification (régénérables, jamais commitées) ---
+/preuves/*.log
+/preuves/*.tmp

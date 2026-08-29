@@ -1,0 +1,72 @@
+# =============================================================================
+# Personae — stack locale de DÉMO
+# =============================================================================
+# CA-03 : tous les ports publiés le sont sur 127.0.0.1 UNIQUEMENT. Jamais
+# 0.0.0.0 — la démo ne doit pas être joignable depuis le réseau local.
+#
+# Plan d'adressage arrêté au préflight L0 (25/08/2026) : le port 3000 est
+# occupé par la stack SoloGrind, le front prendra donc 3001.
+#
+# Services `web` (Next.js) et `proxy` (Caddy) : ajoutés au lot L7. Ils ne
+# figurent pas ici tant qu'ils n'existent pas — un compose qui référence un
+# service inexistant ne démarre pas, et un fichier qui décrit ce qui n'est pas
+# construit est exactement le genre de mensonge que P-VERITE interdit.
+# =============================================================================
+
+name: personae
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      # Init en français pour que les tris alphabétiques soient corrects
+      # sur les titres accentués (« Élève » se range à E, pas après Z).
+      LANG: fr_FR.utf8
+    # AUCUN port publié : la base n'est joignable que depuis le réseau Docker
+    # interne. Décision L0 — c'est la position la plus stricte, elle ne coûte
+    # rien, et elle immunise contre tout conflit futur sur 5432.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: ${JWT_ALGORITHM}
+      JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES}
+      IMPORT_MODE: ${IMPORT_MODE}
+      TMDB_API_KEY: ${TMDB_API_KEY}
+      OPENLIBRARY_USER_AGENT: ${OPENLIBRARY_USER_AGENT}
+    ports:
+      - "127.0.0.1:${API_PORT}:8000"
+    depends_on:
+      db:
+        # L'API ne démarre pas avant que la base réponde vraiment.
+        condition: service_healthy
+    volumes:
+      # Montage du code en lecture seule : itération sans rebuild d'image
+      # pendant le développement, sans laisser le conteneur modifier les
+      # sources sur le disque de Kévin.
+      - ./backend/app:/app/app:ro
+      - ./backend/alembic:/app/alembic:ro
+
+volumes:
+  pgdata:
