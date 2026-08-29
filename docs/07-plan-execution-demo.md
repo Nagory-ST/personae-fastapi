@@ -450,3 +450,34 @@ en remettant `#6D5B6E`, le script sort en **échec, code 1**, avec les deux pair
 Le composant `Logo` isole ce choix : en changer coûtera un fichier, pas les 9 écrans.
 
 ⛔ **Porte V-2 non franchie tant que Kévin n'a pas validé.** Aucune ligne de front avant (P-DA).
+
+
+---
+
+## 9. Point de reprise — session du 30/08/2026
+
+**Où on en est** : L0, L1, L3, L4 franchis avec preuves. **L2 livrée, en attente de la validation de Kévin.**
+
+**La seule chose qui bloque** : la validation de la DA (`design/planche-da.html`). Aucune ligne de front
+ne s'écrit avant — P-DA.
+
+**Ce qui peut démarrer sans elle** : **L5** (jeu de données de démo) et **L6** (API backend). Aucun des
+deux ne touche au front. L'ordre entre eux n'est pas imposé.
+
+**Reprendre le travail** :
+```bash
+cd "C:/Users/Kévin/Desktop/obsidian/vault/NSG/Personae"
+docker compose up -d          # si la stack a été arrêtée
+bash scripts/ci.sh            # doit sortir « CI VERTE » — préflight de reprise
+```
+
+**État de la stack à la fin de session** : `personae-db-1` et `personae-api-1` laissés **en marche**
+(`healthy`). Pour les arrêter sans rien perdre : `docker compose stop` (les données du volume `pgdata`
+et la migration appliquée survivent). `docker compose down -v` **détruirait la base** — ne pas l'employer.
+
+**Rappel P-VIVANT** : sans preuve d'exécution sous 14 jours, ce projet bascule en `NON PROUVÉ`.
+Prochaine preuve attendue avant le **13/09/2026**.
+
+**Ce qui reste ouvert et n'est toujours pas écrit** : **Q-16 — le cadre contractuel** (périmètre convenu
+avec le client, contrepartie, échéance). Non bloquant pour construire, bloquant le jour où le client
+attend autre chose que ce qui a été fait.
