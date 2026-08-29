@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Contrôle de contraste WCAG 2.1 sur les tokens réels.
+
+Ce script LIT ``design/tokens.css`` : il ne contient aucune couleur en dur.
+Changer une couleur dans les tokens et casser l'accessibilité fait échouer ce
+contrôle — c'est ce qui transforme une exigence écrite dans un document en
+garde-fou exécutable.
+
+Sortie : 0 si toutes les paires passent, 1 sinon. Intégré à la CI.
+
+Usage :  python scripts/check_contrast.py
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+TOKENS = Path(__file__).resolve().parent.parent / "design" / "tokens.css"
+
+# Paires (premier plan, fond, usage, seuil) à vérifier.
+# Le seuil 4.5 est celui du texte normal ; 3.0 celui du texte large et des
+# éléments non textuels porteurs d'information.
+PAIRES = [
+    ("--color-text", "--color-bg", "texte courant sur fond", 4.5),
+    ("--color-text", "--color-surface", "texte courant sur surface", 4.5),
+    ("--color-text-secondary", "--color-bg", "métadonnées sur fond", 4.5),
+    ("--color-text-secondary", "--color-surface", "métadonnées sur surface", 4.5),
+    ("--color-text-accent", "--color-bg", "accent sur fond", 4.5),
+    ("--color-text-accent", "--color-surface", "accent sur surface", 4.5),
+    ("--color-text-soft", "--color-bg", "texte adouci sur fond", 4.5),
+    ("--color-success", "--color-bg", "succès sur fond", 4.5),
+    ("--color-danger", "--color-bg", "erreur sur fond", 4.5),
+    ("--color-warning", "--color-bg", "avertissement sur fond", 4.5),
+    ("--btn-fg-primary", "--btn-bg-primary", "texte de bouton primaire", 4.5),
+]
+
+
+def charger_tokens(chemin: Path) -> dict[str, str]:
+    """Extrait les variables CSS et résout les `var(--x)` en chaîne."""
+    texte = chemin.read_text(encoding="utf-8")
+    brut = dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", texte))
+    brut = {k: v.strip() for k, v in brut.items()}
+
+    resolus: dict[str, str] = {}
+    for cle in brut:
+        valeur = brut[cle]
+        # Suit la chaîne d'alias jusqu'au bout : un token composant pointe un
+        # token sémantique qui pointe un token global. La garde porte sur les
+        # références DÉJÀ traversées, pas sur la clé de départ — sinon la
+        # résolution s'arrête au premier saut et la paire est silencieusement
+        # déclarée « non calculable », ce qui vaut un faux OK.
+        vus: set[str] = set()
+        while valeur.startswith("var("):
+            ref = valeur[4:].split(")")[0].strip()
+            if ref not in brut or ref in vus:
+                break
+            vus.add(ref)
+            valeur = brut[ref]
+        resolus[cle] = valeur
+    return resolus
+
+
+def vers_rgb(valeur: str) -> tuple[float, float, float] | None:
+    """Convertit `#rrggbb` en composantes 0-1. Ignore rgba() (semi-transparent).
+
+    Une couleur semi-transparente n'a pas de contraste calculable sans
+    connaître ce qu'il y a dessous : on ne l'évalue pas plutôt que de
+    produire un chiffre faux.
+    """
+    valeur = valeur.strip()
+    if m := re.fullmatch(r"#([0-9a-fA-F]{6})", valeur):
+        h = m.group(1)
+        return tuple(int(h[i : i + 2], 16) / 255 for i in (0, 2, 4))  # type: ignore[return-value]
+    return None
+
+
+def luminance(rgb: tuple[float, float, float]) -> float:
+    def canal(c: float) -> float:
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (canal(c) for c in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def ratio(a: str, b: str) -> float | None:
+    ra, rb = vers_rgb(a), vers_rgb(b)
+    if ra is None or rb is None:
+        return None
+    la, lb = luminance(ra), luminance(rb)
+    haut, bas = max(la, lb), min(la, lb)
+    return (haut + 0.05) / (bas + 0.05)
+
+
+def main() -> int:
+    if not TOKENS.exists():
+        print(f"ECHEC : {TOKENS} introuvable.", file=sys.stderr)
+        return 1
+
+    tokens = charger_tokens(TOKENS)
+    echecs, ignores = [], []
+
+    print(f"Contraste WCAG 2.1 — source : {TOKENS.name}\n")
+    print(f"{'usage':<34} {'ratio':>7}  {'seuil':>6}  verdict")
+    print("-" * 62)
+
+    for fg_nom, bg_nom, usage, seuil in PAIRES:
+        fg, bg = tokens.get(fg_nom), tokens.get(bg_nom)
+        if fg is None or bg is None:
+            echecs.append(f"{usage} : token introuvable ({fg_nom} ou {bg_nom})")
+            print(f"{usage:<34} {'?':>7}  {seuil:>6}  TOKEN INTROUVABLE")
+            continue
+
+        r = ratio(fg, bg)
+        if r is None:
+            ignores.append(usage)
+            print(f"{usage:<34} {'-':>7}  {seuil:>6}  non calculable (transparence)")
+            continue
+
+        ok = r >= seuil
+        note = "AAA" if r >= 7 else ("AA" if r >= 4.5 else "")
+        print(f"{usage:<34} {r:>7.2f}  {seuil:>6}  {'OK ' + note if ok else 'ECHEC'}")
+        if not ok:
+            echecs.append(f"{usage} : {r:.2f} < {seuil} ({fg} sur {bg})")
+
+    print()
+    if ignores:
+        print(f"({len(ignores)} paire(s) non calculable(s) : couleur semi-transparente)")
+    if echecs:
+        print(f"ECHEC — {len(echecs)} paire(s) sous le seuil :", file=sys.stderr)
+        for e in echecs:
+            print(f"  - {e}", file=sys.stderr)
+        return 1
+
+    print(f"OK — {len(PAIRES) - len(ignores)} paires vérifiées, toutes conformes.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -43,7 +43,7 @@ if [ ! -f .env ]; then
 fi
 
 echo
-echo "--- [1/4] Aucun secret versionné ---------------------------------------"
+echo "--- [1/5] Aucun secret versionné ---------------------------------------"
 # Le contrôle porte sur ce que git suit réellement, pas sur le disque : un
 # .env présent localement est normal, un .env suivi par git ne l'est pas.
 if git ls-files --error-unmatch .env >/dev/null 2>&1; then
@@ -61,18 +61,24 @@ fi
 echo "OK : aucun secret dans l'arbre versionné."
 
 echo
-echo "--- [2/4] Lint (ruff) ---------------------------------------------------"
+echo "--- [2/5] Lint (ruff) ---------------------------------------------------"
 run_in_backend ruff check .
 
 echo
-echo "--- [3/4] Format (ruff format --check) ----------------------------------"
+echo "--- [3/5] Format (ruff format --check) ----------------------------------"
 run_in_backend ruff format --check .
 
 echo
-echo "--- [4/4] Tests (pytest) ------------------------------------------------"
+echo "--- [4/5] Tests (pytest) ------------------------------------------------"
 # `--no-deps` : les tests unitaires ne doivent pas avoir besoin d'une base.
 # Les tests marqués `integration` tournent séparément (lot L6).
 run_in_backend pytest -m "not integration"
+
+echo
+echo "--- [5/5] Contraste WCAG des tokens -------------------------------------"
+# Lit design/tokens.css. Casser une couleur casse la CI : l'exigence
+# d'accessibilité de la DA devient un garde-fou exécutable, pas une note.
+python scripts/check_contrast.py
 
 echo
 echo "=============================================="

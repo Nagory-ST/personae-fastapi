@@ -217,7 +217,7 @@ Les 13 portes se vérifient toutes. **Quatre arrêtent le chantier si elles éch
 |---|---|---|---|---|
 | L0 | V-0 | `docker ps` + ports libres | Kévin/CC | ✅ **30/08** — voir §8. Docker UP v29.6.2 · **3000 occupé** → web sur **3001** |
 | L1 | V-1 | `grep` des 2 révisions ADR + CDC gelé | Kévin/CC | ✅ **30/08** — ADR v1.1 (D-15, D-19 révisées), CDC v1.2 gelé |
-| L2 | V-2 | DA 10 points + verdict Max + **validation Kévin** | Jade / Max / Kévin | ⬜ |
+| L2 | V-2 | DA 10 points + verdict Max + **validation Kévin** | Kévin/CC | 🟡 **30/08 — DA livrée, 3 corrections AA appliquées. EN ATTENTE DE VALIDATION DE KÉVIN** |
 | L3 | V-3 | tous services `healthy` + CI verte + 0 secret versionné | Kévin/CC | ✅ **30/08** — 2/2 healthy, CI verte, `.env` non suivi |
 | L4 | V-4 | `upgrade` → `downgrade base` → `upgrade` | Kévin/CC | ✅ **30/08** — cycle complet + **7 contrôles négatifs rejetés** |
 | L5 | V-5 | double seed identique + intégrité verte + **relecture factuelle 40/40** | Romain + Kévin | ⬜ |
@@ -403,3 +403,50 @@ Les documents produits ce jour avaient d'abord été datés du **25/08/2026**. D
 vérifiée à l'horloge système : **30/08/2026**. 46 occurrences corrigées dans 14 fichiers
 (documents, mémoire armée, commentaires de code). Signalé ici plutôt que corrigé en silence :
 dans un projet dont la doctrine repose sur des dates de preuve, une date fausse invalide la preuve.
+
+
+### V-2 — Direction Artistique · 30/08/2026 · 🟡 LIVRÉE, EN ATTENTE DE VALIDATION
+
+Livrables : `docs/DIRECTION-ARTISTIQUE.md` (10 points P-DA v2) · `design/tokens.css` (3 niveaux,
+exploitable tel quel par L7/L8) · `scripts/check_contrast.py` (contrôle exécutable, intégré à la CI).
+
+**Méthode** : la DA est **extraite du code des 10 maquettes**, pas inventée. Les maquettes contiennent
+déjà un objet `C` de 8 tokens, **identique dans les 9 écrans** — le socle visuel de Kévin est cohérent,
+il fallait le systématiser, pas le remplacer.
+
+**Trois corrections bloquantes, avec leur preuve chiffrée :**
+
+| # | Défaut relevé dans le code | Correction | Preuve |
+|---|---|---|---|
+| 1 | **`mauve` #6D5B6E échoue au contraste** : **2.95** sur `night`, **2.43** sur `dark` — et il porte du texte de **9 à 12 px** (~90 occurrences : années, genres, rôles, compteurs) | **#9C889D** — teinte 297° et saturation 9 % **inchangées**, luminosité 39 % → 57 % | **5.62** / **4.62** — AA sur les deux fonds |
+| 2 | **Aucun état de focus clavier** dans les 10 maquettes | Anneau `2px` + `outline-offset: 2px` sur tout élément focusable | Écrit dans `tokens.css`, applicable sans effort côté composants |
+| 3 | **15 tailles de police, dont 7 px et 8 px** | Échelle de **7 tailles**, plancher absolu **11 px** | §4.2 de la DA |
+
+**Le contrôle de contraste est exécutable et intégré à la CI** — il lit `design/tokens.css`, aucune
+couleur en dur. L'exigence d'accessibilité cesse d'être une phrase dans un document.
+
+```
+$ python scripts/check_contrast.py
+  texte courant sur fond          15.03   OK AAA
+  métadonnées sur fond             5.62   OK AA     <- corrigé (était 2.95)
+  métadonnées sur surface          4.62   OK AA     <- corrigé (était 2.43)
+  accent sur fond                  9.90   OK AAA
+  texte de bouton primaire         9.90   OK AAA
+  ... 11 paires vérifiées, toutes conformes.        code de sortie : 0
+```
+
+**Contrôle négatif du contrôle lui-même** — un garde-fou qui ne mord jamais ne prouve rien :
+en remettant `#6D5B6E`, le script sort en **échec, code 1**, avec les deux paires nommées.
+
+**Deux défauts trouvés pendant ce lot :**
+1. *Dans le script* : la résolution des alias `var()` s'arrêtait au premier saut, si bien que le contraste
+   du **texte sur bouton primaire** était déclaré « non calculable » et **silencieusement ignoré** — un faux OK
+   dans un contrôle d'accessibilité. Corrigé : la paire passe à 9.90, AAA.
+2. *Dans mon propre compte rendu* : j'ai d'abord annoncé que l'objet `C` **divergeait** entre maquettes,
+   sur la foi de hachages différents. C'était **le formatage** qui différait, pas les valeurs. Vérifié
+   token par token : identiques partout, Quiz ajoutant seulement `green` et `red`.
+
+**Ce qui reste ouvert** : l'identité visuelle définitive (D-10 — décision à prendre avec le commanditaire).
+Le composant `Logo` isole ce choix : en changer coûtera un fichier, pas les 9 écrans.
+
+⛔ **Porte V-2 non franchie tant que Kévin n'a pas validé.** Aucune ligne de front avant (P-DA).
