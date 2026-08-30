@@ -217,10 +217,10 @@ Les 13 portes se vérifient toutes. **Quatre arrêtent le chantier si elles éch
 |---|---|---|---|---|
 | L0 | V-0 | `docker ps` + ports libres | Kévin/CC | ✅ **30/08** — voir §8. Docker UP v29.6.2 · **3000 occupé** → web sur **3001** |
 | L1 | V-1 | `grep` des 2 révisions ADR + CDC gelé | Kévin/CC | ✅ **30/08** — ADR v1.1 (D-15, D-19 révisées), CDC v1.2 gelé |
-| L2 | V-2 | DA 10 points + verdict Max + **validation Kévin** | Kévin/CC | 🟡 **30/08 — DA livrée, 3 corrections AA appliquées. EN ATTENTE DE VALIDATION DE KÉVIN** |
+| L2 | V-2 | DA 10 points + verdict Max + **validation Kévin** | Kévin/CC | ✅ **30/08 — VALIDÉE PAR KÉVIN.** DA gelée, 3 corrections AA appliquées |
 | L3 | V-3 | tous services `healthy` + CI verte + 0 secret versionné | Kévin/CC | ✅ **30/08** — 2/2 healthy, CI verte, `.env` non suivi |
 | L4 | V-4 | `upgrade` → `downgrade base` → `upgrade` | Kévin/CC | ✅ **30/08** — cycle complet + **7 contrôles négatifs rejetés** |
-| L5 | V-5 | double seed identique + intégrité verte + **relecture factuelle 40/40** | Romain + Kévin | ⬜ |
+| L5 | V-5 | double seed identique + intégrité verte + **relecture factuelle 40/40** | Kévin/CC | 🟡 **30/08 — 3 points sur 4.** Reste la **relecture factuelle par Kévin** (`RELECTURE-FACTUELLE.md`) |
 | L6 | V-6 | `pytest` vert sur PG jetable + contrôle négatif 401 | Romain | ⬜ |
 | L7 | V-7 | exécution jsdom + preuve XSS + 0 erreur console | Ines | ⬜ |
 | L8 | V-8 | **contrôle croisé des chiffres, écran par écran** | Lucie | ⬜ |
@@ -449,7 +449,10 @@ en remettant `#6D5B6E`, le script sort en **échec, code 1**, avec les deux pair
 **Ce qui reste ouvert** : l'identité visuelle définitive (D-10 — décision à prendre avec le commanditaire).
 Le composant `Logo` isole ce choix : en changer coûtera un fichier, pas les 9 écrans.
 
-⛔ **Porte V-2 non franchie tant que Kévin n'a pas validé.** Aucune ligne de front avant (P-DA).
+✅ **PORTE V-2 FRANCHIE — Kévin a validé la DA le 30/08/2026.** La DA est **gelée** :
+`docs/DIRECTION-ARTISTIQUE.md` et `design/tokens.css` deviennent la référence opposable du front.
+Toute évolution ultérieure passe par une décision explicite, pas par une retouche en cours de route.
+Le front (L7/L8) est débloqué.
 
 
 ---
@@ -481,3 +484,93 @@ Prochaine preuve attendue avant le **13/09/2026**.
 **Ce qui reste ouvert et n'est toujours pas écrit** : **Q-16 — le cadre contractuel** (périmètre convenu
 avec le client, contrepartie, échéance). Non bloquant pour construire, bloquant le jour où le client
 attend autre chose que ce qui a été fait.
+
+
+### V-5 — Jeu de données de démonstration · 30/08/2026 · 🟡 3 POINTS SUR 4
+
+**Volumétrie obtenue** — 40 œuvres, conforme à la cible du périmètre démo :
+
+```
+  type        œuvres   avis  moyenne
+  Film            19     54     8.61
+  Série            6     15     8.83
+  Livre           15     32     8.49
+
+  9 paires livre <-> adaptation · 71 personnes · 4 comptes fictifs · 101 avis
+```
+
+Écart au plan, assumé : **101 avis au lieu des 60-80 prévus** (les distributions gagnent en crédibilité)
+et **71 personnes au lieu de ~30** (chaque œuvre a sa réalisation et ses interprètes principaux).
+**9 paires livre ↔ adaptation** au lieu des 6-8 visées.
+
+#### Point 1 — Déterminisme du reseed ✅
+
+```
+=== SEED 1 ===  Jeu chargé : 40 œuvres · 71 personnes · 101 avis · 12 relations
+                empreinte=d0fff76b0dd9eeaae063c061ed78c81776f5d9431f5a49871867c757c77170fb
+=== SEED 2 ===  Jeu chargé : 40 œuvres · 71 personnes · 101 avis · 12 relations
+                empreinte=d0fff76b0dd9eeaae063c061ed78c81776f5d9431f5a49871867c757c77170fb
+✅ DETERMINISTE — empreintes identiques
+```
+
+Trois choix rendent cette propriété possible : identifiants **UUID v5** dérivés d'un espace de noms fixe
+(jamais `uuid4()`), **horodatages figés** (jamais `now()`), **empreinte bcrypt pré-calculée** — bcrypt tire
+un sel aléatoire à chaque appel, ce qui aurait suffi à casser le déterminisme. Ce dernier point est
+documenté comme réservé aux comptes fictifs de la démo : la création de compte réelle (L6) tirera un sel
+par utilisateur.
+
+**Conséquence directe pour la démo** : le reset avant présentation (CA-D2) est prouvé. Après avoir cassé
+volontairement des données, un reseed a restauré **exactement** la même empreinte.
+
+#### Point 2 — Intégrité ✅ (22 contrôles)
+
+Les contrôles portent sur ce qui tuerait la démonstration devant quelqu'un qui connaît le produit :
+aucune œuvre sans genre ni crédit, aucune personne orpheline, aucun avis en double, cohérence du statut
+« vu » avec sa date, **chaque adaptation relie bien un livre à un écran**, au moins 6 paires,
+aucune moyenne ronde suspecte, aucune photo de personne, aucune œuvre publiée plus de deux ans après
+le décès de son auteur (contrôle croisé qui attrape les erreurs d'attribution).
+
+**Contrôle négatif du contrôle** — en cassant volontairement deux données :
+
+```
+  ECHEC  Aucune œuvre sans genre       -> Parasite
+  ECHEC  Aucune photo de personne      -> Jane Austen
+ECHEC — 2 contrôle(s) sur 20 en défaut.        (code de sortie 1)
+```
+
+#### Point 3 — Relecture factuelle ❌ **RESTE À FAIRE, ET PAS PAR MOI**
+
+C'est la limite honnête de ce lot. Les 22 contrôles vérifient la **cohérence interne** du jeu ; aucun ne
+peut vérifier son **exactitude**. Qu'un film soit sorti en 1982, qu'un acteur y ait joué, qu'une date de
+naissance soit la bonne : rien de tout cela ne se vérifie hors ligne, et la démo est hors ligne par construction.
+
+**`docs/RELECTURE-FACTUELLE.md`** liste **123 lignes à cocher** (40 œuvres, 71 personnes, 12 relations),
+régénérable par `python -m app.seed.export_relecture`. Une ligne non cochée n'est pas vérifiée.
+**Le risque le plus élevé porte sur les dates de naissance**, saisies sans source consultable.
+
+#### Point 4 — Anti-copie 🟡 partiel
+
+Deux contrôles vérifient qu'aucun synopsis ni aucune biographie n'est dupliqué dans le jeu. C'est un
+contrôle **faible** de RG-27 : il attrape la duplication interne, **pas** une copie depuis une source
+externe, qui ne se vérifie pas sans réseau. Les textes ont été rédigés pour Personae — c'est une
+affirmation d'auteur, pas une preuve exécutable, et c'est écrit tel quel.
+
+#### Le pivot, vérifié en base
+
+```
+film                          -> livre d'origine                                   -> auteur
+Blade Runner                  -> Les androïdes rêvent-ils de moutons électriques ? -> Philip K. Dick
+Dune                          -> Dune                                              -> Frank Herbert
+Le Trône de fer (série)       -> Le Trône de fer                                   -> George R. R. Martin
+No Country for Old Men        -> Non, ce pays n'est pas pour le vieil homme        -> Cormac McCarthy
+... 9 paires au total
+```
+
+**11 personnes croisent plusieurs œuvres** — c'est ce qui rend la fiche Personne vivante : Javier Bardem
+(Coen et Villeneuve), Sean Bean (cinéma et série), Ryan Gosling et Harrison Ford (les deux Blade Runner),
+Damien Chazelle (ses deux films).
+
+#### La CI passe à 6 étapes
+
+L'étape 6 **recharge réellement la base deux fois** et compare les empreintes, puis déroule les 22 contrôles.
+Le déterminisme cesse d'être une intention : il casse la CI s'il se perd.

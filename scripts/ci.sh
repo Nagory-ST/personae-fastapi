@@ -36,6 +36,10 @@ run_in_backend() {
   docker compose run --rm --no-deps -v "$SRC_MOUNT" -w /src     -e POSTGRES_PASSWORD=ci-mot-de-passe     -e JWT_SECRET=ci-secret-de-test-suffisamment-long-pour-passer-la-garde     api "$@"
 }
 
+run_in_backend_db() {
+  docker compose run --rm -v "$SRC_MOUNT" -w /src api "$@"
+}
+
 if [ ! -f .env ]; then
   echo "ECHEC : aucun fichier .env." >&2
   echo "        Copier .env.example vers .env et le remplir." >&2
@@ -43,7 +47,7 @@ if [ ! -f .env ]; then
 fi
 
 echo
-echo "--- [1/5] Aucun secret versionné ---------------------------------------"
+echo "--- [1/6] Aucun secret versionné ---------------------------------------"
 # Le contrôle porte sur ce que git suit réellement, pas sur le disque : un
 # .env présent localement est normal, un .env suivi par git ne l'est pas.
 if git ls-files --error-unmatch .env >/dev/null 2>&1; then
@@ -61,24 +65,43 @@ fi
 echo "OK : aucun secret dans l'arbre versionné."
 
 echo
-echo "--- [2/5] Lint (ruff) ---------------------------------------------------"
+echo "--- [2/6] Lint (ruff) ---------------------------------------------------"
 run_in_backend ruff check .
 
 echo
-echo "--- [3/5] Format (ruff format --check) ----------------------------------"
+echo "--- [3/6] Format (ruff format --check) ----------------------------------"
 run_in_backend ruff format --check .
 
 echo
-echo "--- [4/5] Tests (pytest) ------------------------------------------------"
+echo "--- [4/6] Tests (pytest) ------------------------------------------------"
 # `--no-deps` : les tests unitaires ne doivent pas avoir besoin d'une base.
 # Les tests marqués `integration` tournent séparément (lot L6).
 run_in_backend pytest -m "not integration"
 
 echo
-echo "--- [5/5] Contraste WCAG des tokens -------------------------------------"
+echo "--- [5/6] Contraste WCAG des tokens -------------------------------------"
 # Lit design/tokens.css. Casser une couleur casse la CI : l'exigence
 # d'accessibilité de la DA devient un garde-fou exécutable, pas une note.
 python scripts/check_contrast.py
+
+echo
+echo "--- [6/6] Jeu de données : déterminisme et intégrité ----------------------"
+# ⚠️ Cette étape RECHARGE la base de démonstration. C'est voulu : le
+# déterminisme du reseed est une exigence de la démo (CA-D2), et il ne se
+# vérifie qu'en rechargeant réellement. La base est un jeu figé, versionné :
+# il n'y a rien à perdre.
+run_in_backend_db python -m app.seed.seed > /tmp/personae-seed-1.txt
+run_in_backend_db python -m app.seed.seed > /tmp/personae-seed-2.txt
+h1=$(grep -o 'empreinte=.*' /tmp/personae-seed-1.txt)
+h2=$(grep -o 'empreinte=.*' /tmp/personae-seed-2.txt)
+if [ "$h1" != "$h2" ]; then
+  echo "ECHEC : deux seeds successifs donnent des états différents." >&2
+  echo "  1 : $h1" >&2
+  echo "  2 : $h2" >&2
+  exit 1
+fi
+echo "OK : reseed déterministe ($h1)"
+run_in_backend_db python -m app.seed.check_integrity
 
 echo
 echo "=============================================="

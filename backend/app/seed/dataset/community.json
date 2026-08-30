@@ -1,0 +1,249 @@
+{
+  "_note": "Comptes ENTIÈREMENT FICTIFS, zéro donnée personnelle réelle. Les adresses utilisent example.org, réservé à la documentation par la RFC 2606 : aucun risque d'écrire à un vrai destinataire. Mot de passe commun en clair ici — il est haché au seed, et ce jeu ne quitte jamais le poste local.",
+  "_note_demo": "`alexandre` est le compte de démonstration : c'est celui avec lequel se déroule le scénario. Il suit deux comptes, ce qui alimente le fil chronologique de l'accueil (F-13).",
+
+  "password_clair": "demo-personae-2026",
+
+  "users": [
+    { "slug": "alexandre", "pseudo": "Alexandre", "email": "alexandre@example.org",
+      "display_name": "Alexandre", "is_superadmin": true,
+      "bio": "Je note surtout pour me souvenir de ce que j'ai pensé sur le moment. Films et romans, à parts égales." },
+    { "slug": "margaux", "pseudo": "Margaux", "email": "margaux@example.org",
+      "display_name": "Margaux", "is_superadmin": false,
+      "bio": "Cinéma d'auteur, et une tendresse coupable pour les films de sabre." },
+    { "slug": "theo", "pseudo": "Theo", "email": "theo@example.org",
+      "display_name": "Théo", "is_superadmin": false,
+      "bio": "Science-fiction, surtout écrite. Je lis les livres avant de voir les adaptations, par principe." },
+    { "slug": "nadia", "pseudo": "Nadia", "email": "nadia@example.org",
+      "display_name": "Nadia", "is_superadmin": false,
+      "bio": "Séries longues et romans épais. Je n'abandonne jamais en cours de route, c'est un défaut." }
+  ],
+
+  "_note_follows": "Le compte de démonstration suit Margaux et Théo : leurs avis remontent dans son accueil. Nadia ne le suit pas en retour — le follow n'est pas réciproque (F-13).",
+  "follows": [
+    { "follower": "alexandre", "followee": "margaux" },
+    { "follower": "alexandre", "followee": "theo" },
+    { "follower": "margaux",   "followee": "alexandre" },
+    { "follower": "margaux",   "followee": "nadia" },
+    { "follower": "theo",      "followee": "nadia" },
+    { "follower": "nadia",     "followee": "margaux" }
+  ],
+
+  "_note_reviews": "Notes /10 au pas de 0,1. Distributions volontairement irrégulières : aucune moyenne ronde, des désaccords entre comptes. Un jeu où tout le monde met 8,0 se voit immédiatement.",
+  "reviews": [
+    { "user": "alexandre", "work": "la-la-land", "rating": 8.4, "date": "2026-03-12", "body": "La première demi-heure m'a agacé, et puis la scène du planétarium m'a eu. L'épilogue rattrape tout ce que j'avais reproché au film." },
+    { "user": "margaux", "work": "la-la-land", "rating": 9.1, "date": "2026-02-28", "body": "Le plan-séquence d'ouverture sur l'autoroute est un manifeste : on annonce la couleur et on tient jusqu'au bout." },
+    { "user": "nadia", "work": "la-la-land", "rating": 6.8, "date": "2026-04-02", "body": "Joli, mais je n'ai pas cru une seconde au couple. Les chansons se ressemblent trop." },
+    { "user": "theo", "work": "la-la-land", "rating": 7.5, "date": "2026-03-30" },
+
+    { "user": "alexandre", "work": "whiplash", "rating": 9.3, "date": "2026-01-18", "body": "Un film de guerre déguisé en film de musique. Le montage du dernier morceau est un exercice de tension pure." },
+    { "user": "margaux", "work": "whiplash", "rating": 8.8, "date": "2026-01-25" },
+    { "user": "theo", "work": "whiplash", "rating": 9.0, "date": "2026-02-14", "body": "Simmons est terrifiant parce qu'il a parfois raison, et c'est ça le problème du film." },
+
+    { "user": "theo", "work": "blade-runner", "rating": 9.6, "date": "2026-01-09", "body": "Je le revois tous les deux ans et j'y trouve autre chose. Cette fois, c'est la lassitude de Deckard qui m'a frappé." },
+    { "user": "alexandre", "work": "blade-runner", "rating": 8.9, "date": "2026-02-03" },
+    { "user": "margaux", "work": "blade-runner", "rating": 9.2, "date": "2026-03-21", "body": "Le décor fait la moitié du travail narratif. Peu de films assument autant de laisser leur monde parler à leur place." },
+
+    { "user": "theo", "work": "blade-runner-2049", "rating": 9.4, "date": "2026-02-11", "body": "La suite que personne ne réclamait et qui justifie pourtant son existence. Le rythme est un pari, tenu." },
+    { "user": "nadia", "work": "blade-runner-2049", "rating": 7.2, "date": "2026-03-05", "body": "Magnifique, et trop long d'une bonne demi-heure. J'ai décroché au deuxième tiers." },
+    { "user": "alexandre", "work": "blade-runner-2049", "rating": 8.7, "date": "2026-04-14" },
+
+    { "user": "theo", "work": "dune-2021", "rating": 8.6, "date": "2026-01-30", "body": "Bonne adaptation de la première moitié du livre. Il manque forcément l'intérieur des têtes, qui fait tout le roman." },
+    { "user": "alexandre", "work": "dune-2021", "rating": 8.2, "date": "2026-02-20" },
+    { "user": "margaux", "work": "dune-2021", "rating": 7.9, "date": "2026-03-08", "body": "Impressionnant et un peu froid. J'admire plus que je n'aime." },
+    { "user": "nadia", "work": "dune-2021", "rating": 8.5, "date": "2026-04-19" },
+
+    { "user": "margaux", "work": "shining-film", "rating": 9.0, "date": "2026-01-14", "body": "Les travellings dans les couloirs valent tous les jump scares du monde." },
+    { "user": "nadia", "work": "shining-film", "rating": 8.1, "date": "2026-02-26" },
+    { "user": "theo", "work": "shining-film", "rating": 7.4, "date": "2026-03-17", "body": "Grand film, mauvaise adaptation. King a raison sur ce coup-là, même si ça n'enlève rien à Kubrick." },
+
+    { "user": "alexandre", "work": "le-parrain-film", "rating": 9.5, "date": "2026-01-05", "body": "La scène d'ouverture au mariage installe tout le film en vingt minutes, sans qu'on s'en rende compte." },
+    { "user": "margaux", "work": "le-parrain-film", "rating": 9.4, "date": "2026-02-08" },
+    { "user": "nadia", "work": "le-parrain-film", "rating": 8.8, "date": "2026-04-06" },
+
+    { "user": "nadia", "work": "orgueil-et-prejuges-film", "rating": 8.3, "date": "2026-02-17", "body": "La lumière de l'aube sur la lande, et la main de Darcy qui se crispe. Deux plans qui suffisent." },
+    { "user": "margaux", "work": "orgueil-et-prejuges-film", "rating": 7.7, "date": "2026-03-25" },
+
+    { "user": "alexandre", "work": "no-country-for-old-men", "rating": 9.2, "date": "2026-01-22", "body": "L'absence de musique change tout. On entend chaque pas, et c'est ça qui fait peur." },
+    { "user": "theo", "work": "no-country-for-old-men", "rating": 8.9, "date": "2026-02-05" },
+    { "user": "margaux", "work": "no-country-for-old-men", "rating": 9.1, "date": "2026-03-13" },
+
+    { "user": "margaux", "work": "le-nom-de-la-rose-film", "rating": 8.0, "date": "2026-02-23", "body": "L'abbaye est un personnage à part entière. Le roman est plus riche, forcément, mais le film tient debout seul." },
+    { "user": "theo", "work": "le-nom-de-la-rose-film", "rating": 7.6, "date": "2026-04-09" },
+
+    { "user": "alexandre", "work": "lotr-communaute-film", "rating": 9.4, "date": "2026-01-11", "body": "Vingt ans après, la Moria reste un sommet de mise en scène. Le film prend le temps d'installer la Comté, et c'est ce qui fait fonctionner le reste." },
+    { "user": "nadia", "work": "lotr-communaute-film", "rating": 9.0, "date": "2026-02-15" },
+    { "user": "theo", "work": "lotr-communaute-film", "rating": 8.7, "date": "2026-03-02" },
+    { "user": "margaux", "work": "lotr-deux-tours-film", "rating": 8.5, "date": "2026-03-19", "body": "Le siège du Gouffre de Helm occupe le dernier tiers et ne s'essouffle jamais. Rare." },
+    { "user": "alexandre", "work": "lotr-deux-tours-film", "rating": 8.9, "date": "2026-04-11" },
+
+    { "user": "margaux", "work": "parasite", "rating": 9.3, "date": "2026-01-27", "body": "Le film bascule sur un plan, et on ne revient jamais en arrière. Le sous-sol change tout." },
+    { "user": "alexandre", "work": "parasite", "rating": 9.0, "date": "2026-02-12" },
+    { "user": "nadia", "work": "parasite", "rating": 8.6, "date": "2026-03-28" },
+    { "user": "theo", "work": "parasite", "rating": 8.8, "date": "2026-04-16" },
+
+    { "user": "nadia", "work": "amelie", "rating": 7.9, "date": "2026-02-01", "body": "Un Paris qui n'existe pas, et alors ? Le film ne prétend rien d'autre." },
+    { "user": "alexandre", "work": "amelie", "rating": 7.1, "date": "2026-03-11" },
+
+    { "user": "theo", "work": "inception", "rating": 8.4, "date": "2026-01-16", "body": "L'architecture du scénario est impeccable. Les personnages, un peu moins — ce sont surtout des fonctions." },
+    { "user": "nadia", "work": "inception", "rating": 8.9, "date": "2026-02-22" },
+    { "user": "alexandre", "work": "inception", "rating": 8.0, "date": "2026-04-04" },
+
+    { "user": "margaux", "work": "mad-max-fury-road", "rating": 9.2, "date": "2026-01-20", "body": "Deux heures de poursuite qui racontent plus qu'un film de trois heures avec des dialogues explicatifs." },
+    { "user": "alexandre", "work": "mad-max-fury-road", "rating": 8.6, "date": "2026-03-06" },
+    { "user": "theo", "work": "mad-max-fury-road", "rating": 8.3, "date": "2026-04-21" },
+
+    { "user": "margaux", "work": "portrait-jeune-fille-en-feu", "rating": 9.5, "date": "2026-01-07", "body": "Presque aucune musique, et la scène du feu n'en est que plus violente. Un film sur le regard qui sait exactement où placer sa caméra." },
+    { "user": "nadia", "work": "portrait-jeune-fille-en-feu", "rating": 8.7, "date": "2026-02-19" },
+    { "user": "alexandre", "work": "portrait-jeune-fille-en-feu", "rating": 8.1, "date": "2026-04-01" },
+
+    { "user": "margaux", "work": "les-sept-samourais", "rating": 9.7, "date": "2026-01-03", "body": "Trois heures et demie et pas une minute de trop. Tout le cinéma d'action postérieur y a puisé, souvent sans le dire." },
+    { "user": "alexandre", "work": "les-sept-samourais", "rating": 9.1, "date": "2026-03-15" },
+
+    { "user": "margaux", "work": "le-septieme-sceau", "rating": 8.9, "date": "2026-02-06", "body": "La partie d'échecs est devenue une image d'Épinal, ce qui fait oublier que le reste du film est bien plus terrestre." },
+    { "user": "theo", "work": "le-septieme-sceau", "rating": 8.2, "date": "2026-04-23" },
+
+    { "user": "nadia", "work": "game-of-thrones", "rating": 7.8, "date": "2026-01-13", "body": "Les six premières saisons valent un 9. La fin ramène tout le monde à la moyenne, et c'est frustrant." },
+    { "user": "alexandre", "work": "game-of-thrones", "rating": 7.2, "date": "2026-02-27" },
+    { "user": "theo", "work": "game-of-thrones", "rating": 6.9, "date": "2026-03-23", "body": "Le problème arrive exactement quand la série dépasse le matériau écrit. Ce n'est pas un hasard." },
+
+    { "user": "nadia", "work": "breaking-bad", "rating": 9.6, "date": "2026-01-08", "body": "La série ne juge jamais son personnage à notre place, et c'est ce qui la rend inconfortable jusqu'au bout." },
+    { "user": "alexandre", "work": "breaking-bad", "rating": 9.4, "date": "2026-02-10" },
+    { "user": "margaux", "work": "breaking-bad", "rating": 9.0, "date": "2026-03-27" },
+
+    { "user": "nadia", "work": "better-call-saul", "rating": 9.5, "date": "2026-01-29", "body": "Plus lente, plus triste, et probablement meilleure que la série dont elle procède. L'épisode en noir et blanc suffit à le prouver." },
+    { "user": "alexandre", "work": "better-call-saul", "rating": 9.2, "date": "2026-04-08" },
+
+    { "user": "nadia", "work": "chernobyl", "rating": 9.3, "date": "2026-02-04", "body": "Cinq épisodes, pas un de trop. Le vrai sujet n'est pas la radiation, c'est ce que coûte le mensonge." },
+    { "user": "theo", "work": "chernobyl", "rating": 9.1, "date": "2026-03-09" },
+    { "user": "margaux", "work": "chernobyl", "rating": 8.8, "date": "2026-04-17" },
+
+    { "user": "nadia", "work": "the-wire", "rating": 9.7, "date": "2026-01-06", "body": "Il faut tenir quatre épisodes avant que ça prenne. Après, plus rien d'autre ne semble sérieux." },
+    { "user": "alexandre", "work": "the-wire", "rating": 9.3, "date": "2026-03-01" },
+
+    { "user": "alexandre", "work": "le-bureau-des-legendes", "rating": 9.0, "date": "2026-02-13", "body": "L'espionnage comme métier de bureau : réunions, dossiers, hiérarchie. C'est infiniment plus tendu que les poursuites." },
+    { "user": "nadia", "work": "le-bureau-des-legendes", "rating": 8.7, "date": "2026-03-31" },
+
+    { "user": "theo", "work": "lotr-communaute-livre", "rating": 9.2, "date": "2026-01-10", "body": "Le premier tiers avance lentement et c'est délibéré : sans la Comté, la suite n'aurait aucun poids." },
+    { "user": "alexandre", "work": "lotr-communaute-livre", "rating": 8.5, "date": "2026-03-04" },
+
+    { "user": "theo", "work": "androides-moutons-electriques", "rating": 9.0, "date": "2026-01-12", "body": "Rien à voir avec le film, et c'est très bien. Le livre parle d'empathie et d'animaux, pas de néons." },
+    { "user": "alexandre", "work": "androides-moutons-electriques", "rating": 8.3, "date": "2026-02-24" },
+    { "user": "nadia", "work": "androides-moutons-electriques", "rating": 7.6, "date": "2026-04-13" },
+
+    { "user": "nadia", "work": "shining-livre", "rating": 8.6, "date": "2026-01-24", "body": "Beaucoup plus explicite que le film sur ce qui arrive au père. On comprend pourquoi King n'a jamais digéré l'adaptation." },
+    { "user": "theo", "work": "shining-livre", "rating": 8.0, "date": "2026-03-20" },
+
+    { "user": "alexandre", "work": "le-parrain-livre", "rating": 7.4, "date": "2026-02-16", "body": "Le film a eu raison de couper. Certaines digressions n'apportent rien, mais la famille y est mieux détaillée." },
+
+    { "user": "nadia", "work": "orgueil-et-prejuges-livre", "rating": 9.1, "date": "2026-01-17", "body": "L'ironie de la narratrice est la vraie héroïne du livre. Aucune adaptation ne l'a rendue entièrement." },
+    { "user": "margaux", "work": "orgueil-et-prejuges-livre", "rating": 8.4, "date": "2026-03-14" },
+
+    { "user": "theo", "work": "non-ce-pays-nest-pas", "rating": 8.8, "date": "2026-02-09", "body": "Sans guillemets, sans effet. La violence arrive au milieu d'une phrase ordinaire et c'est ce qui la rend insupportable." },
+    { "user": "alexandre", "work": "non-ce-pays-nest-pas", "rating": 8.5, "date": "2026-04-05" },
+
+    { "user": "theo", "work": "le-nom-de-la-rose-livre", "rating": 9.1, "date": "2026-01-21", "body": "On peut le lire comme un polar et rater les trois quarts du livre. Les cent premières pages sont un test d'entrée." },
+    { "user": "nadia", "work": "le-nom-de-la-rose-livre", "rating": 8.2, "date": "2026-03-26" },
+
+    { "user": "theo", "work": "dune-livre", "rating": 9.5, "date": "2026-01-04", "body": "Le monde tient parce que l'écologie, la religion et la politique n'y sont qu'un seul mécanisme. Peu de romans de SF ont cette cohérence." },
+    { "user": "alexandre", "work": "dune-livre", "rating": 8.8, "date": "2026-02-25" },
+    { "user": "nadia", "work": "dune-livre", "rating": 8.0, "date": "2026-04-20" },
+
+    { "user": "nadia", "work": "le-trone-de-fer-livre", "rating": 8.9, "date": "2026-01-26", "body": "L'alternance des points de vue rend chaque camp défendable. C'est ce que la série a le mieux gardé." },
+    { "user": "theo", "work": "le-trone-de-fer-livre", "rating": 8.4, "date": "2026-03-18" },
+
+    { "user": "alexandre", "work": "letranger", "rating": 8.7, "date": "2026-01-15", "body": "Le procès reproche à Meursault de n'avoir pas pleuré. Tout le livre tient dans ce déplacement." },
+    { "user": "margaux", "work": "letranger", "rating": 8.3, "date": "2026-03-07" },
+
+    { "user": "margaux", "work": "cent-ans-de-solitude", "rating": 9.2, "date": "2026-02-02", "body": "L'arbre généalogique en début d'édition n'est pas un gadget, il est indispensable. Et le livre vaut cet effort." },
+    { "user": "nadia", "work": "cent-ans-de-solitude", "rating": 8.1, "date": "2026-04-10" },
+
+    { "user": "theo", "work": "1984", "rating": 9.0, "date": "2026-01-19", "body": "L'appendice sur la novlangue en dit plus long que le récit lui-même. On l'oublie souvent." },
+    { "user": "alexandre", "work": "1984", "rating": 8.6, "date": "2026-03-22" },
+    { "user": "nadia", "work": "1984", "rating": 8.4, "date": "2026-04-18" },
+
+    { "user": "theo", "work": "la-horde-du-contrevent", "rating": 9.4, "date": "2026-02-07", "body": "Les signes typographiques devant chaque voix ne sont pas un effet de style : sans eux on perdrait le fil, et avec eux on entend vraiment vingt-trois personnes." },
+    { "user": "alexandre", "work": "la-horde-du-contrevent", "rating": 8.2, "date": "2026-04-15" },
+
+    { "user": "theo", "work": "le-meilleur-des-mondes", "rating": 8.5, "date": "2026-02-21", "body": "Plus juste qu'Orwell sur un point : on n'a pas eu besoin de nous contraindre." },
+    { "user": "margaux", "work": "le-meilleur-des-mondes", "rating": 7.8, "date": "2026-04-07" },
+
+    { "user": "margaux", "work": "kafka-sur-le-rivage", "rating": 8.0, "date": "2026-01-31", "body": "Les deux récits se répondent sans jamais s'expliquer. Il faut accepter de ne pas tout résoudre." },
+    { "user": "nadia", "work": "kafka-sur-le-rivage", "rating": 7.3, "date": "2026-03-24" }
+  ],
+
+  "_note_collection": "Trois dimensions distinctes : le statut (à voir / vu / abandonné), le favori, et le coup de cœur. Un livre peut être « à lire » ET coup de cœur — d'où trois champs et non un seul.",
+  "collection": [
+    { "user": "alexandre", "work": "la-la-land",              "status": "consumed",   "consumed_at": "2026-03-12", "is_highlight": true },
+    { "user": "alexandre", "work": "whiplash",                "status": "consumed",   "consumed_at": "2026-01-18", "is_highlight": true, "is_favorite": true },
+    { "user": "alexandre", "work": "blade-runner",            "status": "consumed",   "consumed_at": "2026-02-03" },
+    { "user": "alexandre", "work": "blade-runner-2049",       "status": "consumed",   "consumed_at": "2026-04-14" },
+    { "user": "alexandre", "work": "dune-2021",               "status": "consumed",   "consumed_at": "2026-02-20" },
+    { "user": "alexandre", "work": "dune-livre",              "status": "consumed",   "consumed_at": "2026-02-25", "is_favorite": true },
+    { "user": "alexandre", "work": "le-parrain-film",         "status": "consumed",   "consumed_at": "2026-01-05", "is_highlight": true },
+    { "user": "alexandre", "work": "le-parrain-livre",        "status": "consumed",   "consumed_at": "2026-02-16" },
+    { "user": "alexandre", "work": "no-country-for-old-men",  "status": "consumed",   "consumed_at": "2026-01-22" },
+    { "user": "alexandre", "work": "non-ce-pays-nest-pas",    "status": "consumed",   "consumed_at": "2026-04-05" },
+    { "user": "alexandre", "work": "lotr-communaute-film",    "status": "consumed",   "consumed_at": "2026-01-11", "is_favorite": true },
+    { "user": "alexandre", "work": "lotr-communaute-livre",   "status": "consumed",   "consumed_at": "2026-03-04" },
+    { "user": "alexandre", "work": "lotr-deux-tours-film",    "status": "consumed",   "consumed_at": "2026-04-11" },
+    { "user": "alexandre", "work": "parasite",                "status": "consumed",   "consumed_at": "2026-02-12" },
+    { "user": "alexandre", "work": "letranger",               "status": "consumed",   "consumed_at": "2026-01-15" },
+    { "user": "alexandre", "work": "1984",                    "status": "consumed",   "consumed_at": "2026-03-22" },
+    { "user": "alexandre", "work": "the-wire",                "status": "consumed",   "consumed_at": "2026-03-01", "is_highlight": true },
+    { "user": "alexandre", "work": "breaking-bad",            "status": "consumed",   "consumed_at": "2026-02-10" },
+    { "user": "alexandre", "work": "le-nom-de-la-rose-livre", "status": "to_consume" },
+    { "user": "alexandre", "work": "cent-ans-de-solitude",    "status": "to_consume", "is_highlight": true },
+    { "user": "alexandre", "work": "kafka-sur-le-rivage",     "status": "to_consume" },
+    { "user": "alexandre", "work": "les-sept-samourais",      "status": "consumed",   "consumed_at": "2026-03-15" },
+    { "user": "alexandre", "work": "game-of-thrones",         "status": "dropped" },
+
+    { "user": "margaux", "work": "portrait-jeune-fille-en-feu", "status": "consumed", "consumed_at": "2026-01-07", "is_highlight": true, "is_favorite": true },
+    { "user": "margaux", "work": "les-sept-samourais",          "status": "consumed", "consumed_at": "2026-01-03", "is_favorite": true },
+    { "user": "margaux", "work": "le-septieme-sceau",           "status": "consumed", "consumed_at": "2026-02-06" },
+    { "user": "margaux", "work": "mad-max-fury-road",           "status": "consumed", "consumed_at": "2026-01-20" },
+    { "user": "margaux", "work": "parasite",                    "status": "consumed", "consumed_at": "2026-01-27", "is_highlight": true },
+    { "user": "margaux", "work": "cent-ans-de-solitude",        "status": "consumed", "consumed_at": "2026-02-02" },
+    { "user": "margaux", "work": "shining-film",                "status": "consumed", "consumed_at": "2026-01-14" },
+    { "user": "margaux", "work": "le-nom-de-la-rose-film",      "status": "consumed", "consumed_at": "2026-02-23" },
+    { "user": "margaux", "work": "kafka-sur-le-rivage",         "status": "consumed", "consumed_at": "2026-01-31" },
+    { "user": "margaux", "work": "dune-livre",                  "status": "to_consume" },
+
+    { "user": "theo", "work": "dune-livre",                     "status": "consumed", "consumed_at": "2026-01-04", "is_highlight": true, "is_favorite": true },
+    { "user": "theo", "work": "androides-moutons-electriques",  "status": "consumed", "consumed_at": "2026-01-12", "is_favorite": true },
+    { "user": "theo", "work": "blade-runner",                   "status": "consumed", "consumed_at": "2026-01-09", "is_highlight": true },
+    { "user": "theo", "work": "blade-runner-2049",              "status": "consumed", "consumed_at": "2026-02-11" },
+    { "user": "theo", "work": "la-horde-du-contrevent",         "status": "consumed", "consumed_at": "2026-02-07", "is_highlight": true },
+    { "user": "theo", "work": "1984",                           "status": "consumed", "consumed_at": "2026-01-19" },
+    { "user": "theo", "work": "le-meilleur-des-mondes",         "status": "consumed", "consumed_at": "2026-02-21" },
+    { "user": "theo", "work": "le-nom-de-la-rose-livre",        "status": "consumed", "consumed_at": "2026-01-21" },
+    { "user": "theo", "work": "le-trone-de-fer-livre",          "status": "consumed", "consumed_at": "2026-03-18" },
+    { "user": "theo", "work": "dune-2021",                      "status": "consumed", "consumed_at": "2026-01-30" },
+    { "user": "theo", "work": "cent-ans-de-solitude",           "status": "to_consume" },
+
+    { "user": "nadia", "work": "the-wire",                      "status": "consumed", "consumed_at": "2026-01-06", "is_highlight": true, "is_favorite": true },
+    { "user": "nadia", "work": "breaking-bad",                  "status": "consumed", "consumed_at": "2026-01-08", "is_favorite": true },
+    { "user": "nadia", "work": "better-call-saul",              "status": "consumed", "consumed_at": "2026-01-29", "is_highlight": true },
+    { "user": "nadia", "work": "chernobyl",                     "status": "consumed", "consumed_at": "2026-02-04" },
+    { "user": "nadia", "work": "game-of-thrones",               "status": "consumed", "consumed_at": "2026-01-13" },
+    { "user": "nadia", "work": "le-trone-de-fer-livre",         "status": "consumed", "consumed_at": "2026-01-26" },
+    { "user": "nadia", "work": "orgueil-et-prejuges-livre",     "status": "consumed", "consumed_at": "2026-01-17", "is_highlight": true },
+    { "user": "nadia", "work": "orgueil-et-prejuges-film",      "status": "consumed", "consumed_at": "2026-02-17" },
+    { "user": "nadia", "work": "shining-livre",                 "status": "consumed", "consumed_at": "2026-01-24" },
+    { "user": "nadia", "work": "le-bureau-des-legendes",        "status": "consumed", "consumed_at": "2026-03-31" },
+    { "user": "nadia", "work": "la-horde-du-contrevent",        "status": "to_consume" }
+  ],
+
+  "_note_themes": "Contenu éditorial de l'accueil (« sélection de la semaine »). Seedé pour la démo — la question de savoir qui l'alimente en continu reste ouverte pour la production (Q-09).",
+  "themes": [
+    { "slug": "du-livre-a-l-ecran", "label": "Du livre à l'écran", "is_published": true, "sort_order": 1,
+      "description": "Neuf œuvres et leurs adaptations, à confronter dans les deux sens.",
+      "works": ["dune-livre", "dune-2021", "androides-moutons-electriques", "blade-runner", "shining-livre", "shining-film"] },
+    { "slug": "dystopies", "label": "Dystopies", "is_published": true, "sort_order": 2,
+      "description": "Trois manières de rendre une société invivable : par la contrainte, par le confort, par le désert.",
+      "works": ["1984", "le-meilleur-des-mondes", "mad-max-fury-road"] },
+    { "slug": "le-prix-de-l-excellence", "label": "Le prix de l'excellence", "is_published": true, "sort_order": 3,
+      "description": "Ce que la maîtrise coûte à ceux qui la cherchent.",
+      "works": ["whiplash", "la-la-land", "les-sept-samourais"] }
+  ]
+}
