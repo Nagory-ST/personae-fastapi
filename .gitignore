@@ -40,3 +40,4 @@ Thumbs.db
 # --- Sorties de vérification (régénérables, jamais commitées) ---
 /preuves/*.log
 /preuves/*.tmp
+msg-commit.tmp

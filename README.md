@@ -1,9 +1,9 @@
 # Personae
 
-> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **EN CONSTRUCTION — 7 lots sur 13. Le backend est complet et testé.**
+> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **EN CONSTRUCTION — 9 lots sur 13. La démo tourne de bout en bout.**
 > Le code existe désormais : dépôt git, stack Docker qui tourne, schéma de données réversible prouvé.
 > Plan d'exécution et journal des preuves : **`docs/07-plan-execution-demo.md`**.
-> [PROUVÉ 30/08/2026 : `docker compose ps` → 2/2 healthy · `git log` → 2 commits · 25 tables métier en base]
+> **Démo accessible sur http://127.0.0.1:8080** [PROUVÉ 30/08/2026 : 4/4 conteneurs healthy · 10 écrans servis · 40 œuvres en base]
 
 ## Ce que Personae est — au 30/08/2026
 
@@ -44,16 +44,22 @@ Personae/
 | **L4** | Schéma de données + migrations | ✅ **V-4** — cycle réversible + **7 contrôles négatifs rejetés** |
 | **L5** | **Jeu de données de démo** | 🟡 **V-5 — mécanique prouvée** sur un jeu **provisoire** : tu fourniras le tien (D-11) |
 | **L6** | **API backend** | ✅ **V-6** — 26 routes, **39 tests verts**, cohérence des chiffres vérifiée contre la base |
-| L7 → L12 | Front, hors ligne, audit, QA, remise | ⬜ Non démarrés |
+| **L7** | **Socle front + navigation** | ✅ **V-7** — 10 écrans, 0 erreur console, **XSS échappé** |
+| **L8** | **Les écrans** | ✅ **V-8** — **40 œuvres comparées écran ↔ base, aucun écart** |
+| **L9** | **Autonomie hors ligne** | 🟡 **BLOQUÉ — 3 requêtes tierces** (les polices). **Ta décision** |
+| L10 → L12 | Audit, QA, remise | ⬜ Non démarrés |
 
 **Ce qui tourne réellement**
 
 ```
-personae-db-1    healthy   5432/tcp (non publié — réseau Docker interne)
-personae-api-1   healthy   127.0.0.1:8000->8000/tcp
+personae-proxy-1  healthy  127.0.0.1:8080->8080/tcp   <- point d'entrée de la démo
+personae-web-1    healthy  3001/tcp                    (front Next.js)
+personae-api-1    healthy  127.0.0.1:8000->8000/tcp
+personae-db-1     healthy  5432/tcp                    (non publié)
 ```
 
-`GET /api/health` → `200`, 115 o, `{"service":"personae-api","status":"ok","database":"up","offline":true}`
+**Ouvrir la démo : http://127.0.0.1:8080** — comptes de démonstration proposés sur l'écran de connexion
+(mot de passe commun `demo-personae-2026`, comptes fictifs).
 
 **Vérifier soi-même** : `bash scripts/ci.sh` — 6 étapes : secrets non versionnés, lint, format, tests,
 **contraste WCAG des tokens**, **déterminisme et intégrité du jeu de données**. La CI recharge réellement
