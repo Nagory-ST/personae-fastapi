@@ -1,6 +1,6 @@
 # Personae
 
-> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **EN CONSTRUCTION — 6 lots sur 13.**
+> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **EN CONSTRUCTION — 7 lots sur 13. Le backend est complet et testé.**
 > Le code existe désormais : dépôt git, stack Docker qui tourne, schéma de données réversible prouvé.
 > Plan d'exécution et journal des preuves : **`docs/07-plan-execution-demo.md`**.
 > [PROUVÉ 30/08/2026 : `docker compose ps` → 2/2 healthy · `git log` → 2 commits · 25 tables métier en base]
@@ -42,8 +42,9 @@ Personae/
 | **L2** | **Direction Artistique** | ✅ **V-2 — VALIDÉE par Kévin.** DA gelée, 3 corrections AA. Planche : `design/planche-da.html` |
 | **L3** | Socle du dépôt : devops, config, CI | ✅ **V-3** — 2/2 `healthy`, CI verte, 0 secret versionné |
 | **L4** | Schéma de données + migrations | ✅ **V-4** — cycle réversible + **7 contrôles négatifs rejetés** |
-| **L5** | **Jeu de données de démo** | 🟡 **V-5 — 3 points sur 4.** 40 œuvres, reseed déterministe, 22 contrôles verts. **Reste ta relecture factuelle** |
-| L6 → L12 | API, front, hors ligne, audit, QA, remise | ⬜ Non démarrés |
+| **L5** | **Jeu de données de démo** | 🟡 **V-5 — mécanique prouvée** sur un jeu **provisoire** : tu fourniras le tien (D-11) |
+| **L6** | **API backend** | ✅ **V-6** — 26 routes, **39 tests verts**, cohérence des chiffres vérifiée contre la base |
+| L7 → L12 | Front, hors ligne, audit, QA, remise | ⬜ Non démarrés |
 
 **Ce qui tourne réellement**
 
@@ -58,9 +59,11 @@ personae-api-1   healthy   127.0.0.1:8000->8000/tcp
 **contraste WCAG des tokens**, **déterminisme et intégrité du jeu de données**. La CI recharge réellement
 la base deux fois et compare les empreintes : le déterminisme casse la CI s'il se perd.
 
-**Relecture factuelle à faire** : `docs/RELECTURE-FACTUELLE.md` — 123 lignes à cocher (40 œuvres,
-71 personnes, 12 relations). Aucun script hors ligne ne peut vérifier qu'une date de sortie est la bonne ;
-le public de la démo, lui, le verra. Le risque le plus élevé porte sur les dates de naissance.
+**Le jeu de données actuel est provisoire** (D-11) : Kévin fournira sa propre base, retravaillée pour
+la démo. Ce que L5 a réellement livré, c'est la **mécanique** — chargement déterministe, 22 contrôles,
+empreinte, export de relecture — qui s'appliquera telle quelle au jeu définitif.
+Format attendu : `docs/CONTRAT-JEU-DE-DONNEES.md`. La relecture factuelle se fera sur le jeu définitif,
+le seul qui sera montré.
 
 **Valider la DA** : ouvrir `design/planche-da.html` dans un navigateur. Elle est rendue avec les tokens
 réels — ce qui s'y voit est ce que le front utilisera.
