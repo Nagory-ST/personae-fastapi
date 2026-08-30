@@ -1,0 +1,111 @@
+"""Comptes : inscription, connexion, déconnexion, session courante."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import Settings, get_settings
+from app.core.deps import utilisateur_courant
+from app.core.security import (
+    creer_jeton,
+    hacher_mot_de_passe,
+    poser_cookie,
+    retirer_cookie,
+    verifier_mot_de_passe,
+)
+from app.db import get_session
+from app.models import AppUser
+from app.schemas.common import MessageOut
+from app.schemas.social import ConnexionIn, InscriptionIn, UtilisateurOut
+
+router = APIRouter(prefix="/auth", tags=["comptes"])
+
+
+@router.post("/inscription", response_model=UtilisateurOut, status_code=201)
+async def inscription(
+    donnees: InscriptionIn,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> AppUser:
+    existe = (
+        await session.execute(
+            select(AppUser).where(
+                or_(
+                    func.lower(AppUser.email) == donnees.email.lower(),
+                    func.lower(AppUser.pseudo) == donnees.pseudo.lower(),
+                )
+            )
+        )
+    ).scalar_one_or_none()
+    if existe is not None:
+        # Message volontairement commun à l'adresse et au pseudo : distinguer
+        # les deux permettrait d'énumérer les comptes existants.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cette adresse ou ce pseudo est déjà utilisé.",
+        )
+
+    utilisateur = AppUser(
+        email=donnees.email,
+        pseudo=donnees.pseudo,
+        password_hash=hacher_mot_de_passe(donnees.mot_de_passe),
+        display_name=donnees.pseudo,
+        is_active=True,
+        is_superadmin=False,
+    )
+    session.add(utilisateur)
+    await session.commit()
+    await session.refresh(utilisateur)
+
+    poser_cookie(response, creer_jeton(utilisateur.id, settings), settings)
+    return utilisateur
+
+
+@router.post("/connexion", response_model=UtilisateurOut)
+async def connexion(
+    donnees: ConnexionIn,
+    response: Response,
+    session: AsyncSession = Depends(get_session),
+    settings: Settings = Depends(get_settings),
+) -> AppUser:
+    utilisateur = (
+        await session.execute(
+            select(AppUser).where(func.lower(AppUser.email) == donnees.email.lower())
+        )
+    ).scalar_one_or_none()
+
+    # La vérification du mot de passe a lieu MÊME si le compte est introuvable,
+    # contre une empreinte factice : sans cela, une réponse instantanée
+    # trahirait l'inexistence du compte (attaque temporelle).
+    empreinte = utilisateur.password_hash if utilisateur else _EMPREINTE_FACTICE
+    mot_de_passe_correct = verifier_mot_de_passe(donnees.mot_de_passe, empreinte)
+
+    if utilisateur is None or not mot_de_passe_correct or not utilisateur.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Adresse ou mot de passe incorrect.",
+        )
+
+    poser_cookie(response, creer_jeton(utilisateur.id, settings), settings)
+    return utilisateur
+
+
+@router.post("/deconnexion", response_model=MessageOut)
+async def deconnexion(
+    response: Response, settings: Settings = Depends(get_settings)
+) -> dict:
+    retirer_cookie(response, settings)
+    return {"message": "Déconnecté."}
+
+
+@router.get("/moi", response_model=UtilisateurOut)
+async def moi(utilisateur: AppUser = Depends(utilisateur_courant)) -> AppUser:
+    return utilisateur
+
+
+# Empreinte d'un mot de passe qui n'existe pas. Sert uniquement à faire durer
+# la vérification aussi longtemps pour un compte inconnu que pour un compte réel.
+_EMPREINTE_FACTICE = "$2b$12$" + "." * 53

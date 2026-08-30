@@ -17,10 +17,10 @@
   "work_relation_types": [
     { "code": "adapte_de",  "label": "Adapté de",   "inverse_code": "adapte_en" },
     { "code": "adapte_en",  "label": "Adapté en",   "inverse_code": "adapte_de" },
-    { "code": "suite_de",   "label": "Suite de",    "inverse_code": "precede_par" },
-    { "code": "precede_par","label": "Précédé par", "inverse_code": "suite_de" },
-    { "code": "prequel_de", "label": "Préquelle de","inverse_code": "suivi_par" },
-    { "code": "suivi_par",  "label": "Suivi par",   "inverse_code": "prequel_de" }
+    { "code": "suite_de",   "label": "Suite de",    "inverse_code": "suivi_par" },
+    { "code": "suivi_par",  "label": "Suivi par",   "inverse_code": "suite_de" },
+    { "code": "prequel_de", "label": "Préquelle de","inverse_code": "precede_par" },
+    { "code": "precede_par","label": "Précédé par", "inverse_code": "prequel_de" }
   ],
 
   "_note_genres": "Vocabulaire éditorial de Personae, volontairement plat (le brief demande de ne pas alourdir l'arborescence). Commun aux trois domaines quand le genre a du sens dans chacun.",

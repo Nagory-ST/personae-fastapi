@@ -220,8 +220,8 @@ Les 13 portes se vérifient toutes. **Quatre arrêtent le chantier si elles éch
 | L2 | V-2 | DA 10 points + verdict Max + **validation Kévin** | Kévin/CC | ✅ **30/08 — VALIDÉE PAR KÉVIN.** DA gelée, 3 corrections AA appliquées |
 | L3 | V-3 | tous services `healthy` + CI verte + 0 secret versionné | Kévin/CC | ✅ **30/08** — 2/2 healthy, CI verte, `.env` non suivi |
 | L4 | V-4 | `upgrade` → `downgrade base` → `upgrade` | Kévin/CC | ✅ **30/08** — cycle complet + **7 contrôles négatifs rejetés** |
-| L5 | V-5 | double seed identique + intégrité verte + **relecture factuelle 40/40** | Kévin/CC | 🟡 **30/08 — 3 points sur 4.** Reste la **relecture factuelle par Kévin** (`RELECTURE-FACTUELLE.md`) |
-| L6 | V-6 | `pytest` vert sur PG jetable + contrôle négatif 401 | Romain | ⬜ |
+| L5 | V-5 | double seed identique + intégrité verte + **relecture factuelle** | Kévin/CC | 🟡 **30/08 — mécanique prouvée sur un jeu PROVISOIRE.** Kévin fournira son propre jeu (D-11) : la porte se rejouera dessus |
+| L6 | V-6 | `pytest` vert sur PG jetable + contrôle négatif 401 | Kévin/CC | ✅ **30/08** — 32 tests d'intégration + 7 unitaires, contrôles négatifs verts |
 | L7 | V-7 | exécution jsdom + preuve XSS + 0 erreur console | Ines | ⬜ |
 | L8 | V-8 | **contrôle croisé des chiffres, écran par écran** | Lucie | ⬜ |
 | L9 | V-9 | **réseau coupé** : déroulé complet, 0 requête tierce | Ines / Alexis | ⬜ |
@@ -574,3 +574,90 @@ Damien Chazelle (ses deux films).
 
 L'étape 6 **recharge réellement la base deux fois** et compare les empreintes, puis déroule les 22 contrôles.
 Le déterminisme cesse d'être une intention : il casse la CI s'il se perd.
+
+
+---
+
+## 10. D-11 — Kévin fournira son propre jeu de données (30/08/2026)
+
+> « Je te donnerai une base de données avec toutes les infos dans les domaines,
+> retravaillée pour la démo, à la fin. Pour le moment continue. »
+
+**Ce que ça change, et il vaut mieux l'acter que le découvrir à la livraison :**
+
+| | Avant D-11 | Après D-11 |
+|---|---|---|
+| Le jeu de L5 | le jeu **de la démo** | un jeu **de travail**, provisoire |
+| La relecture factuelle | à faire sur ces 123 lignes | **suspendue** — elle se fera sur le jeu de Kévin, le seul qui sera montré |
+| Ce que L5 a réellement livré | des données | **une mécanique** : chargement déterministe, 22 contrôles, empreinte, export de relecture |
+
+**Rien n'est perdu, et c'est le point important.** Les 22 contrôles d'intégrité, le contrôle de
+déterminisme, l'export de relecture et l'empreinte ne portent sur aucune donnée en particulier : ils
+s'appliqueront **tels quels** au jeu de Kévin. Le travail de L5 était l'outillage ; les données n'en
+étaient que le premier client.
+
+**Le jeu provisoire reste utile jusqu'au bout** : sans lui, ni l'API (L6) ni les écrans (L7/L8) ne
+seraient testables. On ne peut pas construire une fiche Œuvre contre une base vide.
+
+**Ce qui devient un risque, et sa parade** : le format des données de Kévin. Si sa base arrive « à la
+fin » dans une structure imprévue, la reprise peut coûter cher au pire moment. Parade immédiate :
+**`docs/CONTRAT-JEU-DE-DONNEES.md`** décrit ce que le chargeur attend, champ par champ. Kévin peut s'y
+conformer, ou l'écart se traite par un adaptateur d'import — mais l'écart sera **connu à l'avance**,
+pas découvert la veille de la présentation.
+
+**Ce qui reste vrai quel que soit le jeu** : zéro photo de personne, textes rédigés et non copiés,
+attribution des sources affichée, comptes fictifs. Ce sont des règles de conformité, pas des propriétés
+du jeu provisoire — les contrôles les vérifieront sur le sien aussi.
+
+
+### V-6 — API backend · 30/08/2026 · ✅ FRANCHIE
+
+**26 routes** montées sur `/api` : comptes (inscription, connexion, déconnexion, session), catalogue
+(types, genres, liste, fiche, similaires), personnes, recherche, avis, collection, follows, profil, accueil.
+
+**39 tests verts** — 7 unitaires + **32 d'intégration sur PostgreSQL** (ADR D-21 : jamais SQLite, le
+schéma s'appuie sur JSONB, tsvector et le trigramme).
+
+#### La cohérence des chiffres, vérifiée contre la base
+
+Sept tests comparent **ce que l'API affiche** à **ce que la base contient**, par une requête SQL
+indépendante. Ils existent parce que le défaut n°1 des maquettes était qu'une même donnée valait 124 ici,
+127 là et 342 ailleurs :
+
+- la moyenne d'une fiche égale `round(avg(rating),1)` calculé à part ;
+- la somme de l'histogramme égale le compteur affiché à côté ;
+- les cinq compteurs du profil correspondent à cinq requêtes distinctes ;
+- la répartition par domaine totalise le compteur de collection ;
+- une collection filtrée annonce le total de **ce qu'elle affiche**, pas un total global ;
+- **la même œuvre porte la même note sur la carte et sur la fiche**, vérifié sur cinq œuvres ;
+- le compteur d'une fiche Personne égale ses œuvres distinctes (quelqu'un à la fois acteur et
+  réalisateur d'un même film ne compte qu'une fois).
+
+La parade est **structurelle** : `app/services/notation.py` est le seul endroit où une moyenne se calcule.
+Aucun écran ne recalcule dans son coin, aucun compteur n'est stocké.
+
+#### Contrôles négatifs
+
+401 sur toute écriture sans session · 401 sur la collection · message **identique** pour un compte
+inconnu et un mot de passe faux (les distinguer permettrait d'énumérer les comptes) · vérification du mot
+de passe exécutée même pour un compte inexistant, contre une empreinte factice (parade temporelle) ·
+404 sur une œuvre inconnue · 422 sur une note à 11, à −1 et à 8,47 (l'échelle est au dixième) ·
+400 sur « se suivre soi-même » · cookie vérifié `HttpOnly` et `SameSite=lax`.
+
+#### Deux défauts trouvés par l'exécution
+
+1. **Une relation annoncée à l'envers.** La fiche affichait « Blade Runner est **précédé par** Blade
+   Runner 2049 » — l'inverse de la vérité. Les codes de relation inverse étaient croisés dans le
+   référentiel. Corrigé, et **un test le verrouille désormais** dans les deux sens.
+   Aucun contrôle d'intégrité ne pouvait l'attraper : la donnée était cohérente, elle était fausse.
+2. **Un test qui mangeait une donnée du jeu.** Le test d'échappement XSS notait « 1984 », que le compte
+   de démonstration avait déjà noté : le `PUT` écrasait l'avis existant, le `DELETE` de nettoyage le
+   supprimait pour de bon. Le jeu passait de 101 à 100 avis **sans que rien ne le signale**.
+   Découvert en comparant l'empreinte après la CI.
+   → Les tests d'écriture se limitent aux œuvres non notées par le compte, et **la CI compare désormais
+   l'empreinte avant et après les tests**. Le défaut ne peut plus repasser inaperçu.
+
+#### La CI passe à 7 étapes
+
+secrets · lint · format · tests unitaires · contraste WCAG · déterminisme et intégrité du jeu ·
+**tests d'intégration + contrôle que le jeu est intact après**.

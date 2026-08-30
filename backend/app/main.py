@@ -4,7 +4,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.accueil import router as accueil_router
+from app.api.auth import router as auth_router
+from app.api.collection import router as collection_router
 from app.api.health import router as health_router
+from app.api.persons import router as persons_router
+from app.api.reviews import router as reviews_router
+from app.api.search import router as search_router
+from app.api.works import router as works_router
 from app.config import Environment, get_settings
 from app.db import get_engine
 
@@ -35,7 +42,17 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    app.include_router(health_router, prefix="/api")
+    for routeur in (
+        health_router,
+        auth_router,
+        accueil_router,
+        works_router,
+        persons_router,
+        search_router,
+        reviews_router,
+        collection_router,
+    ):
+        app.include_router(routeur, prefix="/api")
     return app
 
 

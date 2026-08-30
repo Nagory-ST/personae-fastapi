@@ -55,6 +55,7 @@ from app.models import (
     WorkTheme,
     WorkType,
 )
+from app.services.recherche import normaliser
 
 DATASET = Path(__file__).parent / "dataset"
 
@@ -104,19 +105,6 @@ def uid(genre: str, slug: str) -> uuid.UUID:
 
 def charger(nom: str) -> dict[str, Any]:
     return json.loads((DATASET / nom).read_text(encoding="utf-8"))
-
-
-def normaliser(valeur: str) -> str:
-    """Minuscules sans accents — ce qu'indexe le trigram.
-
-    Permet à « la la land » de trouver « La La Land », et à « etranger » de
-    trouver « L'Étranger ».
-    """
-    import unicodedata
-
-    sans_accent = unicodedata.normalize("NFKD", valeur)
-    sans_accent = "".join(c for c in sans_accent if not unicodedata.combining(c))
-    return sans_accent.lower().strip()
 
 
 # Empreinte bcrypt PRÉ-CALCULÉE du mot de passe de démonstration.
