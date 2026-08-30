@@ -1,6 +1,6 @@
 # Personae
 
-> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **EN CONSTRUCTION — 4 lots franchis, 1 en attente de validation.**
+> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **EN CONSTRUCTION — 6 lots sur 13.**
 > Le code existe désormais : dépôt git, stack Docker qui tourne, schéma de données réversible prouvé.
 > Plan d'exécution et journal des preuves : **`docs/07-plan-execution-demo.md`**.
 > [PROUVÉ 30/08/2026 : `docker compose ps` → 2/2 healthy · `git log` → 2 commits · 25 tables métier en base]
@@ -39,10 +39,11 @@ Personae/
 | — | Arbitrages de Kévin (D-7 → D-10) + **GO de construction** | ✅ 30/08 |
 | **L0** | Préflight environnement | ✅ **V-0** — Docker UP · 3000 pris par SoloGrind → front sur **3001** |
 | **L1** | Révision de l'ADR + gel du CDC | ✅ **V-1** — ADR v1.1 (D-15 et D-19 révisées), CDC v1.2 gelé |
-| **L2** | **Direction Artistique** | 🟡 **LIVRÉE — 3 corrections AA. EN ATTENTE DE TA VALIDATION.** Planche : `design/planche-da.html` |
+| **L2** | **Direction Artistique** | ✅ **V-2 — VALIDÉE par Kévin.** DA gelée, 3 corrections AA. Planche : `design/planche-da.html` |
 | **L3** | Socle du dépôt : devops, config, CI | ✅ **V-3** — 2/2 `healthy`, CI verte, 0 secret versionné |
 | **L4** | Schéma de données + migrations | ✅ **V-4** — cycle réversible + **7 contrôles négatifs rejetés** |
-| L5 → L12 | Jeu de démo, API, front, hors ligne, audit, QA, remise | ⬜ Non démarrés |
+| **L5** | **Jeu de données de démo** | 🟡 **V-5 — 3 points sur 4.** 40 œuvres, reseed déterministe, 22 contrôles verts. **Reste ta relecture factuelle** |
+| L6 → L12 | API, front, hors ligne, audit, QA, remise | ⬜ Non démarrés |
 
 **Ce qui tourne réellement**
 
@@ -53,8 +54,13 @@ personae-api-1   healthy   127.0.0.1:8000->8000/tcp
 
 `GET /api/health` → `200`, 115 o, `{"service":"personae-api","status":"ok","database":"up","offline":true}`
 
-**Vérifier soi-même** : `bash scripts/ci.sh` — 5 étapes : secrets non versionnés, lint, format, tests,
-**contraste WCAG des tokens**. Ce dernier lit `design/tokens.css` : casser une couleur casse la CI.
+**Vérifier soi-même** : `bash scripts/ci.sh` — 6 étapes : secrets non versionnés, lint, format, tests,
+**contraste WCAG des tokens**, **déterminisme et intégrité du jeu de données**. La CI recharge réellement
+la base deux fois et compare les empreintes : le déterminisme casse la CI s'il se perd.
+
+**Relecture factuelle à faire** : `docs/RELECTURE-FACTUELLE.md` — 123 lignes à cocher (40 œuvres,
+71 personnes, 12 relations). Aucun script hors ligne ne peut vérifier qu'une date de sortie est la bonne ;
+le public de la démo, lui, le verra. Le risque le plus élevé porte sur les dates de naissance.
 
 **Valider la DA** : ouvrir `design/planche-da.html` dans un navigateur. Elle est rendue avec les tokens
 réels — ce qui s'y voit est ce que le front utilisera.
