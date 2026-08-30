@@ -47,7 +47,7 @@ if [ ! -f .env ]; then
 fi
 
 echo
-echo "--- [1/7] Aucun secret versionné ---------------------------------------"
+echo "--- [1/9] Aucun secret versionné ---------------------------------------"
 # Le contrôle porte sur ce que git suit réellement, pas sur le disque : un
 # .env présent localement est normal, un .env suivi par git ne l'est pas.
 if git ls-files --error-unmatch .env >/dev/null 2>&1; then
@@ -65,27 +65,27 @@ fi
 echo "OK : aucun secret dans l'arbre versionné."
 
 echo
-echo "--- [2/7] Lint (ruff) ---------------------------------------------------"
+echo "--- [2/9] Lint (ruff) ---------------------------------------------------"
 run_in_backend ruff check .
 
 echo
-echo "--- [3/7] Format (ruff format --check) ----------------------------------"
+echo "--- [3/9] Format (ruff format --check) ----------------------------------"
 run_in_backend ruff format --check .
 
 echo
-echo "--- [4/7] Tests (pytest) ------------------------------------------------"
+echo "--- [4/9] Tests (pytest) ------------------------------------------------"
 # `--no-deps` : les tests unitaires ne doivent pas avoir besoin d'une base.
 # Les tests marqués `integration` tournent séparément (lot L6).
 run_in_backend pytest -m "not integration"
 
 echo
-echo "--- [5/7] Contraste WCAG des tokens -------------------------------------"
+echo "--- [5/9] Contraste WCAG des tokens -------------------------------------"
 # Lit design/tokens.css. Casser une couleur casse la CI : l'exigence
 # d'accessibilité de la DA devient un garde-fou exécutable, pas une note.
 python scripts/check_contrast.py
 
 echo
-echo "--- [6/7] Jeu de données : déterminisme et intégrité ----------------------"
+echo "--- [6/9] Jeu de données : déterminisme et intégrité ----------------------"
 # ⚠️ Cette étape RECHARGE la base de démonstration. C'est voulu : le
 # déterminisme du reseed est une exigence de la démo (CA-D2), et il ne se
 # vérifie qu'en rechargeant réellement. La base est un jeu figé, versionné :
@@ -104,7 +104,7 @@ echo "OK : reseed déterministe ($h1)"
 run_in_backend_db python -m app.seed.check_integrity
 
 echo
-echo "--- [7/7] Tests d'intégration (API sur PostgreSQL) -----------------------"
+echo "--- [7/9] Tests d'intégration (API sur PostgreSQL) -----------------------"
 # ADR D-21 : sur PostgreSQL, jamais SQLite. Le schéma s'appuie sur JSONB,
 # tsvector et le trigramme — un test qui passe sur SQLite ne prouverait rien.
 # Ils tournent APRÈS le reseed : ils lisent le jeu qui vient d'être chargé.
@@ -123,6 +123,17 @@ if [ "$h3" != "$h1" ]; then
   exit 1
 fi
 echo "OK : les tests n'ont laissé aucune trace dans le jeu."
+
+echo
+echo "--- [8/9] Front : lint et types --------------------------------------------"
+docker run --rm -v "${PROJECT_DIR}/frontend:/app" -w /app node:20-slim npx next lint
+
+echo
+echo "--- [9/9] Front : build ----------------------------------------------------"
+# Le build est le SEUL contrôle qui vérifie réellement les types de bout en
+# bout : `next lint` ne les vérifie pas. Un front qui compile n'est pas un
+# front qui marche, mais un front qui ne compile pas ne marche sûrement pas.
+docker run --rm -v "${PROJECT_DIR}/frontend:/app" -w /app node:20-slim npx next build
 
 echo
 echo "=============================================="

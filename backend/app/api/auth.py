@@ -7,7 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
-from app.core.deps import utilisateur_courant
+from app.core.deps import utilisateur_courant, utilisateur_optionnel
 from app.core.security import (
     creer_jeton,
     hacher_mot_de_passe,
@@ -103,6 +103,22 @@ async def deconnexion(
 
 @router.get("/moi", response_model=UtilisateurOut)
 async def moi(utilisateur: AppUser = Depends(utilisateur_courant)) -> AppUser:
+    """Compte connecté. **401 si personne ne l'est** — c'est une ressource protégée."""
+    return utilisateur
+
+
+@router.get("/session", response_model=UtilisateurOut | None)
+async def session_courante(
+    utilisateur: AppUser | None = Depends(utilisateur_optionnel),
+) -> AppUser | None:
+    """Qui est connecté, ou `null`. **Répond toujours 200.**
+
+    Route d'introspection, distincte de `/moi` : « personne n'est connecté »
+    est une réponse valide, pas une erreur. Le front l'interroge au chargement
+    de chaque page ; avec une 401, le navigateur inscrirait une erreur dans la
+    console à chaque visite d'un utilisateur anonyme — du bruit qui masque les
+    vraies erreurs et fait mauvais effet pendant une démonstration.
+    """
     return utilisateur
 
 

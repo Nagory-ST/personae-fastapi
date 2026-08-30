@@ -1,0 +1,26 @@
+# Reverse proxy — même origine pour le front et l'API (ADR D-13).
+#
+# Conséquence directe : aucun CORS à configurer, et le cookie de session part
+# naturellement avec chaque requête. Le front et l'API sont indiscernables
+# depuis le navigateur, ce qui est le comportement le plus simple à sécuriser.
+
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	# L'API d'abord : la règle la plus spécifique gagne.
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3001
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

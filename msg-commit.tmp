@@ -1,0 +1,34 @@
+L7+L8 - front Next.js : 10 ecrans, navigation, coherence prouvee
+
+Next.js 14 App Router derriere Caddy : front et API sur la meme origine, donc
+pas de CORS et le cookie de session part naturellement.
+
+Le trou principal des maquettes est comble : elles etaient neuf iles sans
+aucun lien entre elles. Toute la navigation est construite, et chaque lien
+mene quelque part - Debats et Quiz compris, qui affichent un etat  prevu,
+hors perimetre  plutot qu une 404.
+
+Systematisation de la DA : neuf variantes de carte deviennent un WorkCard
+parametre, les tokens sont lus depuis design/tokens.css (source unique), et
+les quatre etats manquants existent enfin (vide, chargement, erreur, hors
+perimetre).
+
+Zero image tierce : les jaquettes sont des SVG dessines, deterministes - la
+meme oeuvre produit toujours le meme visuel, ce qui compte quand on presente.
+
+Verifie en execution reelle dans le navigateur :
+- zero erreur console ;
+- echappement XSS prouve (script non execute, charge affichee en texte) ;
+- controle croise sur 40 oeuvres : aucun ecart entre l ecran et la base.
+
+Defaut corrige : le front interrogeait /auth/moi, qui repond 401 pour un
+visiteur anonyme - une erreur console a chaque visite. Ajout de /auth/session,
+qui repond 200 avec null. /auth/moi garde sa 401, semantiquement correcte.
+
+L9 reste bloque : 3 requetes tierces subsistent (les polices Google Fonts).
+Risque mesure et cosmetique - sans reseau la mise en page tient, seul le
+caractere typographique se perd.
+
+CI portee a 9 etapes (lint et build du front ajoutes).
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>

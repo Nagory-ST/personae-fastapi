@@ -7,10 +7,9 @@
 # Plan d'adressage arrêté au préflight L0 (30/08/2026) : le port 3000 est
 # occupé par la stack SoloGrind, le front prendra donc 3001.
 #
-# Services `web` (Next.js) et `proxy` (Caddy) : ajoutés au lot L7. Ils ne
-# figurent pas ici tant qu'ils n'existent pas — un compose qui référence un
-# service inexistant ne démarre pas, et un fichier qui décrit ce qui n'est pas
-# construit est exactement le genre de mensonge que P-VERITE interdit.
+# Point d'entrée réel de la démonstration : http://127.0.0.1:8080 (le proxy).
+# Le front et l'API y partagent la même origine (ADR D-13) : pas de CORS, et le
+# cookie de session part naturellement.
 # =============================================================================
 
 name: personae
@@ -67,6 +66,29 @@ services:
       # sources sur le disque de Kévin.
       - ./backend/app:/app/app:ro
       - ./backend/alembic:/app/alembic:ro
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: /api
+    depends_on:
+      api:
+        condition: service_healthy
+
+  proxy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PROXY_PORT}:8080"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:

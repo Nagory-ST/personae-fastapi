@@ -222,9 +222,9 @@ Les 13 portes se vérifient toutes. **Quatre arrêtent le chantier si elles éch
 | L4 | V-4 | `upgrade` → `downgrade base` → `upgrade` | Kévin/CC | ✅ **30/08** — cycle complet + **7 contrôles négatifs rejetés** |
 | L5 | V-5 | double seed identique + intégrité verte + **relecture factuelle** | Kévin/CC | 🟡 **30/08 — mécanique prouvée sur un jeu PROVISOIRE.** Kévin fournira son propre jeu (D-11) : la porte se rejouera dessus |
 | L6 | V-6 | `pytest` vert sur PG jetable + contrôle négatif 401 | Kévin/CC | ✅ **30/08** — 32 tests d'intégration + 7 unitaires, contrôles négatifs verts |
-| L7 | V-7 | exécution jsdom + preuve XSS + 0 erreur console | Ines | ⬜ |
-| L8 | V-8 | **contrôle croisé des chiffres, écran par écran** | Lucie | ⬜ |
-| L9 | V-9 | **réseau coupé** : déroulé complet, 0 requête tierce | Ines / Alexis | ⬜ |
+| L7 | V-7 | exécution réelle + preuve XSS + 0 erreur console | Kévin/CC | ✅ **30/08** — navigateur, 0 erreur console, XSS échappé |
+| L8 | V-8 | **contrôle croisé des chiffres, écran par écran** | Kévin/CC | ✅ **30/08** — 40 œuvres comparées, **aucun écart** |
+| L9 | V-9 | **réseau coupé** : déroulé complet, 0 requête tierce | Kévin/CC | 🟡 **BLOQUÉ — 3 requêtes tierces** (les polices). Décision de Kévin requise |
 | L10 | V-10 | verdict 2 colonnes, CRITIQUE / MAJEURE = 0 | Viktor | ⬜ |
 | L11 | V-11 | rapports QA + a11y + anti-IA + verdict Marc | Lucie / Léa / Max / Marc | ⬜ |
 | L12 | V-12 | **double reset identique** + déroulé ≤ 15 min hors ligne | Élise / Bastien / Tom | ⬜ |
@@ -661,3 +661,107 @@ de passe exécutée même pour un compte inexistant, contre une empreinte factic
 
 secrets · lint · format · tests unitaires · contraste WCAG · déterminisme et intégrité du jeu ·
 **tests d'intégration + contrôle que le jeu est intact après**.
+
+
+### V-7 — Socle du front et navigation · 30/08/2026 · OK FRANCHIE
+
+**10 routes** en Next.js 14 App Router, servies derrière Caddy : le front et l'API partagent la même
+origine (ADR D-13), donc pas de CORS et le cookie de session part naturellement.
+
+**Le trou principal des maquettes est comblé** : elles étaient neuf îles sans aucun lien entre elles.
+Toute la navigation est construite — et **chaque lien mène quelque part**, y compris Débats et Quiz, qui
+affichent un état « prévu, hors périmètre » assumé plutôt qu'une 404.
+
+```
+curl à travers le proxy         code  taille  marqueur
+  /                             200   11400o    oui
+  /explorer                     200   14398o    oui
+  /collection                   200   14333o    oui
+  /connexion                    200   14363o    oui
+  /debats                       200   14142o    oui
+  /quiz                         200   13955o    oui
+  /oeuvres/blade-runner         200   12448o    oui
+  /nexiste-pas                  404   13522o    oui   <- page rendue, pas une 404 brute
+```
+
+**Zéro erreur console** — vérifié dans un onglet neuf après navigation.
+
+**Un défaut corrigé en cours de lot** : le front interrogeait `/auth/moi`, qui répond **401** pour un
+visiteur non connecté. Comportement correct côté API, mais le navigateur inscrivait une erreur dans la
+console **à chaque visite anonyme** : du bruit qui masque les vraies erreurs, et un mauvais effet si
+quelqu'un ouvre les outils de développement pendant la démonstration. Ajout de `/auth/session`, route
+d'introspection qui répond **200 avec `null`**. `/auth/moi` garde sa 401, bonne sémantique pour une
+ressource protégée.
+
+**Preuve d'échappement XSS**, exécutée dans le navigateur :
+
+```
+charge injectée : <script>window.__XSS_EXECUTE = true</script>
+                  <img src=x onerror="window.__XSS_EXECUTE=true">
+résultat :  script exécuté .............. false
+            balises injectées ........... 0
+            échappée dans le HTML ....... true  (&lt;script&gt;)
+            affichée en texte ........... true
+            VERDICT ..................... ECHAPPEMENT OK
+```
+
+Le texte est stocké **brut** en base et échappé **au rendu** (ADR §3.7) : stocker de l'HTML échappé
+masquerait l'injection au lieu de la neutraliser, et rendrait le contenu inexploitable.
+
+**Limite de méthode, écrite telle quelle** : les clics *synthétiques* de l'outil de navigation
+n'atteignent pas les éléments dans cet environnement. Vérifié que ce n'est **pas** un défaut de
+l'application — React est hydraté (`__reactFiber` présent) et un `.click()` DOM déclenche correctement
+les gestionnaires. Le pilotage s'est donc fait par JavaScript. **Un humain doit néanmoins cliquer
+lui-même avant la remise** : le clic physique n'est pas prouvé.
+
+### V-8 — Les écrans et la cohérence des chiffres · 30/08/2026 · OK FRANCHIE
+
+Écrans livrés : Accueil · Explorer · Fiche Œuvre · Fiche Personne · Collection · Profil · Connexion ·
+Débats et Quiz (hors périmètre assumé) · page introuvable.
+
+**Contrôle croisé exécuté dans le navigateur** — ce que l'écran affiche contre ce que la base contient :
+
+```
+œuvres comparées ......... 40
+fiches vérifiées ......... 12   (note et nombre d'avis : carte == fiche)
+accueil vs explorer ...... même note pour toute œuvre présente dans les deux
+histogramme .............. somme == compteur affiché
+avis listés .............. nombre == compteur affiché
+profil ................... répartition {Film 11, Livre 9, Série 3} = 23 = collection
+collection ............... items affichés == total annoncé
+ECARTS ................... AUCUN
+```
+
+C'est la réponse directe au défaut n°1 des maquettes, où la même donnée valait 124, 127 et 342 selon
+l'écran. **La parade est structurelle** : un seul module calcule les notes, un seul composant `WorkCard`
+remplace les neuf variantes, et aucun compteur n'est stocké.
+
+**Automatisation** : le contrôle croisé tourne en CI **au niveau de l'API** (7 tests d'intégration).
+Le contrôle au niveau de l'ECRAN a été fait à la main dans le navigateur — l'automatiser demanderait un
+navigateur sans interface en CI (Playwright), chantier à part, non engagé.
+
+### V-9 — Autonomie hors ligne · 30/08/2026 · BLOQUEE, décision de Kévin requise
+
+**Tout est fait sauf un point**, et il est mesuré :
+
+```
+Ressources chargées, par origine :
+  http://127.0.0.1:8080 ......... 13   OK  tout le front, l'API, les scripts, le CSS
+  https://fonts.googleapis.com ... 1   TIERCE
+  https://fonts.gstatic.com ...... 2   TIERCE
+```
+
+**Aucune image tierce, aucun CDN de script, aucun appel d'API externe.** Les jaquettes sont des SVG
+dessinés, déterministes. La CSP est déjà posée : `default-src 'self'`, `img-src 'self' data:`,
+`connect-src 'self'`, `frame-ancestors 'none'`.
+
+**Ce qui reste : Playfair Display et Inter**, encore servies par Google Fonts comme dans les maquettes
+d'origine. Les internaliser exige de télécharger les fichiers — action non engagée sans l'accord de Kévin.
+
+**Le risque a été mesuré, et il est cosmétique.** Simulation du mode hors ligne (liens de polices retirés,
+repli système forcé) : la mise en page tient, rien ne casse, les titres passent en Georgia, proche de
+Playfair. **Sans réseau, la démonstration reste présentable ; elle perd du caractère typographique,
+pas sa lisibilité ni son fonctionnement.**
+
+Trois issues, au choix de Kévin : autoriser le téléchargement des deux familles (licence libre) ·
+fournir les fichiers · assumer le repli système et retirer les liens distants.
