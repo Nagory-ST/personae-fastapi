@@ -48,7 +48,7 @@ Personae/
 | **L8** | **Les écrans** | ✅ **V-8** — **40 œuvres comparées écran ↔ base, aucun écart** |
 | **L9** | **Autonomie hors ligne** | 🟡 **BLOQUÉ — 3 requêtes tierces** (les polices). **Ta décision** |
 | L10 → L12 | Audit, QA, remise | ⬜ Non démarrés |
-| **Hors lot** | **Démo partagée par tunnel** (demande du 11/09) | 🟡 Mode `shared` **prouvé en exécution** · runbook écrit · **bloqué par ENV-003** (homelab injoignable) et par les étapes Cloudflare que seul Kévin peut faire |
+| **Hors lot** | **Démo partagée par tunnel** (demande du 11/09) | 🟡 Mode `shared` **prouvé** · runbook écrit · **en attente : Kévin répare le homelab (ENV-003) puis revient avec IP de la VM 101, accès SSH, compte Cloudflare** — liste exacte au journal, D-12 |
 
 **Ce qui tourne réellement**
 

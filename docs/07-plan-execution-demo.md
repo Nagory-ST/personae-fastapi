@@ -829,3 +829,30 @@ Ce n'est **pas** une mise en ligne au sens du GATE PRODUCTION tant que l'accès 
 personnes nommées par Access. **Le gate s'applique intégralement le jour où l'URL est ouverte sans
 authentification.** Ce que `shared` ne couvre pas et qui reste vrai : pas de limitation de débit, pas
 de sauvegarde (le jeu figé se restaure par `seed`), pas de monitoring.
+
+
+### Décision de Kévin du 11/09/2026 — D-12
+
+> « Je vais réparer mon homelab dans un premier temps, je reviens vers toi une fois que c'est bon
+> avec tous les détails. »
+
+**ENV-003 devient le préalable de la démo partagée**, et c'est Kévin qui s'en charge. Rien ne se
+déploie d'ici là — ni sur le PC, ni sur un VPS. Le mode `shared` est prêt et prouvé ; il attend
+une machine.
+
+**Ce dont la reprise a besoin — à fournir par Kévin quand le homelab répond :**
+
+| # | Information | Pourquoi |
+|---|---|---|
+| 1 | **Que `ping 192.168.1.37` et `ping 192.168.1.115` répondent** depuis ce PC | C'est la clôture d'ENV-003 : sans ça, rien d'autre ne compte |
+| 2 | **L'adresse IP de la VM 101** (« SaaS Dev ») | Elle est `[INCONNU]` partout dans le vault, y compris dans le schéma réseau du 07/09 |
+| 3 | **Un accès SSH depuis ce PC** : clé `~/.ssh/id_ed25519` en place et `ssh adm_mg@<ip-vm-101>` qui aboutit | Aucune clé n'existe sur ce PC au 11/09. Sans SSH, je ne peux ni déployer ni vérifier |
+| 4 | **Docker présent sur la VM** ou non | S'il n'y est pas, l'installation est une étape de plus, à faire avant la stack |
+| 5 | **Le compte Cloudflare créé, et le domaine rattaché** — ou la décision « domaine dédié » | Ce sont les étapes du runbook §2, que seul Kévin peut faire. Elles ne dépendent pas du homelab : elles peuvent se faire en parallèle de la réparation |
+
+Avec ces cinq éléments, la suite est : copier le dépôt sur la VM, `docker compose up -d` en mode
+`shared`, installer `cloudflared`, créer le tunnel, vérifier depuis un réseau extérieur. Le runbook
+§3 couvre tout ; ses commandes `cloudflared` passeront alors de NON VÉRIFIÉES à VÉRIFIÉES.
+
+**État laissé** : stack sur le PC en mode `demo`, arbre git propre au commit `9caafa0`.
+**P-VIVANT** : preuve d'exécution du 11/09, prochaine attendue avant le **25/09/2026**.
