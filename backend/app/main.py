@@ -12,7 +12,7 @@ from app.api.persons import router as persons_router
 from app.api.reviews import router as reviews_router
 from app.api.search import router as search_router
 from app.api.works import router as works_router
-from app.config import Environment, get_settings
+from app.config import get_settings
 from app.db import get_engine
 
 
@@ -29,16 +29,16 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    is_prod = settings.environment is Environment.PRODUCTION
 
     app = FastAPI(
         title="Personae API",
         version="0.1.0",
-        # Documentation interactive fermée en production : elle expose la
-        # cartographie complète de l'API. Ouverte en démo, c'est utile.
-        docs_url=None if is_prod else "/api/docs",
+        # Documentation interactive fermée dès que le service est exposé : elle
+        # livre la cartographie complète de l'API à quiconque tombe dessus.
+        # Ouverte sur la boucle locale, où elle est utile.
+        docs_url=None if settings.is_exposed else "/api/docs",
         redoc_url=None,
-        openapi_url=None if is_prod else "/api/openapi.json",
+        openapi_url=None if settings.is_exposed else "/api/openapi.json",
         lifespan=lifespan,
     )
 

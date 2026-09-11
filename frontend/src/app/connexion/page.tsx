@@ -6,15 +6,25 @@
  * public et la stack tourne en boucle locale. Devoir chercher un identifiant
  * pendant une présentation est un incident évitable.
  *
- * ⚠️ Ce bloc d'aide disparaît dès que l'environnement n'est plus `demo`.
+ * ⚠️ Ce bloc d'aide disparaît dès que le service est exposé (mode `shared` ou
+ * `production`) : c'est le backend qui le dit, via `/api/config`, et non une
+ * variable embarquée au build. Changer de mode ne demande donc jamais de
+ * reconstruire le front. Exposée, cette aide offrirait un accès authentifié à
+ * n'importe qui.
  */
 
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, ErreurApi } from '@/lib/api'
 import type { Utilisateur } from '@/lib/types'
+
+type ConfigPublique = {
+  mode: string
+  inscription_ouverte: boolean
+  aide_connexion_affichee: boolean
+}
 
 const COMPTES_DEMO = [
   { email: 'alexandre@example.org', role: 'compte de démonstration' },
@@ -30,6 +40,16 @@ export default function PageConnexion() {
   const [motDePasse, setMotDePasse] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
+  // Par défaut MASQUÉE : si `/api/config` ne répond pas, on n'affiche pas un
+  // mot de passe par erreur. L'aide n'apparaît que sur confirmation explicite.
+  const [aideAffichee, setAideAffichee] = useState(false)
+
+  useEffect(() => {
+    api
+      .get<ConfigPublique>('/config')
+      .then((config) => setAideAffichee(config.aide_connexion_affichee))
+      .catch(() => setAideAffichee(false))
+  }, [])
 
   async function soumettre(evenement: React.FormEvent) {
     evenement.preventDefault()
@@ -123,6 +143,7 @@ export default function PageConnexion() {
         </button>
       </form>
 
+      {aideAffichee && (
       <section
         className="rounded-lg border border-border"
         style={{ marginTop: 'var(--space-6)', padding: 'var(--card-padding)' }}
@@ -172,6 +193,7 @@ export default function PageConnexion() {
           aucune donnée personnelle réelle.
         </p>
       </section>
+      )}
     </div>
   )
 }

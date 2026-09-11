@@ -765,3 +765,67 @@ pas sa lisibilité ni son fonctionnement.**
 
 Trois issues, au choix de Kévin : autoriser le téléchargement des deux familles (licence libre) ·
 fournir les fichiers · assumer le repli système et retirer les liens distants.
+
+
+---
+
+## 11. Démo partagée par tunnel — demande de Kévin du 11/09/2026
+
+> « J'aimerais héberger cette démo quelque part pour qu'elle soit accessible via Internet pour mon
+> ami, quelque chose de simple sans coût particulier le temps du dev. » Puis : consultable **à tout
+> moment** depuis son PC, sans rien installer chez lui.
+
+**Décisions** : Cloudflare Tunnel + Access (URL HTTPS, code par e-mail, rien à installer côté ami) ·
+**inscription fermée** (les comptes fictifs suffisent, et un compte réel déclencherait l'obligation
+RGPD d'effacement self-service, non implémentée).
+
+**Ce que « à tout moment » implique, et le fait qui bloque** : une machine allumée en permanence, donc
+le homelab. **Le homelab est injoignable** — ping Proxmox et Pi 5 sans réponse, **ticket ENV-003 ouvert
+depuis le 07/08 (35 jours)**, aucune clé SSH sur le PC de travail. C'est un blocage P-ENV : rien de
+ce qui suit ne le contourne. Alternatives : le PC de Kévin (accessible seulement PC allumé) ou un VPS
+à ~4 €/mois (le « coût particulier » minimal).
+
+### Ce qui a été fait — indépendant de la machine
+
+**Un 4e état d'environnement, `ENVIRONMENT=shared`**, entre `demo` et `production`. Un seul prédicat,
+`settings.is_exposed`, commande tous les durcissements : impossible d'en oublier un en changeant de mode.
+
+**Preuve d'exécution, API relancée en mode `shared` le 11/09** :
+
+```
+$ curl /api/config
+{"mode":"shared","inscription_ouverte":false,"aide_connexion_affichee":false}
+
+  /api/docs              -> 404
+  /api/openapi.json      -> 404
+  POST /auth/inscription -> 404
+  compte « tentative » en base après le POST refusé : 0
+
+$ POST /auth/connexion  ->  set-cookie: personae_session=<jeton>; HttpOnly; Max-Age=1800;
+                                        Path=/; SameSite=lax; Secure
+```
+
+Le front lit `/api/config` à l'exécution et retire l'aide de connexion (comptes fictifs, mot de passe)
+quand `aide_connexion_affichee` est faux — **masquée par défaut** tant que l'API n'a pas répondu, pour
+ne jamais afficher un mot de passe par erreur. Une seule source de vérité, le backend : changer de mode
+ne demande pas de reconstruire le front.
+
+**4 tests unitaires** verrouillent le mode (11 au total), dont un qui vérifie qu'une **faute de frappe**
+dans `ENVIRONMENT` est refusée au démarrage plutôt que de retomber en silence sur le mode le plus ouvert.
+
+**Livrables** : `docs/RUNBOOK-DEMO-PARTAGEE.md` (étapes Kévin / étapes machine / vérifications /
+retrait / incidents, commandes `cloudflared` marquées NON VÉRIFIÉES — l'outil n'est installé nulle
+part) · `proxy/cloudflared/config.yml.example` (gabarit, secrets ignorés par git).
+
+### Ce que Kévin fait lui-même — non automatisable, et ça ne doit pas l'être
+
+Créer le compte Cloudflare · rattacher `netsystemsgroup.fr` (⚠️ déplace la gestion DNS de tout le
+domaine — vérifier les enregistrements existants avant, ou prendre un domaine dédié à ≈ 5–10 €/an) ·
+configurer Cloudflare Access avec l'adresse de l'ami · transmettre le mot de passe de démo de vive voix.
+
+### Doctrine
+
+Ce n'est **pas** une mise en ligne au sens du GATE PRODUCTION tant que l'accès est réservé à des
+personnes nommées par Access. **Le gate s'applique intégralement le jour où l'URL est ouverte sans
+authentification.** Ce que `shared` ne couvre pas et qui reste vrai : pas de limitation de débit, pas
+de sauvegarde (le jeu figé se restaure par `seed`), pas de monitoring.

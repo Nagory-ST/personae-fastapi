@@ -15,6 +15,27 @@ from app.db import get_session
 router = APIRouter(tags=["exploitation"])
 
 
+@router.get("/config")
+async def configuration_publique(
+    settings: Settings = Depends(get_settings),
+) -> dict:
+    """Ce que le front a besoin de savoir sur le mode courant. Public.
+
+    Une seule source de vérité : le backend. Le front s'y adapte à l'exécution
+    au lieu d'embarquer le mode au build — changer de mode ne demande donc
+    jamais de reconstruire l'image du front. Rien de sensible ici : le mode et
+    deux booléens d'affichage.
+    """
+    return {
+        "mode": settings.environment.value,
+        "inscription_ouverte": settings.inscription_ouverte,
+        # L'aide de connexion (comptes fictifs et mot de passe commun) n'a de
+        # sens que sur la boucle locale. Exposée, elle offrirait un accès
+        # authentifié à n'importe qui.
+        "aide_connexion_affichee": not settings.is_exposed,
+    }
+
+
 @router.get("/health")
 async def health(
     response: Response,

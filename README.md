@@ -48,6 +48,7 @@ Personae/
 | **L8** | **Les écrans** | ✅ **V-8** — **40 œuvres comparées écran ↔ base, aucun écart** |
 | **L9** | **Autonomie hors ligne** | 🟡 **BLOQUÉ — 3 requêtes tierces** (les polices). **Ta décision** |
 | L10 → L12 | Audit, QA, remise | ⬜ Non démarrés |
+| **Hors lot** | **Démo partagée par tunnel** (demande du 11/09) | 🟡 Mode `shared` **prouvé en exécution** · runbook écrit · **bloqué par ENV-003** (homelab injoignable) et par les étapes Cloudflare que seul Kévin peut faire |
 
 **Ce qui tourne réellement**
 
@@ -73,6 +74,10 @@ le seul qui sera montré.
 
 **Valider la DA** : ouvrir `design/planche-da.html` dans un navigateur. Elle est rendue avec les tokens
 réels — ce qui s'y voit est ce que le front utilisera.
+
+**Partager la démo avec le commanditaire** : `docs/RUNBOOK-DEMO-PARTAGEE.md`. Le mode `ENVIRONMENT=shared`
+durcit la stack (cookie `Secure`, doc API et inscription fermées, aide de connexion retirée) — prouvé.
+Ce qui bloque : **le homelab est HS (ENV-003, depuis le 07/08)**, et le compte Cloudflare est à créer par Kévin.
 
 **Deux réserves écrites, à ne pas oublier**
 1. Le workflow **GitHub Actions n'a jamais tourné** — le dépôt n'a aucun remote. La CI prouvée est `scripts/ci.sh`, en local.

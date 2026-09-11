@@ -1,0 +1,37 @@
+# =============================================================================
+# Cloudflare Tunnel — gabarit de configuration pour la DÉMO PARTAGÉE
+# =============================================================================
+# Copier en `config.yml` (ignoré par git) et remplir les deux valeurs marquées.
+#
+# Principe : `cloudflared` tourne SUR la machine qui héberge la stack et ouvre
+# une connexion SORTANTE vers Cloudflare. Aucun port n'est ouvert sur la box,
+# et la stack garde son bind sur 127.0.0.1 — le tunnel se branche dessus en
+# local. Le contrôle d'accès (Cloudflare Access) se configure dans le tableau
+# de bord Zero Trust, pas ici : c'est lui qui décide QUI peut atteindre l'URL.
+#
+# Ce fichier ne contient AUCUN secret : le jeton d'identité du tunnel est dans
+# le fichier de credentials référencé ci-dessous, lui aussi ignoré par git.
+# =============================================================================
+
+# Identifiant du tunnel, obtenu par `cloudflared tunnel create personae-demo`.
+tunnel: REMPLACER_PAR_L_ID_DU_TUNNEL
+
+# Fichier d'identité généré par la commande ci-dessus. Il est SECRET :
+# il ne se copie pas dans le dépôt, il ne s'envoie pas par message.
+credentials-file: /etc/cloudflared/REMPLACER_PAR_L_ID_DU_TUNNEL.json
+
+ingress:
+  # Le nom d'hôte public. Sous-domaine du domaine NSG, dédié à cette démo.
+  - hostname: personae-demo.netsystemsgroup.fr
+    # Le proxy Caddy de la stack, sur la boucle locale de CETTE machine.
+    service: http://127.0.0.1:8080
+    originRequest:
+      # La stack tourne en HTTP derrière le tunnel ; TLS est terminé par
+      # Cloudflare. Le cookie de session est `secure` (mode `shared`), ce qui
+      # est correct puisque le navigateur de l'ami parle en HTTPS.
+      noTLSVerify: true
+      connectTimeout: 10s
+
+  # Tout ce qui n'est pas le nom d'hôte ci-dessus est refusé. Obligatoire :
+  # cloudflared refuse de démarrer sans cette règle finale.
+  - service: http_status:404

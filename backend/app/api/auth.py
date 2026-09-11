@@ -30,6 +30,14 @@ async def inscription(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> AppUser:
+    if not settings.inscription_ouverte:
+        # 404 et non 403 : on ne confirme pas l'existence d'une route fermée.
+        # Le front n'affiche pas de formulaire d'inscription en mode exposé ;
+        # cette garde vaut pour un appel direct à l'API.
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Ressource introuvable."
+        )
+
     existe = (
         await session.execute(
             select(AppUser).where(

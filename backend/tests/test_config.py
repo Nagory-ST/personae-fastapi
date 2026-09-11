@@ -63,3 +63,39 @@ def test_dsn_ne_fuit_pas_dans_la_representation() -> None:
     settings = Settings(**VALID)
     assert "mot-de-passe-de-test" in settings.database_url  # il y est, normal
     assert "mot-de-passe-de-test" not in repr(settings)
+
+
+# --------------------------------------------------------------------------
+# Mode « démo partagée » (shared) — les durcissements doivent réellement
+# s'activer, sinon le mode n'est qu'un mot dans un fichier.
+# --------------------------------------------------------------------------
+
+
+def test_mode_demo_reste_ouvert() -> None:
+    settings = Settings(**VALID, environment="demo")
+    assert settings.is_exposed is False
+    assert settings.inscription_ouverte is True
+
+
+def test_mode_shared_est_expose_et_ferme_l_inscription() -> None:
+    """Dès que quelqu'un d'autre peut atteindre le service, tout se durcit.
+
+    L'inscription se ferme parce qu'un compte réel déclencherait l'obligation
+    d'effacement RGPD self-service, non implémentée en démonstration.
+    """
+    settings = Settings(**VALID, environment="shared")
+    assert settings.is_exposed is True
+    assert settings.inscription_ouverte is False
+
+
+def test_mode_production_est_expose() -> None:
+    settings = Settings(**VALID, environment="production")
+    assert settings.is_exposed is True
+    assert settings.inscription_ouverte is False
+
+
+def test_mode_inconnu_est_refuse() -> None:
+    """Une faute de frappe dans ENVIRONMENT ne doit pas retomber en silence
+    sur le mode le plus ouvert."""
+    with pytest.raises(ValidationError):
+        Settings(**VALID, environment="partage")

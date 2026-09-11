@@ -21,7 +21,7 @@ import bcrypt
 import jwt
 from fastapi import Response
 
-from app.config import Environment, Settings
+from app.config import Settings
 
 NOM_COOKIE = "personae_session"
 
@@ -85,10 +85,11 @@ def poser_cookie(response: Response, jeton: str, settings: Settings) -> None:
         # `Lax` laisse passer la navigation normale mais bloque l'envoi du
         # cookie sur une requête inter-site — la parade CSRF adaptée ici.
         samesite="lax",
-        # En démonstration, la stack est en HTTP sur la boucle locale : exiger
-        # `secure` empêcherait toute connexion. Il devient obligatoire en
-        # production, où TLS est une exigence du GATE PRODUCTION.
-        secure=settings.environment is Environment.PRODUCTION,
+        # Sur la boucle locale, la stack est en HTTP : exiger `secure`
+        # empêcherait toute connexion. Dès que le service est exposé — tunnel
+        # HTTPS partagé ou production — il y a du TLS devant, et le cookie ne
+        # doit plus jamais voyager en clair.
+        secure=settings.is_exposed,
         max_age=settings.jwt_access_token_minutes * 60,
         path="/",
     )
@@ -99,6 +100,6 @@ def retirer_cookie(response: Response, settings: Settings) -> None:
         key=NOM_COOKIE,
         httponly=True,
         samesite="lax",
-        secure=settings.environment is Environment.PRODUCTION,
+        secure=settings.is_exposed,
         path="/",
     )

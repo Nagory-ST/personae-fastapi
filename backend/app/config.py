@@ -28,8 +28,22 @@ class ImportMode(str, Enum):
 
 
 class Environment(str, Enum):
+    """Quatre états, du plus ouvert au plus fermé.
+
+    ``demo``        boucle locale, tout est ouvert : doc de l'API, comptes de
+                    démonstration affichés, inscription possible.
+    ``shared``      **démo partagée par tunnel HTTPS à des personnes identifiées**
+                    (Cloudflare Tunnel + Access, ou Tailscale). Ce n'est PAS une
+                    mise en ligne au sens du GATE PRODUCTION — mais ce n'est plus
+                    la boucle locale non plus : cookie ``secure``, doc fermée,
+                    inscription fermée, mot de passe de démo retiré de l'écran.
+    ``production``  exposition réelle : le GATE PRODUCTION (15 exigences)
+                    s'applique intégralement, aucun raccourci.
+    """
+
     DEMO = "demo"
     DEVELOPMENT = "development"
+    SHARED = "shared"
     PRODUCTION = "production"
 
 
@@ -95,6 +109,28 @@ class Settings(BaseSettings):
         seul endroit dans le code où l'on décide de sortir sur le réseau.
         """
         return self.import_mode is ImportMode.FROZEN
+
+    @property
+    def is_exposed(self) -> bool:
+        """Vrai dès que quelqu'un d'autre que Kévin peut atteindre le service.
+
+        C'est LA garde des durcissements : cookie ``secure`` (il y a du TLS
+        devant), documentation de l'API fermée, aide de connexion retirée.
+        Un seul prédicat pour tous, afin qu'aucun durcissement ne soit oublié
+        quand on passe d'un mode à l'autre.
+        """
+        return self.environment in (Environment.SHARED, Environment.PRODUCTION)
+
+    @property
+    def inscription_ouverte(self) -> bool:
+        """L'inscription n'est ouverte QUE sur la boucle locale.
+
+        Dès qu'une personne réelle peut créer un compte, l'effacement RGPD
+        self-service (Art. 17) devient dû (CDC §6bis). Il n'est pas implémenté
+        en démonstration : on ferme donc la porte plutôt que de laisser naître
+        une obligation qu'on ne peut pas honorer. Les comptes fictifs suffisent.
+        """
+        return not self.is_exposed
 
 
 @lru_cache
