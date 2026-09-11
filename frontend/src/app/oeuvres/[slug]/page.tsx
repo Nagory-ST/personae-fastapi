@@ -69,10 +69,31 @@ export default function PageFicheOeuvre() {
 
   async function changerStatut(statut: string) {
     try {
-      await api.put(`/works/${slug}/collection`, { statut })
+      // Cliquer sur le statut DÉJÀ actif le retire : l'œuvre sort de la
+      // collection. Sans ça, une sélection faite par erreur était définitive —
+      // on pouvait changer de statut, jamais revenir à « aucun ».
+      if (oeuvre?.mon_statut_collection === statut) {
+        await api.delete(`/works/${slug}/collection`)
+      } else {
+        await api.put(`/works/${slug}/collection`, { statut })
+      }
       recharger()
     } catch (e) {
       setErreur((e as ErreurApi).message)
+    }
+  }
+
+  async function retirerNote() {
+    setEnregistrement(true)
+    try {
+      await api.delete(`/works/${slug}/avis`)
+      // Même logique que pour l'enregistrement : on recharge, la moyenne
+      // affichée est celle que la base recalcule sans cet avis.
+      recharger()
+    } catch (e) {
+      setErreur((e as ErreurApi).message)
+    } finally {
+      setEnregistrement(false)
     }
   }
 
@@ -190,28 +211,47 @@ export default function PageFicheOeuvre() {
           )}
 
           {connecte && (
-            <div className="flex" style={{ gap: 'var(--space-2)' }}>
-              {STATUTS.map((statut) => {
-                const actif = oeuvre.mon_statut_collection === statut.code
-                return (
-                  <button
-                    key={statut.code}
-                    type="button"
-                    onClick={() => changerStatut(statut.code)}
-                    aria-pressed={actif}
-                    className="rounded-md border transition-colors"
-                    style={{
-                      padding: 'var(--space-2) var(--space-3)',
-                      fontSize: 'var(--text-meta)',
-                      borderColor: actif ? 'var(--color-accent)' : 'var(--color-border)',
-                      color: actif ? 'var(--color-accent)' : 'var(--color-text-secondary)',
-                      background: actif ? 'var(--color-surface-glass)' : 'transparent',
-                    }}
-                  >
-                    {statut.libelle}
-                  </button>
-                )
-              })}
+            <div className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
+              <div className="flex" style={{ gap: 'var(--space-2)' }}>
+                {STATUTS.map((statut) => {
+                  const actif = oeuvre.mon_statut_collection === statut.code
+                  return (
+                    <button
+                      key={statut.code}
+                      type="button"
+                      onClick={() => changerStatut(statut.code)}
+                      aria-pressed={actif}
+                      // Le libellé accessible dit ce que le clic va FAIRE, pas
+                      // seulement l'état : un lecteur d'écran annonce « retirer ».
+                      aria-label={
+                        actif
+                          ? `${statut.libelle} — sélectionné, cliquer pour retirer de ma collection`
+                          : statut.libelle
+                      }
+                      title={actif ? 'Cliquer à nouveau pour retirer' : undefined}
+                      className="rounded-md border transition-colors"
+                      style={{
+                        padding: 'var(--space-2) var(--space-3)',
+                        fontSize: 'var(--text-meta)',
+                        borderColor: actif ? 'var(--color-accent)' : 'var(--color-border)',
+                        color: actif ? 'var(--color-accent)' : 'var(--color-text-secondary)',
+                        background: actif ? 'var(--color-surface-glass)' : 'transparent',
+                      }}
+                    >
+                      {statut.libelle}
+                    </button>
+                  )
+                })}
+              </div>
+              {/* Indication visible, pas seulement au survol : l'utilisateur
+                  doit savoir qu'un choix se défait, sans avoir à le deviner. */}
+              <span
+                style={{ fontSize: 'var(--text-micro)', color: 'var(--color-text-secondary)' }}
+              >
+                {oeuvre.mon_statut_collection
+                  ? 'Dans ma collection — cliquer à nouveau sur le statut pour la retirer.'
+                  : 'Choisir un statut pour ajouter à ma collection.'}
+              </span>
             </div>
           )}
         </div>
@@ -289,6 +329,7 @@ export default function PageFicheOeuvre() {
               valeurInitiale={oeuvre.ma_note}
               avisInitial={oeuvre.mon_avis}
               onEnregistrer={enregistrerNote}
+              onRetirer={retirerNote}
               enCours={enregistrement}
             />
           </div>

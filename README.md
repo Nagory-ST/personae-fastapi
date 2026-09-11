@@ -45,7 +45,7 @@ Personae/
 | **L5** | **Jeu de données de démo** | 🟡 **V-5 — mécanique prouvée** sur un jeu **provisoire** : tu fourniras le tien (D-11) |
 | **L6** | **API backend** | ✅ **V-6** — 26 routes, **39 tests verts**, cohérence des chiffres vérifiée contre la base |
 | **L7** | **Socle front + navigation** | ✅ **V-7** — 10 écrans, 0 erreur console, **XSS échappé** |
-| **L8** | **Les écrans** | ✅ **V-8** — **40 œuvres comparées écran ↔ base, aucun écart** |
+| **L8** | **Les écrans** | ✅ **V-8** — **40 œuvres comparées écran ↔ base, aucun écart** · 11/09 : **retrait d'une sélection** (statut et note), prouvé dans le navigateur |
 | **L9** | **Autonomie hors ligne** | 🟡 **BLOQUÉ — 3 requêtes tierces** (les polices). **Ta décision** |
 | L10 → L12 | Audit, QA, remise | ⬜ Non démarrés |
 | **Hors lot** | **Démo partagée par tunnel** (demande du 11/09) | 🟡 Mode `shared` **prouvé** · runbook écrit · **en attente : Kévin répare le homelab (ENV-003) puis revient avec IP de la VM 101, accès SSH, compte Cloudflare** — liste exacte au journal, D-12 |

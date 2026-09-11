@@ -856,3 +856,59 @@ Avec ces cinq éléments, la suite est : copier le dépôt sur la VM, `docker co
 
 **État laissé** : stack sur le PC en mode `demo`, arbre git propre au commit `9caafa0`.
 **P-VIVANT** : preuve d'exécution du 11/09, prochaine attendue avant le **25/09/2026**.
+
+
+---
+
+## 12. Retrait d'une sélection — demande de Kévin du 11/09/2026
+
+> « Je veux qu'il soit possible de retirer les sélections, pour permettre aux utilisateurs de faire
+> des modifications mais aussi de l'enlever en cas d'erreur de leur part. »
+
+**Le défaut, constaté par Kévin lui-même** : sur la fiche Œuvre, les trois statuts de collection se
+sélectionnaient, mais **rien ne permettait de revenir à « aucun »**. Cliquer sur le statut actif le
+renvoyait tel quel. Une sélection faite par erreur était définitive. L'API savait déjà retirer une
+entrée (`DELETE`, lot L6) — c'est le front qui ne l'appelait jamais.
+
+**Preuve que le besoin est réel, trouvée par le contrôle d'empreinte** : avant toute modification,
+l'empreinte du jeu différait de la référence. Cause : une entrée `Alexandre → Mad Max : Fury Road →
+consumed` datée du 11/09 — **le clic de Kévin sur « Vu / lu »**, visible sur sa capture d'écran. Il a
+testé, n'a pas pu défaire, et a demandé la fonction. Au passage, **c'est le premier clic physique
+humain prouvé sur l'application** — une réserve du journal V-7 tombe.
+
+### Ce qui a été fait
+
+1. **Bascule des statuts** : cliquer sur le statut **déjà actif** appelle `DELETE` et retire l'œuvre
+   de la collection ; cliquer sur un autre statut le remplace. Une indication visible sous les boutons
+   dit l'état et ce qu'un clic va faire (« Dans ma collection — cliquer à nouveau sur le statut pour
+   la retirer » / « Choisir un statut pour ajouter à ma collection »). Le libellé accessible du bouton
+   actif annonce « cliquer pour retirer » — un lecteur d'écran l'entend, pas seulement un survol.
+2. **Retrait de la note** — même intention, même écran, même « en cas d'erreur » : un bouton
+   secondaire « Retirer ma note » apparaît **uniquement s'il y a une note à retirer**. Sans lui, une
+   note posée par mégarde restait dans la moyenne pour toujours.
+
+### Preuves d'exécution — navigateur, connecté en Alexandre, 11/09
+
+```
+Mad Max : Fury Road (l'entrée de Kévin)
+  état 0   actif = « Vu / lu »        indication : Dans ma collection — cliquer à nouveau…
+  clic sur « Vu / lu »        →  actif = aucun      indication : Choisir un statut pour ajouter…
+  clic sur « À voir / à lire » →  actif = « À voir »  indication : Dans ma collection…
+  re-clic « À voir / à lire » →  actif = aucun      indication : Choisir un statut…
+
+Le Septième Sceau (aucune note d'Alexandre dans le jeu)
+  avant     8,6 sur 2 avis   bouton « Retirer ma note » : absent    principal : « Enregistrer »
+  note 3,5  6,9 sur 3 avis   bouton « Retirer ma note » : PRÉSENT   principal : « Modifier ma note »
+  retrait   8,6 sur 2 avis   bouton « Retirer ma note » : absent    principal : « Enregistrer »
+
+Console : aucune erreur.
+Empreinte du jeu après : d0fff76b… — identique à la référence (55 entrées, 101 avis).
+```
+
+**Deux tests d'intégration** verrouillent l'aller-retour côté API : le compteur du profil monte de un
+puis redescend, la fiche ne porte plus de statut, **un second retrait est refusé (404)** — pas un 200
+menteur ; et une note retirée sort de la moyenne, qui revient exactement à sa valeur d'avant.
+(41 tests d'intégration au total.)
+
+**Pilotage** : par `.click()` DOM, comme documenté au journal V-7 — les clics synthétiques de l'outil
+n'atteignent pas les éléments ici. Le clic physique, lui, est désormais prouvé par Kévin.

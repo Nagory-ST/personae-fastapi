@@ -291,3 +291,76 @@ async def test_accueil_connecte_montre_les_comptes_suivis(
     accueil = (await client_connecte.get("/accueil")).json()
     assert accueil["activite"], "le compte de démonstration suit deux comptes"
     assert all(a["work"]["title"] for a in accueil["activite"])
+
+
+# --------------------------------------------------------------------------
+# Retrait — une sélection faite par erreur doit pouvoir se défaire
+# --------------------------------------------------------------------------
+
+
+async def test_ajouter_puis_retirer_de_la_collection_laisse_les_compteurs_justes(
+    client_connecte: AsyncClient, session: AsyncSession
+) -> None:
+    """Le front bascule : cliquer sur le statut actif appelle DELETE.
+
+    Ce test vérifie que l'aller-retour est propre : le compteur du profil
+    monte de un puis redescend, la fiche ne porte plus de statut, et un second
+    retrait est refusé (il n'y a plus rien à retirer). L'œuvre est choisie
+    hors de la collection seedée du compte de démonstration.
+    """
+    slug = "le-septieme-sceau"
+    identifiant = (
+        await session.execute(
+            text("SELECT id FROM app_user WHERE pseudo = 'Alexandre'")
+        )
+    ).scalar_one()
+
+    avant = (await client_connecte.get(f"/users/{identifiant}/profil")).json()
+    assert (await client_connecte.get(f"/works/{slug}")).json()[
+        "mon_statut_collection"
+    ] is None
+
+    ajout = await client_connecte.put(
+        f"/works/{slug}/collection", json={"statut": "consumed"}
+    )
+    assert ajout.status_code == 200
+    pendant = (await client_connecte.get(f"/users/{identifiant}/profil")).json()
+    assert pendant["nb_collection"] == avant["nb_collection"] + 1
+    assert pendant["nb_vus"] == avant["nb_vus"] + 1
+    assert (await client_connecte.get(f"/works/{slug}")).json()[
+        "mon_statut_collection"
+    ] == "consumed"
+
+    retrait = await client_connecte.delete(f"/works/{slug}/collection")
+    assert retrait.status_code == 200
+    apres = (await client_connecte.get(f"/users/{identifiant}/profil")).json()
+    assert apres["nb_collection"] == avant["nb_collection"]
+    assert apres["nb_vus"] == avant["nb_vus"]
+    assert (await client_connecte.get(f"/works/{slug}")).json()[
+        "mon_statut_collection"
+    ] is None
+
+    # Plus rien à retirer : le refus est explicite, pas un 200 menteur.
+    assert (
+        await client_connecte.delete(f"/works/{slug}/collection")
+    ).status_code == 404
+
+
+async def test_retirer_sa_note_la_sort_de_la_moyenne(
+    client_connecte: AsyncClient,
+) -> None:
+    """Une note posée par mégarde ne doit pas rester dans la moyenne."""
+    slug = "le-septieme-sceau"
+    avant = (await client_connecte.get(f"/works/{slug}")).json()
+    assert avant["ma_note"] is None
+
+    await client_connecte.put(f"/works/{slug}/avis", json={"rating": 2.0})
+    pendant = (await client_connecte.get(f"/works/{slug}")).json()
+    assert pendant["ma_note"] == "2.0"
+    assert pendant["rating_count"] == avant["rating_count"] + 1
+
+    assert (await client_connecte.delete(f"/works/{slug}/avis")).status_code == 200
+    apres = (await client_connecte.get(f"/works/{slug}")).json()
+    assert apres["ma_note"] is None
+    assert apres["rating_count"] == avant["rating_count"]
+    assert apres["rating_average"] == avant["rating_average"]

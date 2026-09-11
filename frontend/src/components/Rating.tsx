@@ -99,11 +99,14 @@ export function SaisieNote({
   valeurInitiale,
   avisInitial,
   onEnregistrer,
+  onRetirer,
   enCours,
 }: {
   valeurInitiale: string | null
   avisInitial: string | null
   onEnregistrer: (note: number, avis: string) => void
+  /** Retire la note existante. N'est proposé que s'il y en a une. */
+  onRetirer?: () => void
   enCours: boolean
 }) {
   const [note, setNote] = useState<number>(
@@ -164,21 +167,45 @@ export function SaisieNote({
         aria-label="Votre avis"
       />
 
-      <button
-        type="submit"
-        disabled={enCours}
-        className="self-start rounded-md font-semibold transition-colors"
-        style={{
-          padding: 'var(--btn-padding)',
-          fontSize: 'var(--text-ui)',
-          background: 'var(--btn-bg-primary)',
-          color: 'var(--btn-fg-primary)',
-          opacity: enCours ? 0.45 : 1,
-          cursor: enCours ? 'not-allowed' : 'pointer',
-        }}
-      >
-        {enCours ? 'Enregistrement…' : valeurInitiale ? 'Modifier ma note' : 'Enregistrer'}
-      </button>
+      <div className="flex items-center" style={{ gap: 'var(--space-4)' }}>
+        <button
+          type="submit"
+          disabled={enCours}
+          className="rounded-md font-semibold transition-colors"
+          style={{
+            padding: 'var(--btn-padding)',
+            fontSize: 'var(--text-ui)',
+            background: 'var(--btn-bg-primary)',
+            color: 'var(--btn-fg-primary)',
+            opacity: enCours ? 0.45 : 1,
+            cursor: enCours ? 'not-allowed' : 'pointer',
+          }}
+        >
+          {enCours ? 'Enregistrement…' : valeurInitiale ? 'Modifier ma note' : 'Enregistrer'}
+        </button>
+
+        {/* Le retrait n'existe que s'il y a quelque chose à retirer. Bouton
+            secondaire, volontairement discret : c'est une correction d'erreur,
+            pas une action courante — mais elle doit exister. Sans elle, une
+            note posée par mégarde restait dans la moyenne pour toujours. */}
+        {valeurInitiale && onRetirer && (
+          <button
+            type="button"
+            onClick={onRetirer}
+            disabled={enCours}
+            className="transition-colors hover:text-[var(--color-danger)]"
+            style={{
+              fontSize: 'var(--text-meta)',
+              color: 'var(--color-text-secondary)',
+              textDecoration: 'underline',
+              textUnderlineOffset: 3,
+              cursor: enCours ? 'not-allowed' : 'pointer',
+            }}
+          >
+            Retirer ma note
+          </button>
+        )}
+      </div>
     </form>
   )
 }
