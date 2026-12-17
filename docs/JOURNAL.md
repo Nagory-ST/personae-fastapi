@@ -11,8 +11,8 @@
 - Fait : commit des docs du 23/09 (`728d9ec`), `.gitattributes` LF + renormalisation de 27 fichiers commités en CRLF (`3a70c1b`, diff hors fins de ligne = `.gitattributes` seul), tag `avant-reprise-20261217`, dossier `backend;C` supprimé, README marqué archive (`c164f7e`).
 - Scan de secrets sur tout l'historique : 0 clé réelle (seules les valeurs factices CI) ; témoin positif `demo-personae-2026` trouvé (15).
 - Abandonné sur décision : point 2 (vérif. de schéma dans `/api/health`) — code archivé.
-- En attente Kévin : créer le dépôt privé, pousser (commandes données dans la conversation).
-- Niveau d'audit : Léger. NON TESTÉ : push distant.
+- Push : dépôt privé `Nagory-ST/personae-fastapi` (créé par Kévin), `main` = 39c0a22 + tag `avant-reprise-20261217` [PROUVÉ 17/12 : `git ls-remote origin`, API GitHub `private: true`]. Méthode : `git bundle` depuis le PC (aucun identifiant GitHub dans le shell distant), push depuis l'espace Claude ; README auto-généré par GitHub écrasé par `--force-with-lease` verrouillé sur son commit.
+- Niveau d'audit : Léger. NON TESTÉ : aucun.
 
 ## Erreurs → cause → solution
 - Reprise d'un projet depuis le coffre alors qu'une version plus récente vivait ailleurs (GitHub + Supabase, 03/10) → le portage n'avait été consigné ni dans le coffre ni dans la mémoire → au démarrage d'une reprise, lister les dépôts distants du compte (`list_repos <nom>`) et les projets d'hébergement avant de croire le coffre.
