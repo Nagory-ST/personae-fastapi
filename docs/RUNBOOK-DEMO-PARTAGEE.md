@@ -22,7 +22,7 @@ l'ordre de préférence :
 
 | Machine | État au 11/09/2026 | Verdict |
 |---|---|---|
-| **Homelab — VM 101 « SaaS Dev »** | 🔴 **Injoignable.** Ping Proxmox (192.168.1.37) et Pi 5 (192.168.1.115) sans réponse. **Ticket ENV-003 ouvert depuis le 07/08** — 35 jours. Pas de clé SSH sur le PC de travail | **La bonne cible, mais ENV-003 d'abord.** Cause possible notée au ticket : le PC n'est peut-être pas sur le LAN de la maison |
+| **Homelab — VM 101 « SaaS Dev »** | 🟠 **Joignable, non authentifié (11/09/2026).** ~~Ping sans réponse~~ : c'était une mauvaise adresse (192.168.1.x dans le vault) ; le node répond en **192.168.0.37** (ENV-003 fermé). Reste : aucune clé SSH autorisée ni jeton API (**ENV-006**), Pi .115 instable (**ENV-005**), IP de la VM 101 [INCONNU] | **La bonne cible, mais ENV-006 d'abord.** |
 | **PC de Kévin** | 🟢 Stack fonctionnelle (arrêtée depuis 11 jours, `docker compose up -d` suffit) | **Utilisable tout de suite**, mais la démo n'est accessible que PC allumé. Ce n'est pas « à tout moment » |
 | **VPS à ~4 €/mois** (Hetzner CX22, OVH Starter) | — | Seule option « à tout moment » si le homelab reste HS. C'est le « coût particulier » minimal : à décider, pas à subir |
 

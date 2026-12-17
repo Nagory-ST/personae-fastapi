@@ -844,7 +844,7 @@ une machine.
 
 | # | Information | Pourquoi |
 |---|---|---|
-| 1 | **Que `ping 192.168.1.37` et `ping 192.168.1.115` répondent** depuis ce PC | C'est la clôture d'ENV-003 : sans ça, rien d'autre ne compte |
+| 1 | ~~Que `ping 192.168.1.37` et `.115` répondent~~ **Fait le 11/09/2026** : `ping 192.168.0.37` → 2 ms (l'adresse du vault était fausse, ENV-003 fermé). Nouveau prérequis : **accès authentifié** au node (clé SSH ou jeton API, ENV-006) | Sans accès authentifié, la VM 101 reste [INCONNU] |
 | 2 | **L'adresse IP de la VM 101** (« SaaS Dev ») | Elle est `[INCONNU]` partout dans le vault, y compris dans le schéma réseau du 07/09 |
 | 3 | **Un accès SSH depuis ce PC** : clé `~/.ssh/id_ed25519` en place et `ssh adm_mg@<ip-vm-101>` qui aboutit | Aucune clé n'existe sur ce PC au 11/09. Sans SSH, je ne peux ni déployer ni vérifier |
 | 4 | **Docker présent sur la VM** ou non | S'il n'y est pas, l'installation est une étape de plus, à faire avant la stack |
@@ -912,3 +912,73 @@ menteur ; et une note retirée sort de la moyenne, qui revient exactement à sa 
 
 **Pilotage** : par `.click()` DOM, comme documenté au journal V-7 — les clics synthétiques de l'outil
 n'atteignent pas les éléments ici. Le clic physique, lui, est désormais prouvé par Kévin.
+
+---
+
+## 13. Changement de moteur Docker et re-preuve de vie — 23/09/2026
+
+> Kévin : « ok j'ai enlevé docker desktop, peux-tu remonter mes docker du vault dans ma machine debian »
+
+**Ce qui a changé sous le projet.** Docker Desktop a été désinstallé du PC. Le moteur Docker vit
+désormais dans la **VM WSL2 `Debian`** (Debian 13 trixie, systemd PID 1, service `docker` `enabled`,
+serveur 29.8.1, Compose v5.5.1). La ligne « Cible d'exécution : **Docker Desktop** local PC » du
+README est donc périmée — corrigée le même jour.
+
+**Ce que ça a coûté, et qui n'était écrit nulle part.** Les volumes de Docker Desktop vivaient dans sa
+VM `docker-desktop-data`, supprimée avec lui. Au premier contrôle, `docker volume ls` renvoyait **une
+liste vide** : `personae_pgdata` n'existait plus. La base est repartie de zéro. **Aucune sauvegarde
+n'existait** — NF-06 avait été remplacée au CDC par « un script de reset/reseed prouvé » (CA-D2), et ce
+script relève de L10-L12, **non démarrés**. Le reseed a donc été fait à la main, et c'est précisément
+ce que CA-D2 demande d'automatiser.
+
+**Le piège qui a failli passer pour un succès.** Après remontage, les 4 conteneurs étaient `healthy` et
+`/api/health` répondait `{"status":"ok","database":"up"}` — sur une base **sans une seule table**. Le
+plan d'adressage a par ailleurs dû bouger : le backend du Site NSG occupe déjà `127.0.0.1:8000`, donc
+`API_PORT` passe à **8001** (`.env`, sauvegarde `.env.bak-20260923`).
+
+### Séquence de remise en route — à reprendre telle quelle
+
+```
+docker compose up -d --build                          # 4/4 conteneurs, base VIDE
+docker compose exec -T api alembic upgrade head       # -> revision 4d6074f85400, 26 tables
+docker compose exec -T api python -m app.seed.seed    # -> 40 oeuvres · 71 personnes · 101 avis · 12 relations
+```
+
+### Preuves d'exécution — 23/09/2026
+
+```
+CONTENU DE LA BASE (psql, apres reseed)
+  oeuvres=40  personnes=71  avis=101  entrees_collection=55  comptes=4
+  -> 55 entrees et 101 avis : les chiffres exacts du journal du 11/09 (§12)
+
+EMPREINTE DU JEU
+  d0fff76b0dd9eeaae063c061ed78c81776f5d9431f5a49871867c757c77170fb
+  -> IDENTIQUE a la reference du 11/09, apres destruction totale de la base
+     et sur un moteur Docker entierement different.
+
+SMOKE P-HTTP (depuis Windows, code + taille du corps)
+  http://127.0.0.1:8080/              200    11 400 octets
+  http://127.0.0.1:8080/api/health    200       115 octets
+  http://127.0.0.1:8080/api/works     200     4 798 octets
+```
+
+**Ce que ces preuves établissent réellement.** Le déterminisme du jeu de données (L5) n'est plus
+seulement vérifié par la CI sur une même machine : il vient de survivre à une **reconstruction complète
+de la base sur un autre moteur Docker**, douze jours plus tard, à l'octet près. C'est la propriété que
+CA-D2 cherchait à garantir. Ce qu'elles n'établissent pas : rien n'a été **cliqué** ce jour-là — les
+écrans ne sont pas re-validés visuellement, seul le service est prouvé debout.
+
+**P-VIVANT** : dernière preuve d'exécution le 11/09, celle-ci le 23/09 — **12 jours**, le projet est
+resté dans la fenêtre des 14 jours. Il n'a jamais basculé en `NON PROUVÉ`.
+
+### Trois défauts trouvés en passant — aucun n'est corrigé
+
+| # | Défaut | Pourquoi ça compte |
+|---|---|---|
+| **A** | **Le mode dégradé E-07 n'est pas implémenté.** L'ADR (`02-architecture-proposee.md` §E-07) écrit : « l'API **refuse de démarrer** si la révision ≠ head ». Dans les faits elle a démarré `healthy` sur une base **sans aucune table**, en annonçant `database: up` | Le healthcheck teste la **connexion**, pas le **schéma**. Le jour d'une démo, un `docker compose up` sur un volume perdu donnerait 4/4 `healthy` puis des 500 en direct devant le commanditaire — exactement le mode de défaillance que E-07 était censé rendre impossible |
+| **B** | **`git status` est illisible** : 30 fichiers modifiés, **7 927 insertions pour 7 927 suppressions**. En ignorant les fins de ligne il ne reste que **2 fichiers, 1 ligne chacun**. Cause : aucun `.gitattributes`, `core.autocrlf` non défini, et le dépôt est désormais manipulé par un git **Linux** (WSL) là où il l'était par un git **Windows** | Du bruit CRLF à ce volume **masque le vrai travail**. Les 2 seules modifications réelles sont les mises à jour ENV-003 → ENV-006 du 11/09, **toujours non committées** au 23/09 |
+| **C** | Un dossier **`backend;C` vide** traîne à la racine depuis le 30/08 — artefact d'une commande PowerShell où `;` a été lu comme séparateur | Cosmétique, mais il apparaît dans toute exploration du projet et fait douter de l'arborescence |
+
+**Réserve inchangée** : le dépôt n'a toujours **aucun remote** (`git remote -v` → vide). Tout ce projet
+ne vit qu'à un seul endroit, sur ce disque. La perte des volumes du 23/09 est un rappel de ce que ça
+implique.

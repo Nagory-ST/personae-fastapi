@@ -1,11 +1,16 @@
 # Personae
 
-> Projet ouvert le **19/08/2026**. Statut au **30/08/2026** : 🟢 **EN CONSTRUCTION — 9 lots sur 13. La démo tourne de bout en bout.**
-> Le code existe désormais : dépôt git, stack Docker qui tourne, schéma de données réversible prouvé.
+> Projet ouvert le **19/08/2026**. Statut au **23/09/2026** : 🟢 **EN CONSTRUCTION — 9 lots sur 13. La démo tourne de bout en bout.**
+> Le code existe : dépôt git, stack Docker qui tourne, schéma de données réversible prouvé.
 > Plan d'exécution et journal des preuves : **`docs/07-plan-execution-demo.md`**.
-> **Démo accessible sur http://127.0.0.1:8080** [PROUVÉ 30/08/2026 : 4/4 conteneurs healthy · 10 écrans servis · 40 œuvres en base]
+> **Démo accessible sur http://127.0.0.1:8080** [PROUVÉ 23/09/2026 : 4/4 conteneurs healthy · smoke P-HTTP 200/11 400 octets · 40 œuvres, 101 avis en base · empreinte du jeu identique à la référence du 11/09]
 
-## Ce que Personae est — au 30/08/2026
+> ⚠️ **23/09/2026 — le moteur Docker a changé.** Docker Desktop a été désinstallé du PC ; Docker vit
+> désormais dans la **VM WSL2 `Debian`**. Les volumes de Docker Desktop sont **perdus** : la base a été
+> reconstruite de zéro. **`docker compose up` ne suffit plus** — voir « Remettre la démo en route »
+> ci-dessous, et le journal §13 pour les preuves et les 3 défauts trouvés.
+
+## Ce que Personae est — au 23/09/2026
 
 | Point | Valeur | Statut |
 |---|---|---|
@@ -15,7 +20,7 @@
 | Cible du prochain livrable | **DÉMO pré-prod locale**, pas un service exploité | [DÉCIDÉ 19/08 — D-1] |
 | Périmètre domaines | **Films/Séries + Livres** · personnes : **auteurs + acteurs** | [DÉCIDÉ 19/08 — D-2] |
 | Hors périmètre démo | Débats, musique, podcasts, vidéos, documentaires, quiz, MP, badges | [DÉCIDÉ 19/08 — D-2/D-3] |
-| Cible d'exécution | **Docker Desktop local PC, loopback strict.** Pas le homelab | [DÉCLARÉ] |
+| Cible d'exécution | ~~Docker Desktop local PC~~ → **Docker dans la VM WSL2 `Debian`, loopback strict.** Pas le homelab. Les ports `127.0.0.1` restent joignables depuis Windows (localhost forwarding WSL2) | [PROUVÉ 23/09/2026] |
 | Données de démo | Fictives, ou réelles mais libres de droit | [DÉCIDÉ 19/08 — D-6] |
 | Stack | Proposée dans l'ADR, **non gelée** (dépend des arbitrages) | [PROPOSÉ] |
 | Public de la démo | Le commanditaire — partenaire de conception, pas un prospect | [DÉCIDÉ 19/08 — D-5] |
@@ -50,17 +55,29 @@ Personae/
 | L10 → L12 | Audit, QA, remise | ⬜ Non démarrés |
 | **Hors lot** | **Démo partagée par tunnel** (demande du 11/09) | 🟡 Mode `shared` **prouvé** · runbook écrit · **en attente : Kévin répare le homelab (ENV-003) puis revient avec IP de la VM 101, accès SSH, compte Cloudflare** — liste exacte au journal, D-12 |
 
-**Ce qui tourne réellement**
+**Ce qui tourne réellement** [PROUVÉ 23/09/2026]
 
 ```
-personae-proxy-1  healthy  127.0.0.1:8080->8080/tcp   <- point d'entrée de la démo
+personae-proxy-1  up       127.0.0.1:8080->8080/tcp   <- point d'entrée de la démo
 personae-web-1    healthy  3001/tcp                    (front Next.js)
-personae-api-1    healthy  127.0.0.1:8000->8000/tcp
+personae-api-1    healthy  127.0.0.1:8001->8000/tcp    <- 8001 depuis le 23/09 (8000 pris par le Site NSG)
 personae-db-1     healthy  5432/tcp                    (non publié)
 ```
 
 **Ouvrir la démo : http://127.0.0.1:8080** — comptes de démonstration proposés sur l'écran de connexion
 (mot de passe commun `demo-personae-2026`, comptes fictifs).
+
+**Remettre la démo en route** (obligatoire après toute perte de volume — l'API démarre `healthy` même
+sur une base vide, cf. défaut A du journal §13) :
+
+```bash
+docker compose up -d --build
+docker compose exec -T api alembic upgrade head
+docker compose exec -T api python -m app.seed.seed
+```
+
+Contrôle : l'empreinte affichée doit valoir `d0fff76b…`. Si elle diffère, le jeu n'est pas celui de la
+référence. Depuis Windows, tout `docker` s'invoque via `wsl -d Debian -- docker ...`.
 
 **Vérifier soi-même** : `bash scripts/ci.sh` — 6 étapes : secrets non versionnés, lint, format, tests,
 **contraste WCAG des tokens**, **déterminisme et intégrité du jeu de données**. La CI recharge réellement
