@@ -75,9 +75,11 @@ export function Distribution({
         const barre = (
           <>
             <span
+              className="barre-note"
               style={{
                 display: 'block',
                 width: '100%',
+                animationDelay: `${d.tranche * 25}ms`,
                 height: `${Math.max((d.nombre / maximum) * 100, 2)}%`,
                 background:
                   d.nombre > 0 ? 'var(--color-accent)' : 'var(--color-decor-muted)',

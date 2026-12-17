@@ -14,24 +14,32 @@
  * même jaquette, et la CSP `img-src 'self' data:` reste intacte.
  */
 
-type Teinte = { fond: string; motif: string }
+/** Genres qui ont leur couleur dans les tokens (`--genre-<clé>-fond/-encre`). */
+const GENRES_COLORES = new Set([
+  'science-fiction',
+  'fantasy',
+  'drame',
+  'thriller',
+  'policier',
+  'horreur',
+  'romance',
+])
 
-/** Couleurs à plat tirées de la palette de la DA (pas de dégradé). */
-const TEINTES: Record<string, Teinte> = {
-  'science-fiction': { fond: '#0B132B', motif: '#E9B1A6' },
-  fantasy: { fond: '#1C2541', motif: '#F2D6D6' },
-  drame: { fond: '#2A1F26', motif: '#9C889D' },
-  thriller: { fond: '#1A0F0A', motif: '#E9B1A6' },
-  policier: { fond: '#121A24', motif: '#9C889D' },
-  horreur: { fond: '#1A0C0E', motif: '#F87171' },
-  romance: { fond: '#2B1A22', motif: '#F2D6D6' },
+/** Clé de couleur d'un genre : la sienne s'il en a une, sinon `defaut`. */
+export function cleGenre(genre: string | null | undefined): string {
+  return genre && GENRES_COLORES.has(genre) ? genre : 'defaut'
 }
-const TEINTE_PAR_DEFAUT: Teinte = { fond: '#1C2541', motif: '#E9B1A6' }
+
+/** Couleurs d'un genre, lues dans les tokens (vérifiées par check_contrast.py). */
+export function couleursGenre(genre: string | null | undefined) {
+  const cle = cleGenre(genre)
+  return { fond: `var(--genre-${cle}-fond)`, encre: `var(--genre-${cle}-encre)` }
+}
 
 const LIBELLES_TYPE: Record<string, string> = { book: 'Livre', film: 'Film', serie: 'Série' }
 
 /** Motif de genre, dans la moitié basse de la couverture. */
-function Motif({ genre, couleur }: { genre: string | null; couleur: string }) {
+export function Motif({ genre, couleur }: { genre: string | null; couleur: string }) {
   const trait = { stroke: couleur, strokeWidth: 1.2, fill: 'none' }
   switch (genre) {
     case 'science-fiction':
@@ -179,7 +187,7 @@ export function Jaquette({
   largeur?: number
   hauteur?: number
 }) {
-  const { fond, motif } = (genre && TEINTES[genre]) || TEINTE_PAR_DEFAUT
+  const { fond, encre: motif } = couleursGenre(genre)
   const corps = titre.length <= 10 ? 22 : titre.length <= 28 ? 18 : 15
   const texte = lignes(titre, Math.floor(118 / (corps * 0.5)), 4)
   const marge = type === 'book' ? 22 : 16
@@ -204,13 +212,17 @@ export function Jaquette({
           place : l'empreinte du titre le tourne et le décale un peu, sans
           aucun aléatoire (une rangée de SF ne montre pas six copies). */}
       <g transform={`translate(${decalage} 0) rotate(${rotation} 75 155)`}>
-        <Motif genre={genre} couleur={motif} />
+        {/* Groupe animé au survol de la carte (globals.css, .jaquette-motif) :
+            le transform CSS vit ici, pas sur le groupe placé juste au-dessus. */}
+        <g className="jaquette-motif">
+          <Motif genre={genre} couleur={motif} />
+        </g>
       </g>
       <text
         fontFamily="var(--font-display)"
         fontWeight="600"
         fontSize={corps}
-        fill="#F0E6E6"
+        fill="var(--color-text)"
       >
         {texte.map((ligne, i) => (
           <tspan key={i} x={marge} y={haut + i * corps * 1.15}>
@@ -224,7 +236,6 @@ export function Jaquette({
         fontFamily="var(--font-ui)"
         fontSize="11"
         fill={motif}
-        opacity="0.9"
       >
         {libelleType}
       </text>

@@ -64,6 +64,30 @@
   --color-decor-muted: var(--p-mauve-decor);
 
   /* ---------------------------------------------------------------------
+   * GENRES (lot V, 17/12) — retour de Kévin : « trop uniforme, fait
+   * application de garage ». Chaque genre a sa couleur de COUVERTURE (fond)
+   * et son ENCRE (motif, type écrit, liseré au survol). Couleurs à plat,
+   * sourdes, jamais fluo ; l'encre tient 4,5:1 sur son fond (vérifié par
+   * check_contrast.py) parce qu'elle porte le mot « Livre / Film / Série ».
+   * ------------------------------------------------------------------- */
+  --genre-science-fiction-fond: #0e3238;
+  --genre-science-fiction-encre: #7fd1c7;
+  --genre-fantasy-fond: #1d3527;
+  --genre-fantasy-encre: #a9d6a0;
+  --genre-drame-fond: #3a1b25;
+  --genre-drame-encre: #e9b1a6;
+  --genre-thriller-fond: #2d2412;
+  --genre-thriller-encre: #e8c170;
+  --genre-policier-fond: #1b2836;
+  --genre-policier-encre: #a7c0d8;
+  --genre-horreur-fond: #2b0d10;
+  --genre-horreur-encre: #f59393;
+  --genre-romance-fond: #3a1c2d;
+  --genre-romance-encre: #f2b8c9;
+  --genre-defaut-fond: #1c2541;
+  --genre-defaut-encre: #e9b1a6;
+
+  /* ---------------------------------------------------------------------
    * TYPOGRAPHIE — 7 tailles. Le code des maquettes en comptait 15, dont
    * du 7 px. Plancher absolu : 11 px.
    * ------------------------------------------------------------------- */

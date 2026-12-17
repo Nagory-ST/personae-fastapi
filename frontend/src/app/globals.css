@@ -134,3 +134,205 @@
     overflow: hidden;
   }
 }
+
+/* =============================================================================
+ * Mouvement (lot V, 17/12/2026) — retour de Kévin : « plus dynamique, moins
+ * fade, sans perdre la fluidité ». Règles :
+ *   - seulement transform et opacity (composités par le GPU, jamais de saut
+ *     de mise en page) ;
+ *   - 120 à 280 ms, sortie douce ; rien ne boucle ;
+ *   - tout ce qui réagit au survol réagit aussi au focus clavier ;
+ *   - tout s'éteint si le système demande moins d'animations.
+ * ========================================================================== */
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Glissement sans fondu : un texte ne passe jamais par une opacité réduite,
+ * donc son contraste tient à chaque instant (axe l'a relevé le 17/12). */
+@keyframes glissement {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes monter {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@layer components {
+  /* Chaque page arrive en fondu léger plutôt que d'apparaître d'un bloc. */
+  .contenu > :first-child {
+    animation: glissement var(--motion-slow) var(--ease-out) both;
+  }
+
+  /* --- Carte d'œuvre ------------------------------------------------------ */
+  /* Seule la COUVERTURE apparaît en fondu, décalée selon le rang ; le titre
+   * et la note sont lisibles dès le premier instant. */
+  .carte-jaquette {
+    /* « backwards » et non « both » : une animation terminée qui garderait
+     * son état final écraserait le transform du survol. */
+    animation: apparition var(--motion-slow) var(--ease-out) backwards;
+    animation-delay: inherit;
+    display: block;
+    border-radius: var(--radius-md);
+    transition:
+      transform var(--motion-base) var(--ease-out),
+      outline-color var(--motion-base) var(--ease-out);
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+  }
+  .carte-jaquette .jaquette-motif {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform var(--motion-slow) var(--ease-panel);
+  }
+  .carte-titre {
+    color: var(--color-text);
+    transition: color var(--motion-base) var(--ease-out);
+  }
+  /* Survol ET focus : la couverture se soulève, un liseré à la couleur du
+   * genre l'entoure, son motif tourne d'un cran, le titre prend l'encre. */
+  .carte-oeuvre:hover .carte-jaquette,
+  .carte-oeuvre:focus-visible .carte-jaquette {
+    transform: translateY(-6px);
+    outline-color: var(--encre);
+  }
+  .carte-oeuvre:hover .jaquette-motif,
+  .carte-oeuvre:focus-visible .jaquette-motif {
+    transform: rotate(-8deg) scale(1.1);
+  }
+  .carte-oeuvre:hover .carte-titre,
+  .carte-oeuvre:focus-visible .carte-titre {
+    color: var(--encre);
+  }
+  .carte-oeuvre:active .carte-jaquette {
+    transform: translateY(-3px) scale(0.98);
+  }
+  /* Le liseré remplace l'anneau de focus générique sur la carte. */
+  .carte-oeuvre:focus-visible {
+    outline: none;
+  }
+
+  /* --- Rangées défilantes --------------------------------------------------- */
+  .rangee {
+    position: relative;
+  }
+  .rangee-zone {
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 2px;
+    /* La carte soulevée au survol ne doit pas être rognée en haut. */
+    padding-top: 8px;
+    margin-top: -8px;
+    scrollbar-width: thin;
+  }
+  .rangee-fleche {
+    display: none;
+  }
+  @media (min-width: 1024px) and (hover: hover) {
+    .rangee-fleche {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: 96px;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-full);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+      opacity: 0;
+      transform: scale(0.9);
+      transition:
+        opacity var(--motion-base) var(--ease-out),
+        transform var(--motion-base) var(--ease-out);
+    }
+    .rangee-fleche-g {
+      left: -20px;
+    }
+    .rangee-fleche-d {
+      right: -20px;
+    }
+    .rangee:hover .rangee-fleche:not(:disabled),
+    .rangee-fleche:focus-visible {
+      opacity: 1;
+      transform: none;
+    }
+    .rangee-fleche:hover {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+  }
+
+  /* --- Fiche : bandeau à la couleur du genre ------------------------------- */
+  .fiche-bandeau {
+    position: relative;
+    height: 96px;
+    border-radius: var(--radius-lg);
+    background: var(--fond);
+    overflow: hidden;
+    animation: apparition var(--motion-slow) var(--ease-out) both;
+  }
+  .fiche-bandeau svg {
+    position: absolute;
+    right: -40px;
+    top: -120px;
+    width: 420px;
+    height: auto;
+  }
+  .fiche-entete > .fiche-jaquette {
+    margin-top: -72px;
+    position: relative;
+  }
+  @media (min-width: 768px) {
+    .fiche-bandeau {
+      height: 132px;
+    }
+    .fiche-entete > .fiche-jaquette {
+      margin-top: -100px;
+    }
+  }
+
+  /* --- Petits retours d'action --------------------------------------------- */
+  .barre-note {
+    transform-origin: bottom;
+    animation: monter 420ms var(--ease-panel) both;
+  }
+  .annonces > div {
+    animation: glissement var(--motion-base) var(--ease-out) both;
+  }
+  .bouton-presse {
+    transition:
+      transform var(--motion-fast) var(--ease-out),
+      border-color var(--motion-base) var(--ease-out),
+      color var(--motion-base) var(--ease-out);
+  }
+  .bouton-presse:active {
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

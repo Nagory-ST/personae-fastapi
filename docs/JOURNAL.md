@@ -63,3 +63,12 @@
 - Un « Annuler » qui recrée au lieu de restaurer passe tous les tests de « contenu » : comparer la LIGNE (id, dates) avant/après.
 - Une source marquée dans un jeu de données devient une mention légale publiée dès qu'un pied de page la calcule.
 - Un jeton signé avec le secret de session doit avoir une audience distincte, sinon il ouvre une session.
+
+## 17/12/2026 — lot V (couleurs et mouvement)
+- Retour de Kévin après montage Docker sur son PC (image du front construite : l'écart « NON TESTÉ » du lot B est levé) : « trop uniforme, fait application de garage, ajouter des animations sans perdre la fluidité ».
+- Livré : couleur de couverture + encre par genre (tokens, 16 paires de contraste ajoutées et vérifiées), survol des cartes (levée, liseré à l'encre du genre, motif qui tourne, titre coloré ; idem au focus clavier), rangées avec arrêt sur carte et flèches (ordinateur, seulement si débordement), bandeau coloré en tête de fiche, histogramme qui monte, apparition des couvertures en cascade, `prefers-reduced-motion` respecté.
+- Preuves [PROUVÉ 17/12] : E2E 73/73 aux 4 largeurs (+4 : survol, absence de flèche sans débordement, flèche qui avance, mouvement réduit), contrastes 27/27, empreinte intacte.
+
+## Erreurs → cause → solution (lot V)
+- axe a relevé des contrastes en échec sur Explorer → il mesurait les textes en plein fondu d'apparition → fondu sur la couverture seule, glissement sans opacité pour les textes.
+- Survol muet si l'animation d'apparition finit en `both` → l'état final d'une animation écrase le transform du survol → `backwards` (preuve négative faite).

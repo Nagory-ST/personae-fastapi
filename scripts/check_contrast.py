@@ -34,6 +34,22 @@ PAIRES = [
     ("--color-danger", "--color-bg", "erreur sur fond", 4.5),
     ("--color-warning", "--color-bg", "avertissement sur fond", 4.5),
     ("--btn-fg-primary", "--btn-bg-primary", "texte de bouton primaire", 4.5),
+    ("--genre-science-fiction-encre", "--genre-science-fiction-fond", "encre science-fiction sur couverture", 4.5),
+    ("--color-text", "--genre-science-fiction-fond", "titre sur couverture science-fiction", 4.5),
+    ("--genre-fantasy-encre", "--genre-fantasy-fond", "encre fantasy sur couverture", 4.5),
+    ("--color-text", "--genre-fantasy-fond", "titre sur couverture fantasy", 4.5),
+    ("--genre-drame-encre", "--genre-drame-fond", "encre drame sur couverture", 4.5),
+    ("--color-text", "--genre-drame-fond", "titre sur couverture drame", 4.5),
+    ("--genre-thriller-encre", "--genre-thriller-fond", "encre thriller sur couverture", 4.5),
+    ("--color-text", "--genre-thriller-fond", "titre sur couverture thriller", 4.5),
+    ("--genre-policier-encre", "--genre-policier-fond", "encre policier sur couverture", 4.5),
+    ("--color-text", "--genre-policier-fond", "titre sur couverture policier", 4.5),
+    ("--genre-horreur-encre", "--genre-horreur-fond", "encre horreur sur couverture", 4.5),
+    ("--color-text", "--genre-horreur-fond", "titre sur couverture horreur", 4.5),
+    ("--genre-romance-encre", "--genre-romance-fond", "encre romance sur couverture", 4.5),
+    ("--color-text", "--genre-romance-fond", "titre sur couverture romance", 4.5),
+    ("--genre-defaut-encre", "--genre-defaut-fond", "encre defaut sur couverture", 4.5),
+    ("--color-text", "--genre-defaut-fond", "titre sur couverture defaut", 4.5),
 ]
 
 

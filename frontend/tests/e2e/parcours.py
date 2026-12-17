@@ -185,6 +185,35 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     retour.wait_for()
     b.check("genre=thriller" in (retour.get_attribute("href") or ""), f"retour avec filtre : {retour.get_attribute('href')}")
 
+    # 5 ter. Lot V — mouvement : survol, flèches de rangée, préférence système
+    p.goto(URL)
+    attendre(p)
+    p.wait_for_timeout(700)  # fin des apparitions
+    jaq = p.locator("a.carte-oeuvre .carte-jaquette").first
+    avant = jaq.evaluate("e => getComputedStyle(e).transform")
+    p.locator("a.carte-oeuvre").first.hover()
+    p.wait_for_timeout(400)
+    apres = jaq.evaluate("e => getComputedStyle(e).transform")
+    b.check(avant in ("none", "matrix(1, 0, 0, 1, 0, 0)") and apres != avant, f"survol : la couverture se soulève ({apres})")
+    # À 1440 px les rangées de six tiennent : pas de flèche, à raison. À 1024 px
+    # elles débordent, les flèches doivent apparaître.
+    b.check(p.get_by_role("button", name="Œuvres suivantes").count() == 0, "1440 px : rangée sans débordement, sans flèche")
+    p.set_viewport_size({"width": 1024, "height": 768})
+    p.wait_for_timeout(300)
+    zone = p.locator(".rangee-zone").first
+    p.locator(".rangee").first.hover()
+    suivante = p.get_by_role("button", name="Œuvres suivantes").first
+    if suivante.count() and suivante.is_enabled():
+        suivante.click()
+        p.wait_for_timeout(700)
+        b.check(zone.evaluate("e => e.scrollLeft") > 0, "flèche : la rangée avance")
+    else:
+        b.check(False, "flèche « Œuvres suivantes » absente à 1024 px")
+    p.emulate_media(reduced_motion="reduce")
+    duree = jaq.evaluate("e => parseFloat(getComputedStyle(e).transitionDuration)")
+    b.check(duree < 0.01, f"mouvement réduit respecté ({duree}s)")
+    p.emulate_media(reduced_motion="no-preference")
+
     # 6. Téléphone : barre d'onglets visible, barre latérale masquée
     p.set_viewport_size({"width": 375, "height": 812})
     p.goto(URL + "oeuvres/blade-runner")

@@ -11,11 +11,15 @@
  * ni d'une valeur écrite en dur (CA-D3).
  */
 
+'use client'
+
 import Link from 'next/link'
+import { useEffect, useRef, useState } from 'react'
 import { formaterNote } from '@/lib/api'
 import type { WorkBref } from '@/lib/types'
 import { IconeType } from './Icon'
-import { Jaquette } from './Jaquette'
+import { Icon } from './Icon'
+import { couleursGenre, Jaquette } from './Jaquette'
 
 type Variante = 'default' | 'compact'
 
@@ -23,9 +27,12 @@ export function WorkCard({
   oeuvre,
   variante = 'default',
   complement,
+  rang = 0,
 }: {
   oeuvre: WorkBref
   variante?: Variante
+  /** Position dans la liste : décale légèrement l'apparition (plafonnée). */
+  rang?: number
   /** Emplacement libre : statut de collection, rôle tenu, date de lecture… */
   complement?: React.ReactNode
 }) {
@@ -36,10 +43,17 @@ export function WorkCard({
   return (
     <Link
       href={`/oeuvres/${oeuvre.slug}`}
-      className="group flex flex-col rounded-lg transition-colors"
-      style={{ gap: 'var(--space-2)', width: largeur }}
+      className="carte-oeuvre group flex flex-col rounded-lg"
+      style={
+        {
+          gap: 'var(--space-2)',
+          width: largeur,
+          '--encre': couleursGenre(oeuvre.genre).encre,
+          animationDelay: `${Math.min(rang, 10) * 35}ms`,
+        } as React.CSSProperties
+      }
     >
-      <span className="transition-opacity group-hover:opacity-90">
+      <span className="carte-jaquette">
         <Jaquette
           titre={oeuvre.title}
           type={oeuvre.type}
@@ -50,7 +64,7 @@ export function WorkCard({
       </span>
 
       <span
-        className="font-display transition-colors group-hover:text-[var(--color-accent-hover)]"
+        className="carte-titre font-display"
         style={{
           fontSize: compacte ? 'var(--text-ui)' : 'var(--text-heading)',
           lineHeight: 'var(--leading-title)',
@@ -98,25 +112,81 @@ export function GrilleOeuvres({
 }) {
   return (
     <div className="flex flex-wrap" style={{ gap: 'var(--space-6)' }}>
-      {oeuvres.map((oeuvre) => (
-        <WorkCard key={oeuvre.id} oeuvre={oeuvre} variante={variante} />
+      {oeuvres.map((oeuvre, i) => (
+        <WorkCard key={oeuvre.id} oeuvre={oeuvre} variante={variante} rang={i} />
       ))}
     </div>
   )
 }
 
-/** Rangée horizontale défilante — utilisée par les sélections de l'accueil. */
+/**
+ * Rangée horizontale défilante — sélections de l'accueil.
+ *
+ * Lot V : arrêt net sur chaque carte (scroll-snap) et, sur ordinateur, deux
+ * flèches qui avancent d'un écran (Netflix, Apple TV, Letterboxd). Les flèches
+ * n'existent que si la rangée déborde, et s'éteignent en bout de course.
+ */
 export function RangeeOeuvres({ oeuvres }: { oeuvres: WorkBref[] }) {
+  const zone = useRef<HTMLDivElement>(null)
+  const [bords, setBords] = useState({ debut: true, fin: true })
+
+  useEffect(() => {
+    const el = zone.current
+    if (!el) return
+    const mesurer = () =>
+      setBords({
+        debut: el.scrollLeft <= 2,
+        fin: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2,
+      })
+    mesurer()
+    el.addEventListener('scroll', mesurer, { passive: true })
+    window.addEventListener('resize', mesurer)
+    return () => {
+      el.removeEventListener('scroll', mesurer)
+      window.removeEventListener('resize', mesurer)
+    }
+  }, [oeuvres])
+
+  const defiler = (sens: 1 | -1) =>
+    zone.current?.scrollBy({ left: sens * zone.current.clientWidth * 0.85, behavior: 'smooth' })
+
   return (
-    <div
-      className="flex overflow-x-auto"
-      style={{ gap: 'var(--space-5)', paddingBottom: 'var(--space-2)' }}
-    >
-      {oeuvres.map((oeuvre) => (
-        <div key={oeuvre.id} style={{ flex: '0 0 auto' }}>
-          <WorkCard oeuvre={oeuvre} />
-        </div>
-      ))}
+    <div className="rangee">
+      <div
+        ref={zone}
+        className="rangee-zone flex overflow-x-auto"
+        style={{ gap: 'var(--space-5)', paddingBottom: 'var(--space-2)' }}
+      >
+        {oeuvres.map((oeuvre, i) => (
+          <div key={oeuvre.id} style={{ flex: '0 0 auto', scrollSnapAlign: 'start' }}>
+            <WorkCard oeuvre={oeuvre} rang={i} />
+          </div>
+        ))}
+      </div>
+      {!(bords.debut && bords.fin) && (
+        <>
+          <button
+            type="button"
+            className="rangee-fleche rangee-fleche-g"
+            onClick={() => defiler(-1)}
+            disabled={bords.debut}
+            aria-label="Œuvres précédentes"
+          >
+            <Icon nom="back" taille={18} />
+          </button>
+          <button
+            type="button"
+            className="rangee-fleche rangee-fleche-d"
+            onClick={() => defiler(1)}
+            disabled={bords.fin}
+            aria-label="Œuvres suivantes"
+          >
+            <span style={{ display: 'inline-flex', transform: 'scaleX(-1)' }}>
+              <Icon nom="back" taille={18} />
+            </span>
+          </button>
+        </>
+      )}
     </div>
   )
 }
