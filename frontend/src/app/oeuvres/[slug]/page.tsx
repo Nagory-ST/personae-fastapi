@@ -9,197 +9,194 @@
  * viennent tous de l'API, qui les calcule au même endroit (CA-D3).
  */
 
-"use client";
+'use client'
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { EnTeteSection } from "@/components/AppShell";
-import { EtatChargement, EtatErreur, EtatVide } from "@/components/Etats";
-import { IconeType } from "@/components/Icon";
-import { couleursGenre, Jaquette, Motif } from "@/components/Jaquette";
-import { BoutonRetour, useTitrePage } from "@/components/Navigation";
-import { useAnnonce } from "@/components/Toast";
-import { Distribution, Note, SaisieNote } from "@/components/Rating";
-import { GrilleOeuvres, WorkCard } from "@/components/WorkCard";
-import { api, ErreurApi, formaterDate, formaterNote } from "@/lib/api";
-import type { PersonBref, Utilisateur, WorkDetail } from "@/lib/types";
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { useCallback, useEffect, useState } from 'react'
+import { EnTeteSection } from '@/components/AppShell'
+import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
+import { IconeType } from '@/components/Icon'
+import { couleursGenre, Jaquette, Motif } from '@/components/Jaquette'
+import { useHalo } from '@/components/Halo'
+import { BoutonRetour, useTitrePage } from '@/components/Navigation'
+import { useAnnonce } from '@/components/Toast'
+import { Distribution, Note, SaisieNote } from '@/components/Rating'
+import { GrilleOeuvres, WorkCard } from '@/components/WorkCard'
+import { api, ErreurApi, formaterDate, formaterNote } from '@/lib/api'
+import type { PersonBref, Utilisateur, WorkDetail } from '@/lib/types'
 
-type ReponseAnnulable = { jeton_annulation: string | null };
+type ReponseAnnulable = { jeton_annulation: string | null }
 
 const STATUTS = [
-  { code: "to_consume", libelle: "À voir / à lire" },
-  { code: "consumed", libelle: "Vu / lu" },
-  { code: "dropped", libelle: "Abandonné" },
-] as const;
+  { code: 'to_consume', libelle: 'À voir / à lire' },
+  { code: 'consumed', libelle: 'Vu / lu' },
+  { code: 'dropped', libelle: 'Abandonné' },
+] as const
 
 export default function PageFicheOeuvre() {
-  const { slug } = useParams<{ slug: string }>();
-  const annoncer = useAnnonce();
-  const [oeuvre, setOeuvre] = useState<WorkDetail | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [connecte, setConnecte] = useState(false);
-  const [enregistrement, setEnregistrement] = useState(false);
-  const [occupe, setOccupe] = useState(false);
+  const { slug } = useParams<{ slug: string }>()
+  const annoncer = useAnnonce()
+  const [oeuvre, setOeuvre] = useState<WorkDetail | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [connecte, setConnecte] = useState(false)
+  const [enregistrement, setEnregistrement] = useState(false)
+  const [occupe, setOccupe] = useState(false)
   // Tranche de l'histogramme choisie : filtre la liste des avis (IMDb, Babelio
   // et Goodreads le font tous ; la démo affichait un histogramme inerte).
-  const [tranche, setTranche] = useState<number | null>(null);
-  const [synopsisDeplie, setSynopsisDeplie] = useState(false);
-  const [genresDeplies, setGenresDeplies] = useState(false);
-  useTitrePage(oeuvre?.title);
+  const [tranche, setTranche] = useState<number | null>(null)
+  const [synopsisDeplie, setSynopsisDeplie] = useState(false)
+  const [genresDeplies, setGenresDeplies] = useState(false)
+  useTitrePage(oeuvre?.title)
+  // La lumière de la page prend la couleur du genre de l'œuvre.
+  useHalo(oeuvre?.genres[0]?.slug)
 
   const recharger = useCallback(() => {
     return api
       .get<WorkDetail>(`/works/${slug}`)
       .then(setOeuvre)
-      .catch((e: ErreurApi) => setErreur(e.message));
-  }, [slug]);
+      .catch((e: ErreurApi) => setErreur(e.message))
+  }, [slug])
 
   useEffect(() => {
-    recharger();
+    recharger()
     api
-      .get<Utilisateur | null>("/auth/session")
+      .get<Utilisateur | null>('/auth/session')
       .then((u) => setConnecte(u !== null))
-      .catch(() => setConnecte(false));
-  }, [recharger]);
+      .catch(() => setConnecte(false))
+  }, [recharger])
 
   async function enregistrerNote(note: number, avis: string) {
-    setEnregistrement(true);
+    setEnregistrement(true)
     try {
-      const premiere = oeuvre?.ma_note == null;
+      const premiere = oeuvre?.ma_note == null
       await api.put(`/works/${slug}/avis`, {
         rating: note,
         body: avis || null,
-      });
-      annoncer(premiere ? "Note enregistrée." : "Note modifiée.");
+      })
+      annoncer(premiere ? 'Note enregistrée.' : 'Note modifiée.')
       // On RECHARGE la fiche au lieu de patcher l'état local : la moyenne
       // affichée reste ainsi celle que la base calcule, jamais une valeur
       // reconstituée côté navigateur qui pourrait diverger.
-      recharger();
+      recharger()
     } catch (e) {
-      setErreur((e as ErreurApi).message);
+      setErreur((e as ErreurApi).message)
     } finally {
-      setEnregistrement(false);
+      setEnregistrement(false)
     }
   }
 
   async function changerStatut(statut: string) {
-    if (occupe) return;
-    setOccupe(true);
+    if (occupe) return
+    setOccupe(true)
     // Cliquer sur le statut DÉJÀ actif le retire : l'œuvre sort de la
     // collection. Sans ça, une sélection faite par erreur était définitive —
     // on pouvait changer de statut, jamais revenir à « aucun ».
-    const retrait = oeuvre?.mon_statut_collection === statut;
+    const retrait = oeuvre?.mon_statut_collection === statut
     try {
       const reponse = retrait
         ? await api.delete<ReponseAnnulable>(`/works/${slug}/collection`)
         : await api.put<ReponseAnnulable>(`/works/${slug}/collection`, {
             statut,
-          });
+          })
       // Attendu : le clic suivant doit partir de l'état RÉEL.
-      await recharger();
-      const nom = oeuvre?.title ?? "";
-      const libelle = STATUTS.find((s) => s.code === statut)?.libelle;
+      await recharger()
+      const nom = oeuvre?.title ?? ''
+      const libelle = STATUTS.find((s) => s.code === statut)?.libelle
       // « Annuler » remet la ligne À L'IDENTIQUE (date de visionnage, coups de
       // cœur) grâce à l'instantané signé renvoyé par l'API ; sans instantané,
       // il n'y avait rien avant : on retire.
-      const jeton = reponse.jeton_annulation;
+      const jeton = reponse.jeton_annulation
       annoncer(
         retrait
           ? `« ${nom} » retiré de ma collection.`
           : `« ${nom} » ajouté à ma collection : ${libelle}.`,
         async () => {
           try {
-            if (jeton) await api.post("/annulations", { jeton });
-            else await api.delete(`/works/${slug}/collection`);
-            await recharger();
+            if (jeton) await api.post('/annulations', { jeton })
+            else await api.delete(`/works/${slug}/collection`)
+            await recharger()
           } catch (e) {
-            setErreur((e as ErreurApi).message);
+            setErreur((e as ErreurApi).message)
           }
         },
-      );
+      )
     } catch (e) {
-      setErreur((e as ErreurApi).message);
+      setErreur((e as ErreurApi).message)
     } finally {
-      setOccupe(false);
+      setOccupe(false)
     }
   }
 
   async function retirerNote() {
-    setEnregistrement(true);
+    setEnregistrement(true)
     try {
-      const { jeton_annulation: jeton } = await api.delete<ReponseAnnulable>(
-        `/works/${slug}/avis`,
-      );
+      const { jeton_annulation: jeton } = await api.delete<ReponseAnnulable>(`/works/${slug}/avis`)
       if (jeton) {
         // L'avis revient avec sa date et son identifiant d'origine : il ne
         // remonte pas en tête du fil des abonnés comme un avis neuf.
-        annoncer(`Note retirée de « ${oeuvre?.title ?? ""} ».`, async () => {
+        annoncer(`Note retirée de « ${oeuvre?.title ?? ''} ».`, async () => {
           try {
-            await api.post("/annulations", { jeton });
-            await recharger();
+            await api.post('/annulations', { jeton })
+            await recharger()
           } catch (e) {
-            setErreur((e as ErreurApi).message);
+            setErreur((e as ErreurApi).message)
           }
-        });
+        })
       }
       // Même logique que pour l'enregistrement : on recharge, la moyenne
       // affichée est celle que la base recalcule sans cet avis.
-      recharger();
+      recharger()
     } catch (e) {
-      setErreur((e as ErreurApi).message);
+      setErreur((e as ErreurApi).message)
     } finally {
-      setEnregistrement(false);
+      setEnregistrement(false)
     }
   }
 
   if (erreur && !oeuvre) {
-    return erreur.includes("introuvable") ? (
+    return erreur.includes('introuvable') ? (
       <EtatVide
         titre="Cette œuvre n'existe pas"
         message="Le lien est peut-être erroné, ou l'œuvre ne fait pas partie du jeu de démonstration."
-        action={{ libelle: "Explorer le catalogue", href: "/explorer" }}
+        action={{ libelle: 'Explorer le catalogue', href: '/explorer' }}
       />
     ) : (
       <EtatErreur message={erreur} />
-    );
+    )
   }
-  if (!oeuvre) return <EtatChargement lignes={4} />;
+  if (!oeuvre) return <EtatChargement lignes={4} />
 
-  const genrePrincipal = oeuvre.genres[0]?.slug ?? null;
-  const groupes = groupesCredits(oeuvre.credits);
+  const genrePrincipal = oeuvre.genres[0]?.slug ?? null
+  const groupes = groupesCredits(oeuvre.credits)
   const titreCredits =
-    oeuvre.type === "book"
+    oeuvre.type === 'book'
       ? groupes.length === 1 && groupes[0].personnes.length === 1
-        ? "Auteur"
-        : "Auteurs"
-      : "Équipe et distribution";
+        ? 'Auteur'
+        : 'Auteurs'
+      : 'Équipe et distribution'
   const avisAffiches =
     tranche === null
       ? oeuvre.avis
-      : oeuvre.avis.filter((a) => Math.floor(Number(a.rating)) === tranche);
-  const GENRES_VISIBLES = 4;
-  const genresVisibles = genresDeplies
-    ? oeuvre.genres
-    : oeuvre.genres.slice(0, GENRES_VISIBLES);
-  const synopsisLong = (oeuvre.synopsis?.length ?? 0) > 320;
+      : oeuvre.avis.filter((a) => Math.floor(Number(a.rating)) === tranche)
+  const GENRES_VISIBLES = 4
+  const genresVisibles = genresDeplies ? oeuvre.genres : oeuvre.genres.slice(0, GENRES_VISIBLES)
+  const synopsisLong = (oeuvre.synopsis?.length ?? 0) > 320
   const acces = [
-    oeuvre.relations.length > 0 && { id: "liens", libelle: "Liens" },
-    oeuvre.credits.length > 0 && { id: "credits", libelle: titreCredits },
-    { id: "avis", libelle: `Avis (${oeuvre.avis.length})` },
+    oeuvre.relations.length > 0 && { id: 'liens', libelle: 'Liens' },
+    oeuvre.credits.length > 0 && { id: 'credits', libelle: titreCredits },
+    { id: 'avis', libelle: `Avis (${oeuvre.avis.length})` },
     oeuvre.similaires.length > 0 && {
-      id: "similaires",
-      libelle: "Dans le même esprit",
+      id: 'similaires',
+      libelle: 'Dans le même esprit',
     },
-  ].filter(Boolean) as { id: string; libelle: string }[];
+  ].filter(Boolean) as { id: string; libelle: string }[]
 
   return (
-    <article className="flex flex-col" style={{ gap: "var(--space-12)" }}>
-      <BoutonRetour
-        repli={{ href: "/explorer", libelle: "Explorer le catalogue" }}
-      />
+    <article className="flex flex-col" style={{ gap: 'var(--space-12)' }}>
+      <BoutonRetour repli={{ href: '/explorer', libelle: 'Explorer le catalogue' }} />
 
-      <div className="flex flex-col" style={{ gap: "var(--space-4)" }}>
+      <div className="flex flex-col" style={{ gap: 'var(--space-4)' }}>
         {/* Bandeau à la couleur du genre, motif agrandi (Letterboxd met une
           image de fond ; ici, aucune image tierce). Purement décoratif :
           aucun texte dessus, donc aucun contraste à tenir. */}
@@ -208,15 +205,12 @@ export default function PageFicheOeuvre() {
           aria-hidden="true"
           style={
             {
-              "--fond": couleursGenre(genrePrincipal).fond,
+              '--fond': couleursGenre(genrePrincipal).fond,
             } as React.CSSProperties
           }
         >
           <svg viewBox="0 100 150 120">
-            <Motif
-              genre={genrePrincipal}
-              couleur={couleursGenre(genrePrincipal).encre}
-            />
+            <Motif genre={genrePrincipal} couleur={couleursGenre(genrePrincipal).encre} />
           </svg>
         </div>
 
@@ -231,68 +225,57 @@ export default function PageFicheOeuvre() {
             />
           </div>
 
-          <div
-            className="flex flex-col"
-            style={{ gap: "var(--space-4)", flex: 1, minWidth: 0 }}
-          >
+          <div className="flex flex-col" style={{ gap: 'var(--space-4)', flex: 1, minWidth: 0 }}>
             <div>
               <h1 className="titre-page">{oeuvre.title}</h1>
-              {oeuvre.original_title &&
-                oeuvre.original_title !== oeuvre.title && (
-                  <p
-                    style={{
-                      fontSize: "var(--text-body)",
-                      color: "var(--color-text-secondary)",
-                      fontStyle: "italic",
-                    }}
-                  >
-                    {oeuvre.original_title}
-                  </p>
-                )}
+              {oeuvre.original_title && oeuvre.original_title !== oeuvre.title && (
+                <p
+                  style={{
+                    fontSize: 'var(--text-body)',
+                    color: 'var(--color-text-secondary)',
+                    fontStyle: 'italic',
+                  }}
+                >
+                  {oeuvre.original_title}
+                </p>
+              )}
             </div>
 
             <div
               className="flex items-center flex-wrap"
               style={{
-                gap: "var(--space-3)",
-                fontSize: "var(--text-meta)",
-                color: "var(--color-text-secondary)",
+                gap: 'var(--space-3)',
+                fontSize: 'var(--text-meta)',
+                color: 'var(--color-text-secondary)',
               }}
             >
-              <span
-                className="flex items-center"
-                style={{ gap: "var(--space-2)" }}
-              >
+              <span className="flex items-center" style={{ gap: 'var(--space-2)' }}>
                 <IconeType type={oeuvre.type} />
                 {oeuvre.type_label}
               </span>
-              <span>
-                {formaterDate(oeuvre.release_date, oeuvre.date_precision)}
-              </span>
-              {oeuvre.runtime_minutes && (
-                <span>{oeuvre.runtime_minutes} min</span>
-              )}
-              {typeof oeuvre.attributes.pages === "number" && (
+              <span>{formaterDate(oeuvre.release_date, oeuvre.date_precision)}</span>
+              {oeuvre.runtime_minutes && <span>{oeuvre.runtime_minutes} min</span>}
+              {typeof oeuvre.attributes.pages === 'number' && (
                 <span>{oeuvre.attributes.pages} pages</span>
               )}
-              {typeof oeuvre.attributes.seasons === "number" && (
+              {typeof oeuvre.attributes.seasons === 'number' && (
                 <span>
-                  {oeuvre.attributes.seasons} saisons ·{" "}
-                  {String(oeuvre.attributes.episodes)} épisodes
+                  {oeuvre.attributes.seasons} saisons · {String(oeuvre.attributes.episodes)}{' '}
+                  épisodes
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap" style={{ gap: "var(--space-2)" }}>
+            <div className="flex flex-wrap" style={{ gap: 'var(--space-2)' }}>
               {genresVisibles.map((genre) => (
                 <Link
                   key={genre.slug}
                   href={`/explorer?genre=${genre.slug}`}
                   className="rounded-sm border border-border transition-colors hover:bg-glass"
                   style={{
-                    padding: "var(--tag-padding)",
-                    fontSize: "var(--text-micro)",
-                    color: "var(--color-text-secondary)",
+                    padding: 'var(--tag-padding)',
+                    fontSize: 'var(--text-micro)',
+                    color: 'var(--color-text-secondary)',
                   }}
                 >
                   {genre.label}
@@ -305,37 +288,29 @@ export default function PageFicheOeuvre() {
                   aria-expanded={genresDeplies}
                   className="rounded-sm border border-border"
                   style={{
-                    padding: "var(--tag-padding)",
-                    fontSize: "var(--text-micro)",
-                    color: "var(--color-text-secondary)",
+                    padding: 'var(--tag-padding)',
+                    fontSize: 'var(--text-micro)',
+                    color: 'var(--color-text-secondary)',
                   }}
                 >
-                  {genresDeplies
-                    ? "Moins"
-                    : `+${oeuvre.genres.length - GENRES_VISIBLES}`}
+                  {genresDeplies ? 'Moins' : `+${oeuvre.genres.length - GENRES_VISIBLES}`}
                 </button>
               )}
             </div>
 
             <div
               className="flex flex-wrap items-end"
-              style={{ gap: "var(--space-4) var(--space-8)" }}
+              style={{ gap: 'var(--space-4) var(--space-8)' }}
             >
-              <Note
-                valeur={oeuvre.rating_average}
-                nombre={oeuvre.rating_count}
-                taille="grande"
-              />
+              <Note valeur={oeuvre.rating_average} nombre={oeuvre.rating_count} taille="grande" />
               {oeuvre.rating_count > 0 && (
-                <div style={{ width: 300, maxWidth: "100%" }}>
+                <div style={{ width: 300, maxWidth: '100%' }}>
                   <Distribution
                     donnees={oeuvre.distribution}
                     choisie={tranche}
                     onChoisir={(t) => {
-                      setTranche(t);
-                      document
-                        .getElementById("avis")
-                        ?.scrollIntoView({ behavior: "smooth" });
+                      setTranche(t)
+                      document.getElementById('avis')?.scrollIntoView({ behavior: 'smooth' })
                     }}
                   />
                 </div>
@@ -345,10 +320,8 @@ export default function PageFicheOeuvre() {
             {oeuvre.synopsis && (
               <div style={{ maxWidth: 620 }}>
                 <p
-                  className={
-                    synopsisLong && !synopsisDeplie ? "coupe-3" : undefined
-                  }
-                  style={{ fontSize: "var(--text-body)" }}
+                  className={synopsisLong && !synopsisDeplie ? 'coupe-3' : undefined}
+                  style={{ fontSize: 'var(--text-body)' }}
                 >
                   {oeuvre.synopsis}
                 </p>
@@ -358,24 +331,21 @@ export default function PageFicheOeuvre() {
                     onClick={() => setSynopsisDeplie(!synopsisDeplie)}
                     aria-expanded={synopsisDeplie}
                     style={{
-                      fontSize: "var(--text-meta)",
-                      color: "var(--color-text-accent)",
+                      fontSize: 'var(--text-meta)',
+                      color: 'var(--color-text-accent)',
                     }}
                   >
-                    {synopsisDeplie ? "Réduire" : "Lire la suite"}
+                    {synopsisDeplie ? 'Réduire' : 'Lire la suite'}
                   </button>
                 )}
               </div>
             )}
 
             {connecte && (
-              <div className="flex flex-col" style={{ gap: "var(--space-2)" }}>
-                <div
-                  className="flex flex-wrap"
-                  style={{ gap: "var(--space-2)" }}
-                >
+              <div className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
+                <div className="flex flex-wrap" style={{ gap: 'var(--space-2)' }}>
                   {STATUTS.map((statut) => {
-                    const actif = oeuvre.mon_statut_collection === statut.code;
+                    const actif = oeuvre.mon_statut_collection === statut.code
                     return (
                       <button
                         key={statut.code}
@@ -390,40 +360,32 @@ export default function PageFicheOeuvre() {
                             ? `${statut.libelle} — sélectionné, cliquer pour retirer de ma collection`
                             : statut.libelle
                         }
-                        title={
-                          actif ? "Cliquer à nouveau pour retirer" : undefined
-                        }
+                        title={actif ? 'Cliquer à nouveau pour retirer' : undefined}
                         className="bouton-presse rounded-md border"
                         style={{
-                          padding: "var(--space-2) var(--space-3)",
-                          fontSize: "var(--text-meta)",
-                          borderColor: actif
-                            ? "var(--color-accent)"
-                            : "var(--color-border)",
-                          color: actif
-                            ? "var(--color-accent)"
-                            : "var(--color-text-secondary)",
-                          background: actif
-                            ? "var(--color-surface-glass)"
-                            : "transparent",
+                          padding: 'var(--space-2) var(--space-3)',
+                          fontSize: 'var(--text-meta)',
+                          borderColor: actif ? 'var(--color-accent)' : 'var(--color-border)',
+                          color: actif ? 'var(--color-accent)' : 'var(--color-text-secondary)',
+                          background: actif ? 'var(--color-surface-glass)' : 'transparent',
                         }}
                       >
                         {statut.libelle}
                       </button>
-                    );
+                    )
                   })}
                 </div>
                 {/* Indication visible, pas seulement au survol : l'utilisateur
                   doit savoir qu'un choix se défait, sans avoir à le deviner. */}
                 <span
                   style={{
-                    fontSize: "var(--text-micro)",
-                    color: "var(--color-text-secondary)",
+                    fontSize: 'var(--text-micro)',
+                    color: 'var(--color-text-secondary)',
                   }}
                 >
                   {oeuvre.mon_statut_collection
-                    ? "Dans ma collection — cliquer à nouveau sur le statut pour la retirer."
-                    : "Choisir un statut pour ajouter à ma collection."}
+                    ? 'Dans ma collection — cliquer à nouveau sur le statut pour la retirer.'
+                    : 'Choisir un statut pour ajouter à ma collection.'}
                 </span>
               </div>
             )}
@@ -431,8 +393,8 @@ export default function PageFicheOeuvre() {
             {oeuvre.source && (
               <p
                 style={{
-                  fontSize: "var(--text-micro)",
-                  color: "var(--color-text-secondary)",
+                  fontSize: 'var(--text-micro)',
+                  color: 'var(--color-text-secondary)',
                 }}
               >
                 Fiche issue de : {oeuvre.source.label}
@@ -447,7 +409,7 @@ export default function PageFicheOeuvre() {
       <nav
         aria-label="Sur cette fiche"
         className="flex overflow-x-auto"
-        style={{ gap: "var(--space-2)" }}
+        style={{ gap: 'var(--space-2)' }}
       >
         {acces.map((entree) => (
           <a
@@ -455,10 +417,10 @@ export default function PageFicheOeuvre() {
             href={`#${entree.id}`}
             className="rounded-sm border border-border hover:bg-glass"
             style={{
-              flex: "0 0 auto",
-              padding: "var(--space-1) var(--space-3)",
-              fontSize: "var(--text-meta)",
-              color: "var(--color-text-secondary)",
+              flex: '0 0 auto',
+              padding: 'var(--space-1) var(--space-3)',
+              fontSize: 'var(--text-meta)',
+              color: 'var(--color-text-secondary)',
             }}
           >
             {entree.libelle}
@@ -472,12 +434,12 @@ export default function PageFicheOeuvre() {
           livre et inversement, dans les deux sens.
       ------------------------------------------------------------------ */}
       {oeuvre.relations.length > 0 && (
-        <section id="liens" style={{ scrollMarginTop: "var(--space-6)" }}>
+        <section id="liens" style={{ scrollMarginTop: 'var(--space-6)' }}>
           <EnTeteSection
             titre="Liens"
             description="Ce que cette œuvre doit à d'autres, et ce qu'elle a inspiré."
           />
-          <ul className="flex flex-wrap" style={{ gap: "var(--space-6)" }}>
+          <ul className="flex flex-wrap" style={{ gap: 'var(--space-6)' }}>
             {oeuvre.relations.map((relation) => (
               <li key={`${relation.label}-${relation.work.id}`}>
                 <WorkCard
@@ -486,12 +448,12 @@ export default function PageFicheOeuvre() {
                     <span
                       className="rounded-sm uppercase"
                       style={{
-                        fontSize: "var(--text-micro)",
-                        letterSpacing: "var(--tracking-micro)",
-                        color: "var(--color-accent)",
-                        border: "1px solid var(--color-border)",
-                        padding: "1px var(--space-1)",
-                        alignSelf: "flex-start",
+                        fontSize: 'var(--text-micro)',
+                        letterSpacing: 'var(--tracking-micro)',
+                        color: 'var(--color-accent)',
+                        border: '1px solid var(--color-border)',
+                        padding: '1px var(--space-1)',
+                        alignSelf: 'flex-start',
                       }}
                     >
                       {relation.label}
@@ -508,44 +470,39 @@ export default function PageFicheOeuvre() {
           de sens pour un livre. Le titre suit le type, et les personnes sont
           rangées par rôle (Réalisation, Interprétation…). */}
       {oeuvre.credits.length > 0 && (
-        <section id="credits" style={{ scrollMarginTop: "var(--space-6)" }}>
+        <section id="credits" style={{ scrollMarginTop: 'var(--space-6)' }}>
           <EnTeteSection titre={titreCredits} />
-          <div className="flex flex-col" style={{ gap: "var(--space-5)" }}>
+          <div className="flex flex-col" style={{ gap: 'var(--space-5)' }}>
             {groupes.map((groupe) => (
               <div key={groupe.role}>
                 {groupes.length > 1 && (
                   <h3
                     style={{
-                      fontFamily: "var(--font-ui)",
-                      fontSize: "var(--text-meta)",
+                      fontFamily: 'var(--font-ui)',
+                      fontSize: 'var(--text-meta)',
                       fontWeight: 600,
-                      color: "var(--color-text-secondary)",
-                      marginBottom: "var(--space-2)",
+                      color: 'var(--color-text-secondary)',
+                      marginBottom: 'var(--space-2)',
                     }}
                   >
                     {groupe.libelle}
                   </h3>
                 )}
-                <ul
-                  className="flex flex-wrap"
-                  style={{ gap: "var(--space-3)" }}
-                >
+                <ul className="flex flex-wrap" style={{ gap: 'var(--space-3)' }}>
                   {groupe.personnes.map((personne) => (
-                    <li
-                      key={`${personne.id}-${personne.role}-${personne.character_name}`}
-                    >
+                    <li key={`${personne.id}-${personne.role}-${personne.character_name}`}>
                       <Link
                         href={`/personnes/${personne.id}`}
                         className="flex flex-col rounded-md border border-border transition-colors hover:bg-glass"
                         style={{
-                          padding: "var(--space-3) var(--space-4)",
+                          padding: 'var(--space-3) var(--space-4)',
                           gap: 2,
                           minWidth: 160,
                         }}
                       >
                         <span
                           style={{
-                            fontSize: "var(--text-ui)",
+                            fontSize: 'var(--text-ui)',
                             fontWeight: 600,
                           }}
                         >
@@ -554,8 +511,8 @@ export default function PageFicheOeuvre() {
                         {personne.character_name && (
                           <span
                             style={{
-                              fontSize: "var(--text-meta)",
-                              color: "var(--color-text-secondary)",
+                              fontSize: 'var(--text-meta)',
+                              color: 'var(--color-text-secondary)',
                             }}
                           >
                             {personne.character_name}
@@ -571,10 +528,10 @@ export default function PageFicheOeuvre() {
         </section>
       )}
 
-      <section id="avis" style={{ scrollMarginTop: "var(--space-6)" }}>
+      <section id="avis" style={{ scrollMarginTop: 'var(--space-6)' }}>
         <EnTeteSection titre="Avis" />
         {connecte ? (
-          <div style={{ marginBottom: "var(--space-6)" }}>
+          <div style={{ marginBottom: 'var(--space-6)' }}>
             <SaisieNote
               valeurInitiale={oeuvre.ma_note}
               avisInitial={oeuvre.mon_avis}
@@ -586,17 +543,14 @@ export default function PageFicheOeuvre() {
         ) : (
           <p
             style={{
-              fontSize: "var(--text-meta)",
-              color: "var(--color-text-secondary)",
-              marginBottom: "var(--space-4)",
+              fontSize: 'var(--text-meta)',
+              color: 'var(--color-text-secondary)',
+              marginBottom: 'var(--space-4)',
             }}
           >
-            <Link
-              href="/connexion"
-              style={{ color: "var(--color-text-accent)" }}
-            >
+            <Link href="/connexion" style={{ color: 'var(--color-text-accent)' }}>
               Connectez-vous
-            </Link>{" "}
+            </Link>{' '}
             pour noter cette œuvre.
           </p>
         )}
@@ -605,20 +559,19 @@ export default function PageFicheOeuvre() {
           <p
             className="flex flex-wrap items-center"
             style={{
-              gap: "var(--space-3)",
-              fontSize: "var(--text-meta)",
-              color: "var(--color-text-secondary)",
-              marginBottom: "var(--space-4)",
+              gap: 'var(--space-3)',
+              fontSize: 'var(--text-meta)',
+              color: 'var(--color-text-secondary)',
+              marginBottom: 'var(--space-4)',
             }}
           >
-            {avisAffiches.length} avis entre {tranche} et{" "}
-            {tranche === 10 ? 10 : tranche + 1}
+            {avisAffiches.length} avis entre {tranche} et {tranche === 10 ? 10 : tranche + 1}
             {avisAffiches.length < oeuvre.avis.length &&
               ` (sur ${oeuvre.avis.length} rédigés ou notés)`}
             <button
               type="button"
               onClick={() => setTranche(null)}
-              style={{ color: "var(--color-text-accent)" }}
+              style={{ color: 'var(--color-text-accent)' }}
             >
               Voir tous les avis
             </button>
@@ -631,26 +584,26 @@ export default function PageFicheOeuvre() {
             message="Soyez le premier à donner votre avis sur cette œuvre."
           />
         ) : (
-          <ul className="flex flex-col" style={{ gap: "var(--space-4)" }}>
+          <ul className="flex flex-col" style={{ gap: 'var(--space-4)' }}>
             {avisAffiches.map((avis) => (
               <li
                 key={avis.id}
                 className="rounded-lg border border-border bg-glass"
-                style={{ padding: "var(--card-padding)" }}
+                style={{ padding: 'var(--card-padding)' }}
               >
                 <div
                   className="flex items-baseline"
                   style={{
-                    gap: "var(--space-3)",
-                    marginBottom: "var(--space-2)",
+                    gap: 'var(--space-3)',
+                    marginBottom: 'var(--space-2)',
                   }}
                 >
                   <Link
                     href={`/profil/${avis.auteur_id}`}
                     style={{
-                      fontSize: "var(--text-ui)",
+                      fontSize: 'var(--text-ui)',
                       fontWeight: 600,
-                      color: "var(--color-text-accent)",
+                      color: 'var(--color-text-accent)',
                     }}
                   >
                     {avis.auteur_pseudo}
@@ -658,26 +611,24 @@ export default function PageFicheOeuvre() {
                   <span
                     className="font-display font-bold"
                     style={{
-                      fontSize: "var(--text-heading)",
-                      color: "var(--color-accent)",
+                      fontSize: 'var(--text-heading)',
+                      color: 'var(--color-accent)',
                     }}
                   >
                     {formaterNote(avis.rating)}
                   </span>
                   <span
                     style={{
-                      fontSize: "var(--text-meta)",
-                      color: "var(--color-text-secondary)",
+                      fontSize: 'var(--text-meta)',
+                      color: 'var(--color-text-secondary)',
                     }}
                   >
-                    {avis.created_at.split("-").reverse().join("/")}
+                    {avis.created_at.split('-').reverse().join('/')}
                   </span>
                 </div>
                 {/* Rendu comme du TEXTE : React échappe, aucune balise n'est
                     interprétée. C'est la contrepartie du stockage brut. */}
-                {avis.body && (
-                  <p style={{ fontSize: "var(--text-body)" }}>{avis.body}</p>
-                )}
+                {avis.body && <p style={{ fontSize: 'var(--text-body)' }}>{avis.body}</p>}
               </li>
             ))}
           </ul>
@@ -685,7 +636,7 @@ export default function PageFicheOeuvre() {
       </section>
 
       {oeuvre.similaires.length > 0 && (
-        <section id="similaires" style={{ scrollMarginTop: "var(--space-6)" }}>
+        <section id="similaires" style={{ scrollMarginTop: 'var(--space-6)' }}>
           <EnTeteSection
             titre="Dans le même esprit"
             description="Proximité par genres partagés — aucune recommandation opaque."
@@ -694,15 +645,15 @@ export default function PageFicheOeuvre() {
         </section>
       )}
     </article>
-  );
+  )
 }
 
 const ROLES: { code: string; libelle: string }[] = [
-  { code: "realisateur", libelle: "Réalisation" },
-  { code: "createur", libelle: "Création" },
-  { code: "auteur", libelle: "Écriture" },
-  { code: "acteur", libelle: "Interprétation" },
-];
+  { code: 'realisateur', libelle: 'Réalisation' },
+  { code: 'createur', libelle: 'Création' },
+  { code: 'auteur', libelle: 'Écriture' },
+  { code: 'acteur', libelle: 'Interprétation' },
+]
 
 /** Crédits rangés par rôle, dans l'ordre du métier (réalisation d'abord). */
 function groupesCredits(credits: PersonBref[]) {
@@ -710,10 +661,9 @@ function groupesCredits(credits: PersonBref[]) {
     role: r.code,
     libelle: r.libelle,
     personnes: credits.filter((c) => c.role === r.code),
-  }));
-  const autres = credits.filter((c) => !ROLES.some((r) => r.code === c.role));
-  return [
-    ...connus,
-    { role: "autre", libelle: "Autres participations", personnes: autres },
-  ].filter((g) => g.personnes.length > 0);
+  }))
+  const autres = credits.filter((c) => !ROLES.some((r) => r.code === c.role))
+  return [...connus, { role: 'autre', libelle: 'Autres participations', personnes: autres }].filter(
+    (g) => g.personnes.length > 0,
+  )
 }

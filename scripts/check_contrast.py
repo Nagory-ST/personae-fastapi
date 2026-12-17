@@ -109,6 +109,33 @@ def ratio(a: str, b: str) -> float | None:
     return (haut + 0.05) / (bas + 0.05)
 
 
+GENRES = ["science-fiction", "fantasy", "drame", "thriller", "policier", "horreur", "romance", "defaut"]
+TEXTES_SUR_HALO = [
+    ("--color-text", "texte"),
+    ("--color-text-secondary", "métadonnées"),
+    ("--color-text-accent", "accent"),
+]
+
+
+def melange(a: str, b: str, part_a: float) -> str:
+    """Équivalent de `color-mix(in srgb, a part_a, b)`, en hexadécimal."""
+    ra, rb = vers_rgb(a), vers_rgb(b)
+    assert ra is not None and rb is not None
+    canaux = (round((x * part_a + y * (1 - part_a)) * 255) for x, y in zip(ra, rb))
+    return "#" + "".join(f"{c:02x}" for c in canaux)
+
+
+def paires_halo(tokens: dict[str, str]) -> list[tuple[str, str, str, float]]:
+    """Fond le plus clair que produit le halo de chaque genre, et les textes posés dessus."""
+    force = float(tokens["--halo-force"].rstrip("%")) / 100
+    paires = []
+    for genre in GENRES:
+        fond = melange(tokens[f"--genre-{genre}-fond"], tokens["--color-bg"], force)
+        for texte, nom in TEXTES_SUR_HALO:
+            paires.append((tokens[texte], fond, f"{nom} sur halo {genre}", 4.5))
+    return paires
+
+
 def main() -> int:
     if not TOKENS.exists():
         print(f"ECHEC : {TOKENS} introuvable.", file=sys.stderr)
@@ -121,8 +148,10 @@ def main() -> int:
     print(f"{'usage':<34} {'ratio':>7}  {'seuil':>6}  verdict")
     print("-" * 62)
 
-    for fg_nom, bg_nom, usage, seuil in PAIRES:
-        fg, bg = tokens.get(fg_nom), tokens.get(bg_nom)
+    calculees = [(fg, bg, u, s) for fg, bg, u, s in paires_halo(tokens)]
+    for fg_nom, bg_nom, usage, seuil in PAIRES + calculees:
+        fg = tokens.get(fg_nom, fg_nom if fg_nom.startswith("#") else None)
+        bg = tokens.get(bg_nom, bg_nom if bg_nom.startswith("#") else None)
         if fg is None or bg is None:
             echecs.append(f"{usage} : token introuvable ({fg_nom} ou {bg_nom})")
             print(f"{usage:<34} {'?':>7}  {seuil:>6}  TOKEN INTROUVABLE")
@@ -149,7 +178,7 @@ def main() -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
 
-    print(f"OK — {len(PAIRES) - len(ignores)} paires vérifiées, toutes conformes.")
+    print(f"OK — {len(PAIRES) + len(calculees) - len(ignores)} paires vérifiées, toutes conformes.")
     return 0
 
 

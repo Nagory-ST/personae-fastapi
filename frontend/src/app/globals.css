@@ -8,9 +8,13 @@
 @tailwind utilities;
 
 @layer base {
+  /* Le fond est porté par <html> seul : un fond sur <body> recouvrirait la
+   * couche du halo (z-index négatif), peinte sous les blocs du flux. */
+  html {
+    background: var(--color-bg);
+  }
   html,
   body {
-    background: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-ui);
     font-size: var(--text-body);
@@ -144,6 +148,52 @@
  *   - tout ce qui réagit au survol réagit aussi au focus clavier ;
  *   - tout s'éteint si le système demande moins d'animations.
  * ========================================================================== */
+/* =============================================================================
+ * Profondeur (lot V2, 17/12/2026) — retour de Kévin : le fond uni manque de
+ * profondeur. Deux couches fixes DERRIÈRE le contenu :
+ *   1. un halo de lumière à la couleur du contexte (genre de la fiche, genre
+ *      filtré), dont la force est bornée par --halo-force (contraste vérifié) ;
+ *   2. un grain de pellicule très léger, pour casser l'aplat numérique.
+ * Pas de flou, pas de verre, pas de dégradé violet-bleu (charte §7 bis).
+ * ========================================================================== */
+@property --halo {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1c2541;
+}
+
+:root {
+  --halo: var(--genre-defaut-fond);
+  transition: --halo 700ms var(--ease-panel);
+}
+
+.arriere-plan {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      65% 55% at 78% -8%,
+      color-mix(in srgb, var(--halo) var(--halo-force), var(--color-bg)),
+      transparent 72%
+    ),
+    radial-gradient(
+      45% 40% at 0% 105%,
+      color-mix(in srgb, var(--halo) 40%, var(--color-bg)),
+      transparent 70%
+    );
+}
+.arriere-plan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--grain-opacite);
+  /* Bruit généré par le navigateur (SVG en data:, autorisé par la CSP
+   * img-src 'self' data:) : aucun fichier, aucune requête. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
 @keyframes apparition {
   from {
     opacity: 0;

@@ -69,6 +69,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <FournisseurAnnonces>
     <div className="flex flex-col lg:flex-row" style={{ minHeight: '100vh' }}>
+      {/* Halo et grain : couche fixe, derrière tout (globals.css). */}
+      <div className="arriere-plan" aria-hidden="true" />
       {/* Lien d'évitement : première tabulation de la page, invisible tant
           qu'il n'a pas le focus. Sans lui, un utilisateur au clavier traverse
           toute la navigation à chaque changement d'écran. */}
@@ -135,6 +137,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           position: 'sticky',
           top: 0,
           height: '100vh',
+          // Opaque : le halo vit derrière le contenu, la navigation encadre.
+          background: 'var(--color-bg)',
         }}
       >
         <Link href="/" aria-label="Personae — accueil">

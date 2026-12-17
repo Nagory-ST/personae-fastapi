@@ -72,3 +72,12 @@
 ## Erreurs → cause → solution (lot V)
 - axe a relevé des contrastes en échec sur Explorer → il mesurait les textes en plein fondu d'apparition → fondu sur la couverture seule, glissement sans opacité pour les textes.
 - Survol muet si l'animation d'apparition finit en `both` → l'état final d'une animation écrase le transform du survol → `backwards` (preuve négative faite).
+
+## 17/12/2026 — lot V2 (profondeur de l'arrière-plan)
+- Demande de Kévin : « la DA est bonne mais il manque quelque chose » → précisé : profondeur / texture du fond.
+- Livré : halo de lumière fixe derrière le contenu, à la couleur du contexte (genre de la fiche, genre filtré dans Explorer), transition de couleur 700 ms via `@property --halo` ; grain de pellicule très léger (SVG généré, data:, CSP intacte) ; barre latérale opaque pour faire des plans.
+- check_contrast.py calcule désormais le fond le plus clair produit par le halo de CHAQUE genre et y vérifie texte, métadonnées, accent : 51 paires. A fait baisser la force du halo de 85 % à 70 % (fantasy et SF passaient sous 4,5).
+- Preuves [PROUVÉ 17/12] : E2E 75/75 aux 4 largeurs (+2 : halo horreur sur la fiche Shining, retour au halo par défaut), empreinte intacte.
+
+## Erreurs → cause → solution (lot V2)
+- Halo invisible au premier essai → le fond de <body> se peint au-dessus d'une couche fixe en z-index négatif → fond porté par <html> seul. Vu sur capture, pas par un test (le test vérifie la couleur calculée, pas le rendu) : toujours regarder la capture d'un effet visuel.

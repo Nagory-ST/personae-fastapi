@@ -87,6 +87,13 @@
   --genre-defaut-fond: #1c2541;
   --genre-defaut-encre: #e9b1a6;
 
+  /* Halo d'arrière-plan (lot V2) : part de la couleur du genre mêlée au fond,
+   * au point le plus lumineux. check_contrast.py calcule ce mélange et vérifie
+   * que texte, métadonnées et accent y tiennent 4,5:1 pour CHAQUE genre. */
+  --halo-force: 70%;
+  /* Grain de pellicule : opacité du bruit posé sur tout le fond. */
+  --grain-opacite: 0.05;
+
   /* ---------------------------------------------------------------------
    * TYPOGRAPHIE — 7 tailles. Le code des maquettes en comptait 15, dont
    * du 7 px. Plancher absolu : 11 px.

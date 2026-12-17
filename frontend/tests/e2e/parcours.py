@@ -209,6 +209,19 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
         b.check(zone.evaluate("e => e.scrollLeft") > 0, "flèche : la rangée avance")
     else:
         b.check(False, "flèche « Œuvres suivantes » absente à 1024 px")
+    # Halo : la lumière de la page prend la couleur du genre de la fiche.
+    halo = "() => getComputedStyle(document.documentElement).getPropertyValue('--halo').trim()"
+    defaut = p.evaluate(halo)
+    p.goto(URL + "oeuvres/shining-livre")
+    attendre(p)
+    p.wait_for_timeout(900)  # fin de la transition de couleur
+    horreur = p.evaluate(halo)
+    attendu = p.evaluate("() => getComputedStyle(document.documentElement).getPropertyValue('--genre-horreur-fond').trim()")
+    b.check(horreur != defaut and horreur.lower() in (attendu.lower(), "rgb(43, 13, 16)"), f"halo horreur {horreur} (attendu {attendu})")
+    p.goto(URL)
+    attendre(p)
+    p.wait_for_timeout(900)
+    b.check(p.evaluate(halo) == defaut, "halo rendu à l'accueil")
     p.emulate_media(reduced_motion="reduce")
     duree = jaq.evaluate("e => parseFloat(getComputedStyle(e).transitionDuration)")
     b.check(duree < 0.01, f"mouvement réduit respecté ({duree}s)")

@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from 'react'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
+import { useHalo } from '@/components/Halo'
 import { majHrefCourant, useTitrePage } from '@/components/Navigation'
 import { GrilleOeuvres } from '@/components/WorkCard'
 import { api } from '@/lib/api'
@@ -36,6 +37,8 @@ export default function PageExplorer() {
 
   const libelleGenre = genres.find((g) => g.slug === genreActif)?.label
   useTitrePage(libelleGenre ? `Explorer · ${libelleGenre}` : 'Explorer')
+  // Filtrer par genre teinte la lumière de la page à sa couleur.
+  useHalo(genreActif)
 
   useEffect(() => {
     api.get<TypeOeuvre[]>('/types').then(setTypes).catch(() => setTypes([]))
