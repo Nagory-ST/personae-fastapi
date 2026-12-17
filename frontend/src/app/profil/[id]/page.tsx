@@ -1,9 +1,8 @@
 /**
- * Profil — écran 8 du scénario, enrichi au lot P (17/12/2026).
- *
- * Bannière à la couleur d'un genre choisi, vitrine « mes 4 », statistiques de
- * goûts. Tous les chiffres viennent de l'API, qui les recalcule : aucun n'est
- * stocké, aucun n'est écrit en dur.
+ * Profil — écran 8 du scénario, enrichi au lot P puis allégé au lot K
+ * (17/12/2026) : chiffres, badges épinglés, vitrine, genres, coups de cœur.
+ * Le détail (notes, époques, année, répartition) est sur la page
+ * « Statistiques ». Tous les chiffres viennent de l'API, qui les recalcule.
  *
  * Un profil PRIVÉ vu par un tiers n'affiche que le pseudo : l'API ne renvoie
  * rien d'autre, il n'y a donc rien à masquer côté navigateur.
@@ -16,7 +15,8 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
-import { Generique, ReleveGouts } from '@/components/Gouts'
+import { critere, MedailleBadge } from '@/components/Badge'
+import { Etagere, Generique } from '@/components/Gouts'
 import { useHalo } from '@/components/Halo'
 import { Icon } from '@/components/Icon'
 import { couleursGenre, Motif } from '@/components/Jaquette'
@@ -74,9 +74,6 @@ export default function PageProfil() {
     )
   }
 
-  const total = Object.values(profil.repartition).reduce((a, b) => a + b, 0)
-  const gouts = profil.gouts
-
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-12)' }}>
       <div className="flex flex-col" style={{ gap: 'var(--space-5)' }}>
@@ -104,10 +101,48 @@ export default function PageProfil() {
                 <Icon nom="reglages" taille={16} />
                 Modifier mon profil
               </Link>
+              <Link href="/classement" className="badge-epingler" style={{ marginTop: 0 }}>
+                Classement entre amis
+              </Link>
             </div>
           )}
         </header>
       </div>
+
+      <Generique
+        chiffres={[
+          { valeur: String(profil.nb_avis), libelle: 'avis écrits' },
+          { valeur: formaterNote(profil.note_moyenne), libelle: 'note moyenne' },
+          { valeur: String(profil.nb_collection), libelle: 'en collection' },
+          { valeur: String(profil.nb_vus), libelle: 'terminés' },
+        ]}
+      />
+
+      {/* --- Badges épinglés ----------------------------------------------- */}
+      <section>
+        <EnTeteSection
+          titre="Badges"
+          description={`${profil.nb_badges} obtenu${profil.nb_badges > 1 ? 's' : ''} sur ${profil.nb_badges_total}`}
+          lien={{ libelle: 'Tous les badges', href: `/profil/${profil.id}/badges` }}
+        />
+        {profil.badges_epingles.length === 0 ? (
+          <p className="reglage-note">
+            {profil.est_moi
+              ? 'Épinglez jusqu’à 5 badges depuis la page des badges.'
+              : 'Aucun badge épinglé pour l’instant.'}
+          </p>
+        ) : (
+          <ul className="badges-epingles">
+            {profil.badges_epingles.map((b) => (
+              <li key={b.code}>
+                <MedailleBadge badge={b} taille={56} />
+                <span>{b.nom}</span>
+                <span className="sr-only">{critere(b.domaine, b.palier)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {/* --- Vitrine ------------------------------------------------------- */}
       <section>
@@ -133,46 +168,15 @@ export default function PageProfil() {
         )}
       </section>
 
-      <Generique
-        chiffres={[
-          { valeur: String(profil.nb_avis), libelle: 'avis écrits' },
-          { valeur: formaterNote(profil.note_moyenne), libelle: 'note moyenne' },
-          { valeur: String(profil.nb_collection), libelle: 'en collection' },
-          { valeur: String(profil.nb_vus), libelle: 'terminés' },
-        ]}
-      />
-
-      {/* --- Goûts ---------------------------------------------------------- */}
-      {gouts && profil.nb_avis > 0 && (
+      {/* --- Genres : le seul graphique gardé sur le profil (lot K) -------- */}
+      {profil.gouts && profil.nb_avis > 0 && (
         <section>
           <EnTeteSection
-            titre="Goûts"
-            description="Calculés à partir des notes et de la collection — rien n'est déclaré à la main."
+            titre="Genres les plus notés"
+            description="Calculés à partir des notes : rien n'est déclaré à la main."
+            lien={{ libelle: 'Statistiques détaillées', href: `/profil/${profil.id}/statistiques` }}
           />
-          <ReleveGouts gouts={gouts} moyenne={profil.note_moyenne} />
-        </section>
-      )}
-
-      {total > 0 && (
-        <section>
-          <EnTeteSection
-            titre="Répartition"
-            description="La somme des domaines égale le total de la collection."
-          />
-          <ul className="flex flex-col" style={{ gap: 'var(--space-2)', maxWidth: 520 }}>
-            {Object.entries(profil.repartition).map(([domaine, nombre]) => (
-              <li key={domaine} className="profil-barre">
-                <span className="profil-barre-libelle">{domaine}</span>
-                <span className="profil-barre-piste" aria-hidden="true">
-                  <span
-                    className="profil-barre-plein"
-                    style={{ width: `${(nombre / total) * 100}%`, background: 'var(--color-accent)' }}
-                  />
-                </span>
-                <span className="profil-barre-valeur">{nombre}</span>
-              </li>
-            ))}
-          </ul>
+          <Etagere genres={profil.gouts.genres} />
         </section>
       )}
 

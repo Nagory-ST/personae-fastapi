@@ -22,7 +22,7 @@ from app.core.deps import utilisateur_courant, utilisateur_optionnel
 from app.db import get_session
 from app.models import AppUser, Review, Work
 from app.schemas.social import ActionAnnulableOut, AvisIn
-from app.services import catalogue, notation
+from app.services import badges, catalogue, notation
 from app.services import profil as profil_service
 
 router = APIRouter(tags=["contribution"])
@@ -75,6 +75,8 @@ async def enregistrer(
         avis.rating = donnees.rating
         avis.body = donnees.body
 
+    await session.flush()
+    await badges.noter_qualification(session, utilisateur.id, oeuvre.id)
     await session.commit()
 
     # La moyenne renvoyée est RECALCULÉE, jamais incrémentée : c'est ce qui

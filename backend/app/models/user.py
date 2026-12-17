@@ -12,15 +12,15 @@ from datetime import datetime
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
-    PrimaryKeyConstraint,
-    SmallInteger,
-    UniqueConstraint,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    PrimaryKeyConstraint,
+    SmallInteger,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -156,3 +156,50 @@ class Vitrine(Base):
         UniqueConstraint("user_id", "position", name="uq_vitrine_position"),
         CheckConstraint("position BETWEEN 1 AND 4", name="ck_vitrine_position"),
     )
+
+
+class BadgeEpingle(Base):
+    """Les badges que le compte affiche en tête de profil (5 au plus, lot K).
+
+    Seule donnée stockée du système de badges : l'obtention elle-même se
+    déduit de l'historique (``app/services/badges.py``). Le code n'est pas une
+    clé étrangère, les badges étant définis dans le code ; l'API refuse un code
+    inconnu ou non obtenu.
+    """
+
+    __tablename__ = "badge_epingle"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
+    )
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("user_id", "code", name="pk_badge_epingle"),
+        UniqueConstraint("user_id", "position", name="uq_badge_epingle_position"),
+        CheckConstraint("position BETWEEN 1 AND 5", name="ck_badge_epingle_position"),
+    )
+
+
+class Qualification(Base):
+    """Première fois qu'une œuvre devient « terminée ET notée » pour un compte
+    (lot K). Table en AJOUT SEUL : la ligne n'est jamais réécrite.
+
+    Sans elle, la date se déduisait de colonnes que l'utilisateur réécrit
+    (repasser une œuvre à « à voir » puis « terminée », supprimer puis recréer
+    un avis) : on pouvait recompter tout son historique dans le mois en cours
+    et prendre la tête du classement sans rien terminer (audit du lot K).
+    """
+
+    __tablename__ = "qualification"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
+    )
+    work_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("work.id", ondelete="CASCADE"), nullable=False
+    )
+    premiere_fois: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (PrimaryKeyConstraint("user_id", "work_id", name="pk_qualification"),)

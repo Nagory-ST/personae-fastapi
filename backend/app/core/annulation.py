@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.models import CollectionEntry, Review
+from app.services.badges import noter_qualification
 
 AUDIENCE = "personae:annulation"
 DUREE = timedelta(minutes=15)
@@ -110,5 +111,9 @@ async def restaurer(session: AsyncSession, jeton: str, utilisateur_id: uuid.UUID
     else:
         for cle, valeur in valeurs.items():
             setattr(actuelle, cle, valeur)
+    await session.flush()
+    # Une restauration peut rendre une œuvre qualifiante (lot K) : sans effet si
+    # elle avait déjà qualifié, la première date est conservée.
+    await noter_qualification(session, utilisateur_id, valeurs["work_id"])
     await session.commit()
     return charge["objet"]

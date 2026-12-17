@@ -83,6 +83,8 @@ export type Reglages = {
   echelle: 'dix' | 'cinq'
   mouvement: 'systeme' | 'reduit'
   densite: 'confortable' | 'compacte'
+  /** Apparaître dans le classement de ses amis mutuels ; « auto » suit la visibilité. */
+  classement_amis: 'auto' | 'oui' | 'non'
 }
 
 export type Gouts = { types: string[]; genres: string[] }
@@ -128,6 +130,9 @@ export type Profil = {
   coups_de_coeur: WorkBref[]
   vitrine: WorkBref[]
   gouts: StatsGouts | null
+  badges_epingles: Badge[]
+  nb_badges: number
+  nb_badges_total: number
   nb_abonnements: number
   nb_abonnes: number
   je_le_suis: boolean | null
@@ -169,4 +174,47 @@ export type Liste<T> = {
   total: number
   limite: number
   decalage: number
+}
+
+/** Lot K — badges et classement entre amis. */
+export type Domaine = 'film' | 'serie' | 'book' | 'album'
+
+export type Badge = {
+  code: string
+  domaine: Domaine
+  famille: string
+  palier: number
+  nom: string
+  /** Jour (heure de Paris) de la N-ième première qualification ; null tant que non obtenu. */
+  obtenu_le: string | null
+}
+
+export type FamilleBadges = {
+  domaine: Domaine
+  famille: string
+  compte: number
+  badges: Badge[]
+}
+
+export type Badges = {
+  familles: FamilleBadges[]
+  epingles: Badge[]
+  epingles_max: number
+}
+
+export type LigneClassement = {
+  rang: number
+  user_id: string
+  pseudo: string
+  display_name: string | null
+  score: number
+  par_domaine: Record<Domaine, number>
+  moi: boolean
+}
+
+export type Classement = {
+  periode: 'mois' | 'total'
+  depuis: string | null
+  lignes: LigneClassement[]
+  amis_absents: number
 }

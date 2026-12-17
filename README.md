@@ -73,8 +73,8 @@ personae-db-1     healthy  5432/tcp                    (non publié)
 **Ouvrir la démo : http://127.0.0.1:8080** — comptes de démonstration proposés sur l'écran de connexion
 (mot de passe commun `demo-personae-2026`, comptes fictifs).
 
-**Remettre la démo en route** (obligatoire après toute perte de volume — l'API démarre `healthy` même
-sur une base vide, cf. défaut A du journal §13) :
+**Remettre la démo en route** — la même séquence sert **après chaque mise à jour du code** (un lot peut
+ajouter une migration, comme le lot K du 17/12) et après toute perte de volume :
 
 ```bash
 docker compose up -d --build        # depuis le 17/12 : sur base vide, l'API reste « unhealthy »
@@ -86,7 +86,7 @@ docker compose up -d                # relance web et proxy une fois l'API saine
 Depuis le 17/12, `/api/health` renvoie **503** avec `"schema": "absent"` ou `"en_retard"` tant que la
 base n'est pas migrée : le piège du 23/09 (4/4 `healthy` sur une base vide) n'est plus possible.
 
-Contrôle : l'empreinte affichée doit valoir `0a9214c1…` (depuis le lot P du 17/12 : profils, vitrines, réglages ; `15b2a70b…` au lot M, `d0fff76b…` avant). Si elle diffère, le jeu n'est pas celui de la
+Contrôle : l'empreinte affichée doit valoir `e39230c8…` (depuis le lot K du 17/12 : badges épinglés, qualifications, réglage du classement ; `0a9214c1…` au lot P, `15b2a70b…` au lot M, `d0fff76b…` avant). Si elle diffère, le jeu n'est pas celui de la
 référence. Depuis Windows, tout `docker` s'invoque via `wsl -d Debian -- docker ...`.
 
 **Vérifier soi-même** : `bash scripts/ci.sh` — 6 étapes : secrets non versionnés, lint, format, tests,

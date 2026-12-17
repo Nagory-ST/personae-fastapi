@@ -15,7 +15,8 @@ from app.core.deps import utilisateur_courant, utilisateur_optionnel
 from app.db import get_session
 from app.models import AppUser, CollectionEntry, Follow, Review, Work, WorkType
 from app.schemas.common import MessageOut
-from app.schemas.social import ActionAnnulableOut, CollectionIn, ProfilOut
+from app.schemas.social import ActionAnnulableOut, BadgesOut, CollectionIn, ProfilOut
+from app.services import badges as badges_service
 from app.services import catalogue, notation
 from app.services import profil as profil_service
 
@@ -131,6 +132,8 @@ async def enregistrer(
         if donnees.is_highlight is not None:
             entree.is_highlight = donnees.is_highlight
 
+    await session.flush()
+    await badges_service.noter_qualification(session, utilisateur.id, oeuvre.id)
     await session.commit()
     return {
         "statut": entree.status,
@@ -287,11 +290,16 @@ async def profil(
             )
         ).scalar_one_or_none() is not None
 
+    familles = await badges_service.familles(session, user_id)
+
     return ProfilOut(
         id=utilisateur.id,
         pseudo=utilisateur.pseudo,
         display_name=utilisateur.display_name,
         est_moi=est_moi,
+        badges_epingles=await badges_service.epingles(session, user_id, familles),
+        nb_badges=len(badges_service.obtenus(familles)),
+        nb_badges_total=badges_service.NB_BADGES,
         visibilite=utilisateur.visibilite,
         banniere_genre=utilisateur.banniere_genre,
         vitrine=await catalogue.cartes(session, await profil_service.vitrine(session, user_id)),
@@ -306,6 +314,27 @@ async def profil(
         nb_abonnements=nb_abonnements,
         nb_abonnes=nb_abonnes,
         je_le_suis=je_le_suis,
+    )
+
+
+@router.get("/users/{user_id}/badges", response_model=BadgesOut)
+async def badges_du_compte(
+    user_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+    visiteur: AppUser | None = Depends(utilisateur_optionnel),
+) -> BadgesOut:
+    """Tous les badges d'un compte, obtenus ou à venir, avec la progression.
+    Mêmes règles d'accès que la liste des avis : 404 si désactivé, 403 si privé."""
+    titulaire = await session.get(AppUser, user_id)
+    if titulaire is None or not titulaire.is_active:
+        raise HTTPException(status_code=404, detail="Profil introuvable.")
+    if not profil_service.visible_par(titulaire, visiteur):
+        raise HTTPException(status_code=403, detail="Ce profil est privé.")
+    familles = await badges_service.familles(session, user_id)
+    return BadgesOut(
+        familles=familles,
+        epingles=await badges_service.epingles(session, user_id, familles),
+        epingles_max=badges_service.EPINGLES_MAX,
     )
 
 

@@ -1,4 +1,5 @@
-"""Le compte connecté : profil, réglages, goûts, vitrine, suggestions (lot P).
+"""Le compte connecté : profil, réglages, goûts, vitrine, suggestions (lot P),
+badges épinglés et classement entre amis (lot K).
 
 Toutes ces routes exigent une session (401 sinon) et n'agissent QUE sur le
 compte de la session : aucun identifiant de compte n'est accepté en entrée, il
@@ -7,22 +8,26 @@ n'y a donc rien à usurper.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import utilisateur_courant
 from app.db import get_session
-from app.models import AppUser, Genre, Vitrine, Work, WorkType
+from app.models import AppUser, BadgeEpingle, Genre, Vitrine, Work, WorkType
 from app.schemas.common import WorkBrefOut
 from app.schemas.social import (
+    BadgeOut,
+    ClassementOut,
     Gouts,
     ProfilModifIn,
     Reglages,
     SuggestionOut,
     UtilisateurOut,
 )
-from app.services import catalogue, profil
+from app.services import badges, catalogue, profil
 
 router = APIRouter(prefix="/moi", tags=["moi"])
 
@@ -162,3 +167,95 @@ async def mes_suggestions(
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> list[SuggestionOut]:
     return await profil.suggestions(session, utilisateur)
+
+
+# --- Badges épinglés et classement (lot K) -----------------------------------
+
+
+async def _verrouiller(session: AsyncSession, utilisateur: AppUser) -> None:
+    await session.execute(
+        select(AppUser.id).where(AppUser.id == utilisateur.id).with_for_update()
+    )
+
+
+async def _codes_epingles(session: AsyncSession, utilisateur: AppUser) -> list[str]:
+    return list(
+        (
+            await session.execute(
+                select(BadgeEpingle.code)
+                .where(BadgeEpingle.user_id == utilisateur.id)
+                .order_by(BadgeEpingle.position)
+            )
+        ).scalars().all()
+    )
+
+
+async def _ranger_epingles(session: AsyncSession, utilisateur: AppUser, garder) -> list[str]:
+    """Garde les épingles retenues, renumérotées 1..n sans trou, et les renvoie.
+    On réécrit les lignes (au plus 5) plutôt que de les décaler une à une, ce
+    qui heurterait l'unicité (compte, place) au passage."""
+    avant = await _codes_epingles(session, utilisateur)
+    restants = [c for c in avant if garder(c)]
+    if restants != avant:
+        await session.execute(delete(BadgeEpingle).where(BadgeEpingle.user_id == utilisateur.id))
+        await session.flush()
+        for i, c in enumerate(restants, start=1):
+            session.add(BadgeEpingle(user_id=utilisateur.id, code=c, position=i))
+        await session.flush()
+    return restants
+
+
+@router.put("/badges/epingles/{code}", response_model=list[BadgeOut])
+async def epingler_badge(
+    code: str,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> list[BadgeOut]:
+    if not badges.badge_existe(code):
+        raise HTTPException(status_code=404, detail="Badge inconnu.")
+    familles = await badges.familles(session, utilisateur.id)
+    if code not in badges.obtenus(familles):
+        # On n'affiche que ce que l'historique justifie.
+        raise HTTPException(status_code=409, detail="Ce badge n'est pas encore obtenu.")
+    await _verrouiller(session, utilisateur)
+    # Une épingle dont le badge a été perdu (avis supprimé) est invisible : elle
+    # ne doit pas non plus occuper une place (audit du lot K).
+    acquis = badges.obtenus(familles)
+    places = await _ranger_epingles(session, utilisateur, garder=lambda c: c in acquis)
+    if code not in places:
+        if len(places) >= badges.EPINGLES_MAX:
+            raise HTTPException(
+                status_code=409,
+                detail="Cinq badges sont déjà épinglés. Retirez-en un avant d'en épingler un autre.",
+            )
+        session.add(BadgeEpingle(user_id=utilisateur.id, code=code, position=len(places) + 1))
+    await session.commit()
+    return await badges.epingles(session, utilisateur.id, familles)
+
+
+@router.delete("/badges/epingles/{code}", response_model=list[BadgeOut])
+async def desepingler_badge(
+    code: str,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> list[BadgeOut]:
+    if not badges.badge_existe(code):
+        raise HTTPException(status_code=404, detail="Badge inconnu.")
+    # Même verrou que le PUT : un retrait et un épinglage simultanés (double
+    # clic, deux onglets) passent l'un après l'autre au lieu de finir en 500.
+    await _verrouiller(session, utilisateur)
+    avant = await _codes_epingles(session, utilisateur)
+    if code not in avant:
+        raise HTTPException(status_code=404, detail="Ce badge n'est pas épinglé.")
+    await _ranger_epingles(session, utilisateur, garder=lambda c: c != code)
+    await session.commit()
+    return await badges.epingles(session, utilisateur.id)
+
+
+@router.get("/classement", response_model=ClassementOut)
+async def mon_classement(
+    periode: Literal["mois", "total"] = Query("mois"),
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> ClassementOut:
+    return ClassementOut(**await badges.classement(session, utilisateur, periode))

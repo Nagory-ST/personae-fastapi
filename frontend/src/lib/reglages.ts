@@ -14,6 +14,7 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   echelle: 'dix',
   mouvement: 'systeme',
   densite: 'confortable',
+  classement_amis: 'auto',
 }
 
 let courants: Reglages = REGLAGES_PAR_DEFAUT

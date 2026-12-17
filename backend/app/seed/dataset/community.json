@@ -262,5 +262,8 @@
   "vitrines": [
     { "user": "alexandre", "works": ["dune-livre", "blade-runner", "whiplash", "the-wire"] },
     { "user": "theo", "works": ["androides-moutons-electriques", "lotr-communaute-livre"] }
+  ],
+  "badges_epingles": [
+    { "user": "alexandre", "codes": ["film-10", "book-1", "serie-1"] }
   ]
 }

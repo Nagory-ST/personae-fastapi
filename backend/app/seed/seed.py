@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_engine, get_session_factory
 from app.models import (
     AppUser,
+    BadgeEpingle,
     CollectionEntry,
     Credit,
     CreditRole,
@@ -72,6 +73,8 @@ INSTANT = datetime(2026, 8, 30, 0, 0, 0, tzinfo=UTC)
 # du schéma, il ne charge que des données.
 TABLES_A_VIDER = [
     "vitrine",
+    "badge_epingle",
+    "qualification",
     "work_theme",
     "theme",
     "collection_entry",
@@ -346,7 +349,12 @@ async def charger_communaute(
                 gouts=u.get("gouts", {}),
                 # Valeurs par défaut écrites en entier : un test (ou une démo) qui
                 # change l'affichage puis revient aux défauts retrouve l'état exact.
-                reglages={"echelle": "dix", "mouvement": "systeme", "densite": "confortable"},
+                reglages={
+                    "echelle": "dix",
+                    "mouvement": "systeme",
+                    "densite": "confortable",
+                    "classement_amis": "auto",
+                },
                 created_at=INSTANT,
                 updated_at=INSTANT,
             )
@@ -401,11 +409,25 @@ async def charger_communaute(
         )
 
     await session.flush()
+    # Lot K : l'historique du jeu qualifie à la date de son dernier geste.
+    await session.execute(
+        text(
+            "INSERT INTO qualification (user_id, work_id, premiere_fois)"
+            " SELECT r.user_id, r.work_id, greatest(r.created_at, c.consumed_at)"
+            " FROM review r JOIN collection_entry c ON c.user_id = r.user_id"
+            " AND c.work_id = r.work_id AND c.status = 'consumed'"
+            " WHERE r.status = 'publie'"
+        )
+    )
     for v in data.get("vitrines", []):
         for position, slug_oeuvre in enumerate(v["works"], start=1):
             session.add(
                 Vitrine(user_id=utilisateurs[v["user"]], work_id=oeuvres[slug_oeuvre], position=position)
             )
+
+    for e in data.get("badges_epingles", []):
+        for position, code in enumerate(e["codes"], start=1):
+            session.add(BadgeEpingle(user_id=utilisateurs[e["user"]], code=code, position=position))
 
     for t in data["themes"]:
         tid = uid("theme", t["slug"])
@@ -477,6 +499,14 @@ async def empreinte(session: AsyncSession) -> str:
             "SELECT follower_id, followee_id FROM follow ORDER BY follower_id, followee_id",
         ),
         ("vitrine", "SELECT user_id, work_id, position FROM vitrine ORDER BY user_id, position"),
+        (
+            "qualification",
+            "SELECT user_id, work_id, premiere_fois FROM qualification ORDER BY user_id, work_id",
+        ),
+        (
+            "badge_epingle",
+            "SELECT user_id, code, position FROM badge_epingle ORDER BY user_id, position",
+        ),
         ("theme", "SELECT id, slug, label FROM theme ORDER BY id"),
         (
             "work_theme",

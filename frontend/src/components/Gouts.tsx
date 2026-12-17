@@ -1,5 +1,6 @@
 /**
- * Relevé des goûts du profil — refonte du 17/12/2026.
+ * Relevé des goûts — refonte du 17/12/2026 ; lot K : l'étagère reste sur le
+ * profil, le reste vit sur la page « Statistiques » du profil.
  *
  * Remplace la grille de quatre cartes vitrées (jugée « trop IA » par Kévin).
  * Références capturées avant d'écrire (§7 bis) : Letterboxd (bilan annuel,
@@ -39,8 +40,9 @@ const INITIALES = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 /** Au-delà, un photogramme vaut plusieurs œuvres (dit en clair sous la frise). */
 const PHOTOGRAMMES_MAX = 8
 
-function TitreReleve({ children }: { children: React.ReactNode }) {
-  return <h3 className="releve-titre">{children}</h3>
+export function TitreReleve({ children, niveau = 3 }: { children: React.ReactNode; niveau?: 2 | 3 }) {
+  const Balise = niveau === 2 ? 'h2' : 'h3'
+  return <Balise className="releve-titre">{children}</Balise>
 }
 
 /* --- Générique : les quatre chiffres du profil ----------------------------- */
@@ -60,7 +62,7 @@ export function Generique({ chiffres }: { chiffres: { valeur: string; libelle: s
 
 /* --- Étagère : les genres en dos de livres --------------------------------- */
 
-function Etagere({ genres }: { genres: StatsGouts['genres'] }) {
+export function Etagere({ genres }: { genres: StatsGouts['genres'] }) {
   if (genres.length === 0) return <p className="reglage-note">Aucun genre renseigné sur les œuvres notées.</p>
   const max = Math.max(1, ...genres.map((g) => g.nombre))
   return (
@@ -97,7 +99,7 @@ function Etagere({ genres }: { genres: StatsGouts['genres'] }) {
 
 /* --- Notes données : histogramme fin, extrémités seules -------------------- */
 
-function NotesDonnees({ notes, moyenne }: { notes: StatsGouts['notes']; moyenne: string | null }) {
+export function NotesDonnees({ notes, moyenne }: { notes: StatsGouts['notes']; moyenne: string | null }) {
   const max = Math.max(1, ...notes.map((n) => n.nombre))
   const total = notes.reduce((s, n) => s + n.nombre, 0)
   const sur5 = reglagesCourants().echelle === 'cinq'
@@ -142,7 +144,7 @@ function NotesDonnees({ notes, moyenne }: { notes: StatsGouts['notes']; moyenne:
 
 /* --- Frise : les époques en photogrammes empilés --------------------------- */
 
-function Frise({ decennies }: { decennies: StatsGouts['decennies'] }) {
+export function Frise({ decennies }: { decennies: StatsGouts['decennies'] }) {
   if (decennies.length === 0) return <p className="reglage-note">Aucune date de sortie connue.</p>
   const par = new Map(decennies.map((d) => [d.decennie, d.nombre]))
   const debut = Math.min(...par.keys())
@@ -193,7 +195,7 @@ function Frise({ decennies }: { decennies: StatsGouts['decennies'] }) {
 
 /* --- Pellicule : les avis des douze derniers mois -------------------------- */
 
-function Pellicule12({ activite }: { activite: StatsGouts['activite'] }) {
+export function Pellicule12({ activite }: { activite: StatsGouts['activite'] }) {
   const max = Math.max(1, ...activite.map((m) => m.nombre))
   const libelle = (cle: string) => `${MOIS[Number(cle.slice(5)) - 1]} ${cle.slice(0, 4)}`
   return (
@@ -223,30 +225,5 @@ function Pellicule12({ activite }: { activite: StatsGouts['activite'] }) {
         </p>
       )}
     </>
-  )
-}
-
-/* --- Assemblage ------------------------------------------------------------ */
-
-export function ReleveGouts({ gouts, moyenne }: { gouts: StatsGouts; moyenne: string | null }) {
-  return (
-    <div className="releve">
-      <div className="releve-bloc" style={{ gridArea: 'etagere' }}>
-        <TitreReleve>Genres les plus notés</TitreReleve>
-        <Etagere genres={gouts.genres} />
-      </div>
-      <div className="releve-bloc" style={{ gridArea: 'notes' }}>
-        <TitreReleve>Notes données</TitreReleve>
-        <NotesDonnees notes={gouts.notes} moyenne={moyenne} />
-      </div>
-      <div className="releve-bloc" style={{ gridArea: 'epoques' }}>
-        <TitreReleve>Époques préférées</TitreReleve>
-        <Frise decennies={gouts.decennies} />
-      </div>
-      <div className="releve-bloc" style={{ gridArea: 'bobine' }}>
-        <TitreReleve>Avis sur 12 mois</TitreReleve>
-        <Pellicule12 activite={gouts.activite} />
-      </div>
-    </div>
   )
 }

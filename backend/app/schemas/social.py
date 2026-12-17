@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
-
 from typing import Annotated, Literal
 
 from pydantic import EmailStr, Field, field_validator
@@ -44,6 +43,9 @@ class Reglages(Base):
     echelle: Literal["dix", "cinq"] = "dix"
     mouvement: Literal["systeme", "reduit"] = "systeme"
     densite: Literal["confortable", "compacte"] = "confortable"
+    # Lot K : apparaître dans le classement de ses amis mutuels. « auto » suit
+    # la visibilité du profil (public → oui, privé → non).
+    classement_amis: Literal["auto", "oui", "non"] = "auto"
 
 
 class Gouts(Base):
@@ -100,6 +102,46 @@ class StatsGouts(Base):
     activite: list[dict]  # [{"mois": "2026-04", "nombre": 2}, …] — 12 mois
 
 
+class BadgeOut(Base):
+    code: str
+    domaine: str
+    famille: str
+    palier: int
+    nom: str
+    obtenu_le: date | None = None
+
+
+class FamilleBadgesOut(Base):
+    domaine: str
+    famille: str
+    compte: int  # œuvres terminées ET notées dans ce domaine
+    badges: list[BadgeOut]
+
+
+class BadgesOut(Base):
+    familles: list[FamilleBadgesOut]
+    epingles: list[BadgeOut]
+    epingles_max: int
+
+
+class LigneClassementOut(Base):
+    rang: int
+    user_id: uuid.UUID
+    pseudo: str
+    display_name: str | None
+    score: int
+    par_domaine: dict[str, int]
+    moi: bool
+
+
+class ClassementOut(Base):
+    periode: Literal["mois", "total"]
+    depuis: datetime | None
+    lignes: list[LigneClassementOut]
+    # Amis mutuels qui n'ont pas accepté d'y figurer : on le dit, sans les nommer.
+    amis_absents: int
+
+
 class ProfilOut(Base):
     """Profil. Chaque chiffre est calculé, aucun n'est stocké.
 
@@ -124,6 +166,9 @@ class ProfilOut(Base):
     coups_de_coeur: list[WorkBrefOut] = Field(default_factory=list)
     vitrine: list[WorkBrefOut] = Field(default_factory=list)
     gouts: StatsGouts | None = None
+    badges_epingles: list[BadgeOut] = Field(default_factory=list)
+    nb_badges: int = 0
+    nb_badges_total: int = 0
     nb_abonnements: int = 0
     nb_abonnes: int = 0
     # Renseigné seulement si quelqu'un est connecté et regarde un autre profil.

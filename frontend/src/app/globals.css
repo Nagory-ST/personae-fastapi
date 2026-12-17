@@ -649,16 +649,16 @@
   .releve {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'etagere' 'notes' 'epoques' 'bobine';
+    grid-template-areas: 'notes' 'epoques' 'bobine' 'repartition';
     column-gap: var(--space-12);
     row-gap: var(--space-12);
   }
-  /* Grand écran : l'étagère à gauche, notes et époques empilées à droite,
-   * la bobine de l'année sur toute la largeur. */
+  /* Page Statistiques, grand écran : notes et époques côte à côte, puis la
+   * bobine de l'année et la répartition sur toute la largeur. */
   @media (min-width: 1024px) {
     .releve {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-areas: 'etagere notes' 'etagere epoques' 'bobine bobine';
+      grid-template-areas: 'notes epoques' 'bobine bobine' 'repartition repartition';
     }
   }
   .releve-bloc {
@@ -968,6 +968,200 @@
     font-size: var(--text-meta);
     color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* --- Badges (lot K) ------------------------------------------------------ */
+  .badge-medaille {
+    flex-shrink: 0;
+    --metal: var(--badge-bronze);
+  }
+  .badge-medaille[data-metal='argent'] {
+    --metal: var(--badge-argent);
+  }
+  .badge-medaille[data-metal='or'] {
+    --metal: var(--badge-or);
+  }
+  .badge-trait {
+    fill: none;
+    stroke: var(--color-decor-muted);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+  }
+  .badge-fin {
+    stroke-width: 0.8;
+  }
+  .badge-pointille {
+    stroke-dasharray: 2.5 2.5;
+  }
+  .badge-medaille[data-obtenu] .badge-trait {
+    stroke: var(--metal);
+  }
+  .badge-medaille[data-obtenu] .badge-trait:first-child {
+    fill: color-mix(in srgb, var(--metal) 12%, transparent);
+  }
+  .badge-medaille:not([data-obtenu]) .badge-trait {
+    stroke-dasharray: 3 3;
+  }
+  .badge-chiffre {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    fill: var(--color-text-secondary);
+  }
+  .badge-medaille[data-obtenu] .badge-chiffre {
+    fill: var(--metal);
+  }
+
+  /* Grille des familles : pas de cartes, une ligne fine entre les badges. */
+  .badges-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    column-gap: var(--space-8);
+  }
+  .badge-carte {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .badge-legende {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .badge-nom {
+    font-family: var(--font-display);
+    font-size: var(--text-ui);
+  }
+  .badge-carte:not([data-obtenu]) .badge-nom {
+    color: var(--color-text-secondary);
+  }
+  .badge-detail,
+  .badge-date,
+  .badge-progression {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .badge-progression {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .badge-jauge {
+    width: 64px;
+    height: 3px;
+    background: color-mix(in srgb, var(--color-text-secondary) 20%, transparent);
+  }
+  .badge-jauge span {
+    display: block;
+    height: 100%;
+    background: var(--color-text-secondary);
+  }
+  .badge-epingler {
+    align-self: flex-start;
+    margin-top: var(--space-1);
+    font-size: var(--text-meta);
+    color: var(--color-text-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .badge-epingler:disabled {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    cursor: not-allowed;
+  }
+
+  /* Rangée épinglée du profil : médailles seules, nom en dessous. */
+  .badges-epingles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+  }
+  .badges-epingles li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    width: 96px;
+    text-align: center;
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+
+  /* --- Classement (lot K) ------------------------------------------------- */
+  .classement {
+    display: flex;
+    flex-direction: column;
+    max-width: 760px;
+  }
+  .classement-ligne {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    /* Filet à gauche : or, argent, bronze pour les trois premiers rangs (TMDB). */
+    border-left: 3px solid transparent;
+  }
+  .classement-ligne[data-rang='1'] {
+    border-left-color: var(--badge-or);
+  }
+  .classement-ligne[data-rang='2'] {
+    border-left-color: var(--badge-argent);
+  }
+  .classement-ligne[data-rang='3'] {
+    border-left-color: var(--badge-bronze);
+  }
+  .classement-ligne[data-moi] {
+    background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  }
+  .classement-rang {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+  }
+  .classement-nom {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .classement-detail {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .classement-score {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .classement-score small {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+  }
+  .bascule {
+    display: inline-flex;
+    align-self: flex-start;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .bascule button {
+    padding: var(--space-2) var(--space-4);
+    border-radius: 999px;
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+  }
+  .bascule button[aria-pressed='true'] {
+    background: var(--color-surface);
+    color: var(--color-text);
   }
 }
 @keyframes deplier {

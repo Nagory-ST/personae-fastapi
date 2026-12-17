@@ -165,7 +165,7 @@ export default function PageReglages() {
               choisi={visibilite === 'public'}
               onChoisir={() => setVisibilite('public')}
               titre="Public"
-              texte="Tout le monde peut voir votre profil : présentation, statistiques (avis, collection, répartition, goûts), vitrine, coups de cœur, liste de vos avis et nombre d'abonnés. On peut s'abonner à vous et voir vos avis dans son fil."
+              texte="Tout le monde peut voir votre profil : présentation, statistiques (avis, collection, répartition, goûts), badges, vitrine, coups de cœur, liste de vos avis et nombre d'abonnés. On peut s'abonner à vous et voir vos avis dans son fil. Sauf choix contraire plus bas, vous apparaissez aussi dans le classement de vos amis mutuels."
             />
           </div>
           {/* Écrit noir sur blanc, au moment du choix (demande de Kévin). */}
@@ -292,7 +292,70 @@ export default function PageReglages() {
         </fieldset>
         <Enregistrer
           enCours={enCours === 'affichage'}
-          onClick={() => enregistrer('affichage', '/moi/reglages', reglages, 'Affichage enregistré.')}
+          onClick={() =>
+            enregistrer(
+              'affichage',
+              '/moi/reglages',
+              // Seulement les réglages de cette section : un choix de classement
+              // modifié mais non enregistré ne part pas avec (audit du lot K).
+              {
+                ...(moi?.reglages ?? reglages),
+                echelle: reglages.echelle,
+                mouvement: reglages.mouvement,
+                densite: reglages.densite,
+              },
+              'Affichage enregistré.',
+            )
+          }
+        />
+      </Section>
+
+      {/* --- Classement entre amis (lot K) ---------------------------------- */}
+      <Section
+        titre="Classement entre amis"
+        id="classement"
+        description="Le classement compare les œuvres terminées et notées entre amis mutuels (vous vous suivez des deux côtés). Vous y voyez toujours votre propre ligne."
+      >
+        <fieldset>
+          <legend className="reglage-legende">Apparaître dans le classement de mes amis</legend>
+          <div className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
+            <Choix
+              nom="classement_amis"
+              choisi={reglages.classement_amis === 'auto'}
+              onChoisir={() => setReglages({ ...reglages, classement_amis: 'auto' })}
+              titre="Selon la visibilité de mon profil (par défaut)"
+              texte={
+                moi?.visibilite === 'public'
+                  ? 'Votre profil est public : vous apparaissez.'
+                  : 'Votre profil est privé : vous n’apparaissez pas. Si vous le rendez public, vous apparaîtrez.'
+              }
+            />
+            <Choix
+              nom="classement_amis"
+              choisi={reglages.classement_amis === 'oui'}
+              onChoisir={() => setReglages({ ...reglages, classement_amis: 'oui' })}
+              titre="Oui"
+              texte="Vos amis mutuels voient votre nom, votre nombre d’œuvres terminées et notées par domaine, ce mois-ci et depuis le début, et un lien vers votre profil, même si votre profil est privé (il reste fermé)."
+            />
+            <Choix
+              nom="classement_amis"
+              choisi={reglages.classement_amis === 'non'}
+              onChoisir={() => setReglages({ ...reglages, classement_amis: 'non' })}
+              titre="Non"
+              texte="Vous n’apparaissez chez personne. Vous voyez toujours le classement de vos amis qui l’acceptent, et vos badges restent sur votre profil."
+            />
+          </div>
+        </fieldset>
+        <Enregistrer
+          enCours={enCours === 'classement'}
+          onClick={() =>
+            enregistrer(
+              'classement',
+              '/moi/reglages',
+              { ...(moi?.reglages ?? reglages), classement_amis: reglages.classement_amis },
+              'Choix du classement enregistré.',
+            )
+          }
         />
       </Section>
     </div>

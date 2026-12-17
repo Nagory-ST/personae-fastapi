@@ -39,6 +39,13 @@
   --p-glass: rgba(255, 255, 255, 0.05);
   --p-glass-border: rgba(233, 177, 166, 0.12);
 
+  /* Lot K — métaux des badges : bronze (paliers 1 et 10), argent (25, 50),
+   * or (100, 250). Le palier est aussi ÉCRIT en chiffres sur le badge : la
+   * couleur n'est jamais la seule information. Vérifiés à 4.5:1 sur fond. */
+  --p-bronze: #c79a6b;
+  --p-argent: #c3c9d4;
+  --p-or: #e6c35c;
+
   /* ---------------------------------------------------------------------
    * NIVEAU 2 — SÉMANTIQUE : le rôle. C'est ce que lisent les composants.
    * ------------------------------------------------------------------- */
@@ -62,6 +69,9 @@
 
   /* Séparateurs, traits décoratifs, fonds. JAMAIS du texte. */
   --color-decor-muted: var(--p-mauve-decor);
+  --badge-bronze: var(--p-bronze);
+  --badge-argent: var(--p-argent);
+  --badge-or: var(--p-or);
 
   /* ---------------------------------------------------------------------
    * GENRES (lot V, 17/12) — retour de Kévin : « trop uniforme, fait

@@ -125,3 +125,20 @@
 - Procédure `docs/PROC-NSG-20261217-01-acces-personae-dev-tailscale.md` : `tailscale serve` (tailnet only) + partage de machine pour l'associé, limité au port 443. Testé au banc : `Host`/`Origin` en `.ts.net` → connexion 200, origine étrangère → 403. Commandes Tailscale NON TESTÉES (compte et PC de Kévin).
 - Audit logo : rien de bloquant ; paramètre `taille` devenu inutile supprimé, image réduite (38 → 17 Ko).
 - Preuves [PROUVÉ 17/12] : E2E 100/100 aux 4 largeurs, empreinte `0a9214c1…` inchangée.
+
+## 17/12/2026 — lot K (badges, classement entre amis, profil allégé)
+- Demande de Kévin : profil trop chargé de graphiques ; système de badges selon le nombre de livres/films vus ou notés, récompense et petite compétition entre amis. Choix de Kévin : page Statistiques, paliers par domaine, amis mutuels + 5 badges épinglables sur le profil, classement du mois + total.
+- Garde-fou posé avant de construire : une œuvre compte si elle est **terminée ET notée** (ajouter en masse ne rapporte rien).
+- Références (§7 bis, non republiées) : badges et classement TMDB, défi Goodreads, succès Steam (cachés, rareté), succès épinglés GitHub. Refus non contournés : Untappd (connexion), PSNProfiles et TrueAchievements (Cloudflare), Stack Overflow (bloqué par le réseau), profil Steam privé.
+- Livré : service `badges.py` (badges calculés, date = première qualification), tables `badge_epingle` et `qualification` (ajout seul), routes `/users/{id}/badges`, `/moi/badges/epingles/{code}`, `/moi/classement`, réglage `classement_amis` ; front : badges en forme d'objet du domaine (ticket, écran à clap, ex-libris, disque), métaux bronze/argent/or en jetons vérifiés à 4.5:1, pages Badges, Statistiques, Classement, section Réglages.
+- Preuves [PROUVÉ 17/12] : pytest 124 verts (20 du lot), défauts injectés détectés (collection non exigée, abonnement unilatéral, privé inclus d'office, date réécrivable) ; E2E 109/109 aux 4 largeurs ; contrastes 72 paires ; migration up/down/up + alembic check ; **nouvelle empreinte de référence `e39230c8…`**.
+
+## Erreurs → cause → solution (lot K)
+- Classement du mois sans borne haute (trouvé par le test) → borne `< 1er du mois suivant`.
+- AUDIT : re-dater son historique (statut aller-retour, avis supprimé puis recréé) recomptait tout dans le mois → date de première qualification en table **en ajout seul**. **Piège transverse : toute compétition par période repose sur un horodatage en ajout seul, jamais sur des colonnes que l'utilisateur réécrit.**
+- AUDIT : épingle d'un badge perdu invisible mais bloquant une place (409) → purge sous verrou avant de compter ; retrait sans verrou (500 possible) → même verrou.
+- AUDIT : texte « Oui » du réglage sous-déclarait ce que voient les amis → texte complet (nom, détail par domaine, mois et total, lien).
+- AUDIT : `obtenu_le` horodaté UTC à la microseconde → jour en heure de Paris.
+- AUDIT : « lot B » déjà pris par la montée Next 16 → renommé **lot K**.
+- `--space-10` n'existe pas (2e fois, déjà noté au lot P2) → `--space-12`. **À vérifier avant d'écrire un espacement : `grep -- '--space-' design/tokens.css`.**
+- Lint : `ruff check .` échoue déjà sur des fichiers d'avant ce lot (`core/annulation.py` UP038, tests des lots M/P/R au format) — signalé, non corrigé ici.
