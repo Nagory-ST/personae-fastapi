@@ -107,3 +107,15 @@
 - Fuite d'un profil privé par le fil d'accueil (trouvée par l'auditeur) → la règle de visibilité n'était posée que sur l'endpoint dédié → filtre dans le fil + refus d'abonnement. **Piège transverse : une règle de visibilité s'applique à TOUS les chemins qui agrègent par auteur.**
 - Refus 409 « vitrine pleine » = erreur console, refusée par le banc → la fiche le sait avant le clic (`vitrine_pleine`) : pas de requête vouée à l'échec.
 - Remonter le contenu pour appliquer les réglages faisait perdre focus et brouillons sur la page Réglages → page exclue du remontage.
+
+## 17/12/2026 — lot P2 (barres de défilement, graphiques du profil)
+- Demande de Kévin : aucune barre de défilement blanche nulle part ; graphiques du profil « trop IA », à refaire d'après des exemples réels mêlés à la thématique.
+- Références capturées (§7 bis, non republiées) : Letterboxd (bilan annuel, histogramme d'une fiche), MyAnimeList (répartition des notes), Goodreads (Year in Books), TMDB (profil). Backloggd et Last.fm refusent le navigateur : non contournés.
+- Livré : barres horizontales masquées ; flèches de rangée dès qu'il y a une souris, rentrées dans la rangée sous 1024 px ; fondu de bord sur les zones sans flèches. Profil : générique de chiffres sans tuiles, genres en dos de livres (hauteur strictement proportionnelle, libellé sous la planche), histogramme fin des notes, frise des décennies en photogrammes, bobine des 12 mois.
+- Preuves [PROUVÉ 17/12] : pytest vert (+1 test, échoue avec l'ancien code), E2E 100/100 aux 4 largeurs, barre mesurée à 0 px (1440 et 768), contrastes 66 paires, empreinte `0a9214c1…` inchangée.
+
+## Erreurs → cause → solution (lot P2)
+- Débordement de 2 px à 375 px (banc) → flèches à `right: -20px` hors du conteneur une fois affichées à toute largeur → flèches à 4 px du bord sous 1024 px.
+- BLOQUANT d'audit : la frise affichait 0 pour des décennies fournies → l'API renvoyait le top 6, le front comblait les trous → série complète. **Piège transverse : top N côté API + axe continu comblé côté front = zéros inventés.**
+- Dos de livres à 45 % de plancher : forme qui exagère les petits genres et coupe les libellés → hauteur proportionnelle, libellé hors du dos.
+- Prettier n'est pas le formateur du dépôt : `prettier --write` sans options a mis des guillemets doubles → toujours `--single-quote --no-semi --print-width 110`.
