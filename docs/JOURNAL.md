@@ -44,3 +44,5 @@
 - Tuer `node server.js` par nom rate le processus (il se renomme `next-server`) : l'ancien build continue de servir → arrêter par le port (`fuser -k 3001/tcp`).
 - **Bug du banc commun (à corriger dans la charte)** : `Banc.injections()` = scripts inline − scripts sous `<body>` vaut **−1** sur une page Next saine (scripts à nonce) → faux échec ; remplacer par un comptage direct (`img[src=x]`, `svg[onload]`, scripts contenant la charge).
 - Le front affiche « Distribution » pour l'auteur d'un livre → à reprendre dans la relecture des textes (lot H/copy).
+- 17/12 : `npm ci` de Kévin (WSL) → Next 16.5.3, types OK, mais **1 faille high** : `postcss 8.4.47` (dépendance de dev, build uniquement). Mon contrôle `npm audit --omit=dev` ne la voyait pas → postcss 8.5.35, `npm audit` complet : 0 ; build OK ; E2E 28/28 ; empreinte intacte [PROUVÉ 17/12].
+- Erreur → cause → solution : audit limité à la prod annoncé comme « 0 faille » → une faille de dev passait (impact faible : postcss ne traite que notre CSS) → auditer **tout** l'arbre (`npm audit`), puis qualifier l'impact.
