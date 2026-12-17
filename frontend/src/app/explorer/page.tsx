@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from 'react'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
+import { majHrefCourant, useTitrePage } from '@/components/Navigation'
 import { GrilleOeuvres } from '@/components/WorkCard'
 import { api } from '@/lib/api'
 import type { Genre, Liste, WorkBref } from '@/lib/types'
@@ -31,14 +32,42 @@ export default function PageExplorer() {
   const [tri, setTri] = useState<string>('recent')
   const [resultat, setResultat] = useState<Liste<WorkBref> | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [pret, setPret] = useState(false)
+
+  const libelleGenre = genres.find((g) => g.slug === genreActif)?.label
+  useTitrePage(libelleGenre ? `Explorer · ${libelleGenre}` : 'Explorer')
 
   useEffect(() => {
     api.get<TypeOeuvre[]>('/types').then(setTypes).catch(() => setTypes([]))
+    // Les filtres vivent dans l'adresse : le lien « Science-fiction » d'une
+    // fiche ouvre l'exploration DÉJÀ filtrée (il ne filtrait rien avant le
+    // 17/12), et un retour arrière retrouve la sélection.
+    const q = new URLSearchParams(window.location.search)
+    setTypeActif(q.get('type'))
+    setGenreActif(q.get('genre'))
+    if (TRIS.some((t) => t.code === q.get('tri'))) setTri(q.get('tri') as string)
+    setPret(true)
   }, [])
 
   useEffect(() => {
-    const requete = typeActif ? `/genres?type=${typeActif}` : '/genres'
+    if (!pret) return
+    const q = new URLSearchParams()
+    if (typeActif) q.set('type', typeActif)
+    if (genreActif) q.set('genre', genreActif)
+    if (tri !== 'recent') q.set('tri', tri)
+    const cible = q.toString() ? `?${q}` : window.location.pathname
+    window.history.replaceState(null, '', cible)
+    majHrefCourant()
+  }, [pret, typeActif, genreActif, tri, libelleGenre])
+
+  useEffect(() => {
+    if (!pret) return
+    // Paramètre venu de l'adresse : encodé, jamais recopié tel quel.
+    const requete = typeActif ? `/genres?type=${encodeURIComponent(typeActif)}` : '/genres'
+    let perime = false
     api.get<Genre[]>(requete).then((liste) => {
+      // Une réponse plus lente d'un type précédent ne doit pas écraser la bonne.
+      if (perime) return
       setGenres(liste)
       // Un genre qui n'existe plus dans le domaine choisi doit être relâché,
       // sinon la liste reste vide sans que l'utilisateur comprenne pourquoi.
@@ -46,9 +75,13 @@ export default function PageExplorer() {
         actuel && liste.some((g) => g.slug === actuel) ? actuel : null,
       )
     })
-  }, [typeActif])
+    return () => {
+      perime = true
+    }
+  }, [pret, typeActif])
 
   useEffect(() => {
+    if (!pret) return
     const parametres = new URLSearchParams({ tri, limite: '48' })
     if (typeActif) parametres.set('type', typeActif)
     if (genreActif) parametres.set('genre', genreActif)
@@ -57,18 +90,13 @@ export default function PageExplorer() {
       .get<Liste<WorkBref>>(`/works?${parametres}`)
       .then(setResultat)
       .catch((e) => setErreur(e.message))
-  }, [typeActif, genreActif, tri])
+  }, [pret, typeActif, genreActif, tri])
 
   if (erreur) return <EtatErreur message={erreur} />
 
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-6)' }}>
-      <h1
-        className="font-display"
-        style={{ fontSize: 'var(--text-display)', fontWeight: 700 }}
-      >
-        Explorer
-      </h1>
+      <h1 className="titre-page">Explorer</h1>
 
       <div className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
         <Facettes
@@ -127,7 +155,7 @@ function Facettes({
   onChoisir: (code: string) => void
 }) {
   return (
-    <div className="flex items-center" style={{ gap: 'var(--space-3)' }}>
+    <div className="flex flex-col md:flex-row md:items-center" style={{ gap: 'var(--space-2) var(--space-3)' }}>
       <span
         className="uppercase"
         style={{
@@ -139,7 +167,12 @@ function Facettes({
       >
         {libelle}
       </span>
-      <div className="flex flex-wrap" style={{ gap: 'var(--space-2)' }}>
+      {/* Sur téléphone, une rangée qui défile au doigt plutôt que quatre lignes
+          de genres qui repoussent les résultats hors de l'écran. */}
+      <div
+        className="flex overflow-x-auto md:flex-wrap"
+        style={{ gap: 'var(--space-2)', paddingBottom: 2 }}
+      >
         {options.map((option) => {
           const choisi = option.code === actif
           return (
@@ -150,6 +183,7 @@ function Facettes({
               aria-pressed={choisi}
               className="rounded-sm border transition-colors"
               style={{
+                flex: '0 0 auto',
                 padding: 'var(--tag-padding)',
                 fontSize: 'var(--text-meta)',
                 borderColor: choisi ? 'var(--color-accent)' : 'var(--color-border)',

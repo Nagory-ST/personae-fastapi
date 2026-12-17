@@ -16,11 +16,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import Settings, get_settings
+from app.core import annulation
 from app.core.deps import utilisateur_courant
 from app.db import get_session
 from app.models import AppUser, Review, Work
-from app.schemas.common import MessageOut
-from app.schemas.social import AvisIn
+from app.schemas.social import ActionAnnulableOut, AvisIn
 from app.services import catalogue, notation
 
 router = APIRouter(tags=["contribution"])
@@ -87,11 +88,12 @@ async def enregistrer(
     }
 
 
-@router.delete("/works/{slug}/avis", response_model=MessageOut)
+@router.delete("/works/{slug}/avis", response_model=ActionAnnulableOut)
 async def supprimer(
     slug: str,
     session: AsyncSession = Depends(get_session),
     utilisateur: AppUser = Depends(utilisateur_courant),
+    settings: Settings = Depends(get_settings),
 ) -> dict:
     oeuvre = await _oeuvre_par_slug(session, slug)
     avis = (
@@ -103,9 +105,13 @@ async def supprimer(
     ).scalar_one_or_none()
     if avis is None:
         raise HTTPException(status_code=404, detail="Aucun avis à supprimer.")
+    # L'avis restauré par « Annuler » garde son identifiant, sa date et son
+    # statut de modération : il ne remonte pas en tête du fil, et un avis
+    # retiré par la modération ne revient pas publié.
+    jeton = annulation.creer("avis", avis, settings)
     await session.delete(avis)
     await session.commit()
-    return {"message": "Avis supprimé."}
+    return {"message": "Avis supprimé.", "jeton_annulation": jeton}
 
 
 @router.get("/users/{user_id}/avis", response_model=list[dict])

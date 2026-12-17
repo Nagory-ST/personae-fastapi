@@ -13,6 +13,7 @@
 
 import { useEffect, useState } from 'react'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
+import { useTitrePage } from '@/components/Navigation'
 import { WorkCard } from '@/components/WorkCard'
 import { api, ErreurApi } from '@/lib/api'
 import type { EntreeCollection } from '@/lib/types'
@@ -39,6 +40,7 @@ export default function PageCollection() {
   const [donnees, setDonnees] = useState<{ items: EntreeCollection[]; total: number } | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [nonConnecte, setNonConnecte] = useState(false)
+  useTitrePage('Ma collection')
 
   useEffect(() => {
     const parametres = new URLSearchParams()
@@ -69,7 +71,7 @@ export default function PageCollection() {
 
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-6)' }}>
-      <h1 className="font-display" style={{ fontSize: 'var(--text-display)', fontWeight: 700 }}>
+      <h1 className="titre-page">
         Ma collection
       </h1>
 

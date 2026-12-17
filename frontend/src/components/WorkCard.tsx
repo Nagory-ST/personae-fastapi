@@ -43,6 +43,7 @@ export function WorkCard({
         <Jaquette
           titre={oeuvre.title}
           type={oeuvre.type}
+          genre={oeuvre.genre}
           largeur={largeur}
           hauteur={hauteur}
         />
@@ -60,15 +61,19 @@ export function WorkCard({
       </span>
 
       <span
-        className="flex items-center"
+        className="flex flex-wrap items-center"
         style={{
-          gap: 'var(--space-2)',
+          gap: '0 var(--space-2)',
           fontSize: 'var(--text-meta)',
           color: 'var(--color-text-secondary)',
         }}
       >
-        <IconeType type={oeuvre.type} />
-        {oeuvre.release_year ?? '—'}
+        {!compacte && <IconeType type={oeuvre.type} />}
+        {/* Le type en toutes lettres : « Dune » le livre et « Dune » le film
+            doivent se distinguer sans survol ni clic (retour du 17/12). */}
+        <span>
+          {oeuvre.type_label} · {oeuvre.release_year ?? '—'}
+        </span>
         {/* Une note absente s'écrit « — » : ne jamais afficher 0, qui se lirait
             comme une très mauvaise note plutôt que comme une absence. */}
         {oeuvre.rating_count > 0 && (

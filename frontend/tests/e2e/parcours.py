@@ -90,11 +90,112 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.get_by_role("button", name="Enregistrer").wait_for()
     attendre(p)
     b.check("8,6" in texte(p), "moyenne revenue à 8,6 après retrait")
+    # Lot R : le retrait se défait depuis la confirmation.
+    p.get_by_role("status").get_by_role("button", name="Annuler").click()
+    p.get_by_role("button", name="Retirer ma note").wait_for()
+    attendre(p)
+    b.check("6,9" in texte(p), "« Annuler » remet la note retirée (6,9)")
+    p.get_by_role("button", name="Retirer ma note").click()
+    p.get_by_role("button", name="Enregistrer").wait_for()
+    attendre(p)
+    b.check("8,6" in texte(p), "état propre : 8,6")
+
+    # 3 bis. Statut de collection défait par « Annuler »
+    p.request.delete(URL + "api/works/le-septieme-sceau/collection")
+    p.reload()
+    attendre(p)
+    p.get_by_role("button", name="À voir / à lire").click()
+    p.get_by_role("status").get_by_text("ajouté à ma collection").wait_for()
+    # La fiche se recharge après l'annonce : on attend l'état, on ne le lit pas au vol.
+    p.get_by_role("button", name="À voir / à lire — sélectionné").wait_for()
+    b.check(True, "statut posé")
+    p.get_by_role("status").get_by_role("button", name="Annuler").click()
+    p.get_by_text("Choisir un statut pour ajouter à ma collection.").wait_for()
+    etat = p.request.get(URL + "api/works/le-septieme-sceau").json()["mon_statut_collection"]
+    b.check(etat is None, f"« Annuler » retire l'œuvre ajoutée par erreur ({etat})")
+
+    # 3 ter. Retirer une œuvre vue, coup de cœur, puis « Annuler » : elle revient
+    # À L'IDENTIQUE (date de visionnage et coups de cœur), pas en entrée neuve.
+    def entree(slug):
+        for e in p.request.get(URL + "api/collection").json()["items"]:
+            if e["work"]["slug"] == slug:
+                return {k: e[k] for k in ("id", "statut", "is_favorite", "is_highlight", "consumed_at")}
+        return None
+
+    origine = entree("whiplash")
+    b.check(origine and origine["is_highlight"] and origine["consumed_at"], f"témoin whiplash {origine}")
+    p.goto(URL + "oeuvres/whiplash")
+    attendre(p)
+    p.get_by_role("button", name="Vu / lu — sélectionné").click()
+    p.get_by_role("status").get_by_text("retiré de ma collection").wait_for()
+    b.check(entree("whiplash") is None, "retirée")
+    p.get_by_role("status").get_by_role("button", name="Annuler").click()
+    p.get_by_role("button", name="Vu / lu — sélectionné").wait_for()
+    b.check(entree("whiplash") == origine, f"restaurée à l'identique {entree('whiplash')}")
+
+    # 5. Lot R — retours du 17/12, par navigation réelle (piste de retour)
+    p.goto(URL)
+    attendre(p)
+    b.check("Livre · 1965" in texte(p), "carte : type écrit en toutes lettres")
+    b.check("Sources du catalogue" in texte(p) and "Open Library" in texte(p), "pied : sources")
+    p.locator("a[href='/oeuvres/dune-livre']").first.click()
+    p.wait_for_url("**/oeuvres/dune-livre")
+    attendre(p)
+    titres = p.locator("main h2").all_inner_texts()
+    b.check("Auteur" in titres and "Distribution" not in titres, f"livre : section « Auteur » {titres}")
+    b.check(p.title().startswith("Dune"), f"titre d'onglet {p.title()}")
+    retour = p.get_by_role("link", name="Retour à Accueil")
+    b.check(retour.count() == 1, "retour contextuel annonce sa destination")
+    # Histogramme cliquable : la tranche 8 ne garde que les avis 8,x
+    p.locator("button[aria-label*='entre 8 et 9']").click()
+    p.get_by_text("Voir tous les avis").wait_for()
+    notes = p.locator("#avis li .font-display").all_inner_texts()
+    b.check(notes and all(n.startswith("8,") for n in notes), f"filtre tranche 8 : {notes}")
+    p.get_by_text("Voir tous les avis").click()
+    # Lien de genre -> exploration déjà filtrée
+    p.get_by_role("link", name="Science-fiction").first.click()
+    p.wait_for_url("**/explorer?genre=science-fiction")
+    attendre(p)
+    p.get_by_text("correspondant à ces filtres").wait_for()
+    b.check(
+        p.get_by_role("button", name="Science-fiction", pressed=True).count() == 1,
+        "explorer : genre du lien appliqué",
+    )
+    # Retour arrière du NAVIGATEUR : la piste doit dépiler, sinon la fiche
+    # annoncerait « Retour à Explorer » (la page qu'on vient de quitter).
+    p.go_back()
+    p.wait_for_url("**/oeuvres/dune-livre")
+    attendre(p)
+    retour = p.get_by_role("link", name="Retour à Accueil")
+    retour.wait_for()
+    retour.click()
+    p.wait_for_url(URL)
+    b.check(True, "retour à l'accueil, sans quitter le site")
+
+    # 5 bis. Filtre changé SUR Explorer, puis fiche : le retour ramène aux
+    # filtres en cours (défaut 2 de l'audit du lot R).
+    p.goto(URL + "explorer")
+    attendre(p)
+    p.get_by_role("button", name="Thriller").click()
+    p.get_by_text("correspondant à ces filtres").wait_for()
+    p.locator("main a[href^='/oeuvres/']").first.click()
+    p.wait_for_url("**/oeuvres/**")
+    attendre(p)
+    retour = p.get_by_role("link", name="Retour à Explorer · Thriller")
+    retour.wait_for()
+    b.check("genre=thriller" in (retour.get_attribute("href") or ""), f"retour avec filtre : {retour.get_attribute('href')}")
+
+    # 6. Téléphone : barre d'onglets visible, barre latérale masquée
+    p.set_viewport_size({"width": 375, "height": 812})
+    p.goto(URL + "oeuvres/blade-runner")
+    attendre(p)
+    onglets = p.locator("nav.onglets")
+    b.check(onglets.is_visible(), "375 px : barre d'onglets visible")
+    b.check(p.locator("nav.lg\\:flex").count() == 0 or not p.locator("nav.lg\\:flex").is_visible(), "375 px : barre latérale masquée")
     p.context.close()
 
-    # 4. Socle commun. Largeur 1440 seulement : le front est figé à 1440 px
-    #    (choix démo) — le responsive est un lot à part, écart déclaré.
+    # 4. Socle commun aux quatre largeurs (lot R : le plancher 1440 est levé).
     b.socle(
-        routes=[URL + r for r in ["", "explorer", "oeuvres/blade-runner", "connexion", "debats", "quiz"]],
-        tailles=[(1440, 900)],
+        routes=[URL + r for r in ["", "explorer", "oeuvres/blade-runner", "oeuvres/dune-livre", "connexion", "debats", "quiz"]],
+        tailles=[(375, 812), (768, 1024), (1024, 768), (1440, 900)],
     )

@@ -13,6 +13,7 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
+import { useTitrePage } from '@/components/Navigation'
 import { GrilleOeuvres } from '@/components/WorkCard'
 import { api, formaterNote, type ErreurApi } from '@/lib/api'
 import type { Profil } from '@/lib/types'
@@ -21,6 +22,7 @@ export default function PageProfil() {
   const { id } = useParams<{ id: string }>()
   const [profil, setProfil] = useState<Profil | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  useTitrePage(profil ? (profil.display_name ?? profil.pseudo) : null)
 
   useEffect(() => {
     api
@@ -37,12 +39,7 @@ export default function PageProfil() {
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-12)' }}>
       <header className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
-        <h1
-          className="font-display"
-          style={{ fontSize: 'var(--text-display)', fontWeight: 700 }}
-        >
-          {profil.display_name ?? profil.pseudo}
-        </h1>
+        <h1 className="titre-page">{profil.display_name ?? profil.pseudo}</h1>
         {profil.bio && (
           <p style={{ fontSize: 'var(--text-body)', maxWidth: 620 }}>{profil.bio}</p>
         )}

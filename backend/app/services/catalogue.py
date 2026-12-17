@@ -40,6 +40,7 @@ async def cartes(
         return []
     types = types or await libelles_types(session)
     notes = await notes_par_oeuvre(session, [o.id for o in oeuvres])
+    genres = await genre_principal_par_oeuvre(session, [o.id for o in oeuvres])
 
     resultat = []
     for o in oeuvres:
@@ -52,11 +53,28 @@ async def cartes(
                 type=o.work_type_code,
                 type_label=types.get(o.work_type_code, o.work_type_code),
                 release_year=o.release_date.year if o.release_date else None,
+                genre=genres.get(o.id),
                 rating_average=moyenne,
                 rating_count=nombre,
             )
         )
     return resultat
+
+
+async def genre_principal_par_oeuvre(
+    session: AsyncSession, ids: list[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Premier genre de chaque œuvre (ordre éditorial), en une seule requête."""
+    lignes = (
+        await session.execute(
+            select(WorkGenre.work_id, Genre.slug)
+            .join(Genre, Genre.id == WorkGenre.genre_id)
+            .where(WorkGenre.work_id.in_(ids))
+            .distinct(WorkGenre.work_id)
+            .order_by(WorkGenre.work_id, Genre.sort_order, Genre.slug)
+        )
+    ).all()
+    return {work_id: slug for work_id, slug in lignes}
 
 
 async def relations_de(

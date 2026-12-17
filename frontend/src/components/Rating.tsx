@@ -47,43 +47,77 @@ export function Note({
  *
  * Les onze tranches sont toujours dessinées, y compris à zéro : un histogramme
  * dont les barres vides disparaissent laisse croire que la donnée manque.
+ *
+ * Avec `onChoisir`, chaque barre non vide devient un bouton qui filtre les avis
+ * de cette tranche (comparatif du 17/12 : IMDb, Babelio, Goodreads). Recliquer
+ * la barre choisie lève le filtre.
  */
 export function Distribution({
   donnees,
+  choisie = null,
+  onChoisir,
 }: {
   donnees: { tranche: number; nombre: number }[]
+  choisie?: number | null
+  onChoisir?: (tranche: number | null) => void
 }) {
   const maximum = Math.max(...donnees.map((d) => d.nombre), 1)
   return (
-    <div className="flex items-end" style={{ gap: 3, height: 56 }}>
-      {donnees.map((d) => (
-        <div
-          key={d.tranche}
-          className="flex flex-col items-center justify-end"
-          style={{ flex: 1, height: '100%' }}
-          title={`${d.nombre} avis entre ${d.tranche} et ${d.tranche + 1}`}
-        >
-          <div
-            style={{
-              width: '100%',
-              height: `${Math.max((d.nombre / maximum) * 100, 2)}%`,
-              background:
-                d.nombre > 0 ? 'var(--color-accent)' : 'var(--color-decor-muted)',
-              opacity: d.nombre > 0 ? 0.75 : 0.3,
-              borderRadius: '2px 2px 0 0',
-            }}
-          />
-          <span
-            style={{
-              fontSize: 'var(--text-micro)',
-              color: 'var(--color-text-secondary)',
-              marginTop: 2,
-            }}
+    <div
+      role="group"
+      aria-label="Répartition des notes"
+      className="flex items-end"
+      style={{ gap: 2, height: 56 }}
+    >
+      {donnees.map((d) => {
+        const actif = choisie === d.tranche
+        const fin = d.tranche === 10 ? 10 : d.tranche + 1
+        const barre = (
+          <>
+            <span
+              style={{
+                display: 'block',
+                width: '100%',
+                height: `${Math.max((d.nombre / maximum) * 100, 2)}%`,
+                background:
+                  d.nombre > 0 ? 'var(--color-accent)' : 'var(--color-decor-muted)',
+                opacity: d.nombre === 0 ? 0.3 : choisie === null || actif ? 0.8 : 0.35,
+                borderRadius: '2px 2px 0 0',
+              }}
+            />
+            <span
+              style={{
+                fontSize: 'var(--text-micro)',
+                color: actif ? 'var(--color-accent)' : 'var(--color-text-secondary)',
+                fontWeight: actif ? 600 : 400,
+                marginTop: 2,
+              }}
+            >
+              {d.tranche}
+            </span>
+          </>
+        )
+        const commun = {
+          className: 'flex flex-col items-center justify-end',
+          style: { flex: 1, height: '100%', minWidth: 24 },
+        }
+        return onChoisir && d.nombre > 0 ? (
+          <button
+            key={d.tranche}
+            type="button"
+            {...commun}
+            aria-pressed={actif}
+            aria-label={`${d.nombre} avis entre ${d.tranche} et ${fin}${actif ? ', filtre actif' : ', afficher ces avis'}`}
+            onClick={() => onChoisir(actif ? null : d.tranche)}
           >
-            {d.tranche}
-          </span>
-        </div>
-      ))}
+            {barre}
+          </button>
+        ) : (
+          <div key={d.tranche} {...commun} title={`${d.nombre} avis entre ${d.tranche} et ${fin}`}>
+            {barre}
+          </div>
+        )
+      })}
     </div>
   )
 }

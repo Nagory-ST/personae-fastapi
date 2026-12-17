@@ -46,3 +46,20 @@
 - Le front affiche « Distribution » pour l'auteur d'un livre → à reprendre dans la relecture des textes (lot H/copy).
 - 17/12 : `npm ci` de Kévin (WSL) → Next 16.5.3, types OK, mais **1 faille high** : `postcss 8.4.47` (dépendance de dev, build uniquement). Mon contrôle `npm audit --omit=dev` ne la voyait pas → postcss 8.5.35, `npm audit` complet : 0 ; build OK ; E2E 28/28 ; empreinte intacte [PROUVÉ 17/12].
 - Erreur → cause → solution : audit limité à la prod annoncé comme « 0 faille » → une faille de dev passait (impact faible : postcss ne traite que notre CSS) → auditer **tout** l'arbre (`npm audit`), puis qualifier l'impact.
+
+## 17/12/2026 — lot R (retours sur captures + comparatif)
+- Livré : responsive, fil compact, type sur cartes, jaquettes genre/type, crédits par rôle, pied des sources calculé, retour contextuel, « Annuler » fidèle, histogramme filtrant, filtres Explorer dans l'URL.
+- Preuves [PROUVÉ 17/12] : pytest 75 verts (11 nouveaux, chacun re-prouvé en réinjectant le défaut) ; E2E 69/69 dont socle axe AA + débordement + 0 requête externe à 375/768/1024/1440 ; empreinte `d0fff76b…` identique avant/après pytest ET E2E.
+- Audit (agent auditeur) : GO sous réserve → points 2 à 7 corrigés ; point 1 (TMDB) remonté à Kévin.
+
+## Erreurs → cause → solution (lot R)
+- « Annuler » recréait une ligne neuve (autre id, date du jour, coups de cœur perdus) → défaire = réécrire, pas restaurer → instantané signé de la ligne (JWT, audience dédiée, 15 min, lié au compte) rendu par l'action, restauré par `POST /annulations`. **Trouvé par l'empreinte du jeu, pas par les tests** : toujours recalculer l'empreinte après les captures, pas seulement après les tests.
+- Changer de statut depuis la fiche effaçait les coups de cœur (défaut antérieur, `is_favorite=False` par défaut) → champs optionnels, absent = inchangé.
+- Bouton retour monté avant l'enregistrement de sa page (effets enfants d'abord) → piste avec abonnés.
+- Lien de genre d'une fiche vers Explorer : le filtre n'était jamais lu (défaut antérieur) → filtres lus et écrits dans l'adresse.
+- Retour vers Explorer sans les filtres en cours (trouvé par l'auditeur) → `majHrefCourant()` après `replaceState`.
+
+## Pièges transverses (lot R)
+- Un « Annuler » qui recrée au lieu de restaurer passe tous les tests de « contenu » : comparer la LIGNE (id, dates) avant/après.
+- Une source marquée dans un jeu de données devient une mention légale publiée dès qu'un pied de page la calcule.
+- Un jeton signé avec le secret de session doit avoir une audience distincte, sinon il ouvre une session.

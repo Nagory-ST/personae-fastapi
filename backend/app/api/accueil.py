@@ -18,6 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import utilisateur_optionnel
 from app.db import get_session
 from app.models import AppUser, Follow, Review, Theme, Work, WorkTheme
+from app.models.sourcing import ExternalRef, ExternalSource
+from app.schemas.common import SourceUtiliseeOut
 from app.schemas.social import AccueilOut, ActiviteOut, ThemeOut
 from app.services import catalogue, notation
 
@@ -128,3 +130,29 @@ async def accueil(
         decouverte = await catalogue.cartes(session, oeuvres, libelles)
 
     return AccueilOut(selections=selections, activite=activite, decouverte=decouverte)
+
+
+@router.get("/sources", response_model=list[SourceUtiliseeOut])
+async def sources(session: AsyncSession = Depends(get_session)) -> list[SourceUtiliseeOut]:
+    """Sources RÉELLEMENT présentes dans le catalogue, avec leur mention.
+
+    Calculé depuis la base, jamais écrit en dur dans le front : quand le
+    catalogue changera de source (lot F), le pied de page suivra seul, sans
+    risque de citer une source qu'on n'utilise plus ou d'en oublier une.
+    """
+    nombre = func.count(func.distinct(ExternalRef.work_id)).label("nb")
+    lignes = (
+        await session.execute(
+            select(ExternalSource, nombre)
+            .join(ExternalRef, ExternalRef.source_code == ExternalSource.code)
+            .where(ExternalRef.work_id.is_not(None))
+            .group_by(ExternalSource.code)
+            .order_by(nombre.desc(), ExternalSource.code)
+        )
+    ).all()
+    return [
+        SourceUtiliseeOut(
+            code=s.code, label=s.label, attribution_text=s.attribution_text, nb_oeuvres=n
+        )
+        for s, n in lignes
+    ]

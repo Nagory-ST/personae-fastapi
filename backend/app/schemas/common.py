@@ -40,6 +40,12 @@ class SourceOut(Base):
     attribution_text: str
 
 
+class SourceUtiliseeOut(SourceOut):
+    """Source citée dans le pied de page : seulement si une fiche l'utilise."""
+
+    nb_oeuvres: int
+
+
 class PersonBrefOut(Base):
     id: uuid.UUID
     full_name: str
@@ -57,6 +63,9 @@ class WorkBrefOut(Base):
     type: str
     type_label: str
     release_year: int | None
+    # Premier genre de l'œuvre dans l'ordre éditorial : il choisit le dessin de
+    # la jaquette. Nul si l'œuvre n'a aucun genre.
+    genre: str | None = None
     # Calculées, jamais stockées : c'est la parade au défaut des maquettes,
     # où les compteurs étaient écrits en dur et se contredisaient d'un écran
     # à l'autre.

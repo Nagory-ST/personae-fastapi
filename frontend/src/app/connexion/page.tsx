@@ -17,6 +17,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { useTitrePage } from '@/components/Navigation'
 import { api, ErreurApi } from '@/lib/api'
 import type { Utilisateur } from '@/lib/types'
 
@@ -43,6 +44,7 @@ export default function PageConnexion() {
   // Par défaut MASQUÉE : si `/api/config` ne répond pas, on n'affiche pas un
   // mot de passe par erreur. L'aide n'apparaît que sur confirmation explicite.
   const [aideAffichee, setAideAffichee] = useState(false)
+  useTitrePage('Connexion')
 
   useEffect(() => {
     api

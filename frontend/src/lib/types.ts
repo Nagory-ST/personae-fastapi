@@ -7,6 +7,8 @@ export type WorkBref = {
   type: string
   type_label: string
   release_year: number | null
+  /** Premier genre (ordre éditorial) : il choisit le dessin de la jaquette. */
+  genre: string | null
   rating_average: string | null
   rating_count: number
 }
@@ -56,6 +58,13 @@ export type WorkDetail = {
   ma_note: string | null
   mon_avis: string | null
   mon_statut_collection: string | null
+}
+
+export type Source = {
+  code: string
+  label: string
+  attribution_text: string
+  nb_oeuvres: number
 }
 
 export type PersonDetail = {

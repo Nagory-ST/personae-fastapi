@@ -11,20 +11,20 @@
 
 'use client'
 
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
-import { Icon } from '@/components/Icon'
+import { BoutonRetour, useTitrePage } from '@/components/Navigation'
 import { GrilleOeuvres } from '@/components/WorkCard'
 import { api, type ErreurApi } from '@/lib/api'
 import type { PersonDetail } from '@/lib/types'
 
 export default function PageFichePersonne() {
   const { id } = useParams<{ id: string }>()
-  const router = useRouter()
   const [personne, setPersonne] = useState<PersonDetail | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  useTitrePage(personne?.full_name)
 
   useEffect(() => {
     api
@@ -53,31 +53,10 @@ export default function PageFichePersonne() {
 
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-12)' }}>
-      <button
-        type="button"
-        onClick={() => router.back()}
-        className="flex items-center self-start"
-        style={{
-          gap: 'var(--space-2)',
-          fontSize: 'var(--text-ui)',
-          color: 'var(--color-text-secondary)',
-        }}
-      >
-        <Icon nom="back" taille={16} />
-        Retour
-      </button>
+      <BoutonRetour repli={{ href: '/explorer', libelle: 'Explorer le catalogue' }} />
 
       <header className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
-        <h1
-          className="font-display"
-          style={{
-            fontSize: 'var(--text-display)',
-            fontWeight: 700,
-            letterSpacing: 'var(--tracking-title)',
-          }}
-        >
-          {personne.full_name}
-        </h1>
+        <h1 className="titre-page">{personne.full_name}</h1>
         <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)' }}>
           {annees[0] ? (annees[1] ? `${annees[0]} — ${annees[1]}` : `né·e en ${annees[0]}`) : 'Dates inconnues'}
           {' · '}

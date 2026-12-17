@@ -94,8 +94,25 @@ class AvisDetailOut(Base):
 
 class CollectionIn(Base):
     statut: str = Field(pattern="^(to_consume|consumed|dropped)$")
-    is_favorite: bool = False
-    is_highlight: bool = False
+    # Absent = inchangé. Avant le 17/12, changer de statut depuis la fiche
+    # (qui n'envoie que le statut) effaçait en silence les coups de cœur.
+    is_favorite: bool | None = None
+    is_highlight: bool | None = None
+
+
+class ActionAnnulableOut(Base):
+    """Réponse d'une action que « Annuler » peut défaire.
+
+    ``jeton_annulation`` est nul quand il n'y avait rien avant (un ajout se
+    défait par un retrait) ; sinon il se rend tel quel à ``POST /annulations``.
+    """
+
+    message: str
+    jeton_annulation: str | None = None
+
+
+class AnnulationIn(Base):
+    jeton: str = Field(min_length=1, max_length=8000)
 
 
 class CollectionOut(Base):

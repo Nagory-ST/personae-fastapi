@@ -9,11 +9,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import Settings, get_settings
+from app.core import annulation
 from app.core.deps import utilisateur_courant, utilisateur_optionnel
 from app.db import get_session
 from app.models import AppUser, CollectionEntry, Follow, Review, Work, WorkType
 from app.schemas.common import MessageOut
-from app.schemas.social import CollectionIn, ProfilOut
+from app.schemas.social import ActionAnnulableOut, CollectionIn, ProfilOut
 from app.services import catalogue, notation
 
 router = APIRouter(tags=["contribution"])
@@ -69,6 +71,7 @@ async def enregistrer(
     donnees: CollectionIn,
     session: AsyncSession = Depends(get_session),
     utilisateur: AppUser = Depends(utilisateur_courant),
+    settings: Settings = Depends(get_settings),
 ) -> dict:
     oeuvre = (
         await session.execute(
@@ -87,6 +90,10 @@ async def enregistrer(
         )
     ).scalar_one_or_none()
 
+    # Instantané AVANT modification : « Annuler » remettra la date de visionnage
+    # et les coups de cœur tels qu'ils étaient.
+    jeton = annulation.creer("collection", entree, settings) if entree else None
+
     # La base impose la cohérence entre le statut et la date de consommation
     # (`ck_collection_consumed_coherent`). On la respecte ici plutôt que de
     # laisser l'utilisateur se heurter à une erreur de contrainte.
@@ -97,8 +104,8 @@ async def enregistrer(
             work_id=oeuvre.id,
             user_id=utilisateur.id,
             status=donnees.statut,
-            is_favorite=donnees.is_favorite,
-            is_highlight=donnees.is_highlight,
+            is_favorite=bool(donnees.is_favorite),
+            is_highlight=bool(donnees.is_highlight),
             consumed_at=consomme_le,
         )
         session.add(entree)
@@ -108,22 +115,26 @@ async def enregistrer(
         if entree.status != "consumed" or donnees.statut != "consumed":
             entree.consumed_at = consomme_le
         entree.status = donnees.statut
-        entree.is_favorite = donnees.is_favorite
-        entree.is_highlight = donnees.is_highlight
+        if donnees.is_favorite is not None:
+            entree.is_favorite = donnees.is_favorite
+        if donnees.is_highlight is not None:
+            entree.is_highlight = donnees.is_highlight
 
     await session.commit()
     return {
         "statut": entree.status,
         "is_favorite": entree.is_favorite,
         "is_highlight": entree.is_highlight,
+        "jeton_annulation": jeton,
     }
 
 
-@router.delete("/works/{slug}/collection", response_model=MessageOut)
+@router.delete("/works/{slug}/collection", response_model=ActionAnnulableOut)
 async def retirer(
     slug: str,
     session: AsyncSession = Depends(get_session),
     utilisateur: AppUser = Depends(utilisateur_courant),
+    settings: Settings = Depends(get_settings),
 ) -> dict:
     oeuvre = (
         await session.execute(
@@ -144,9 +155,10 @@ async def retirer(
         raise HTTPException(
             status_code=404, detail="Cette œuvre n'est pas dans votre collection."
         )
+    jeton = annulation.creer("collection", entree, settings)
     await session.delete(entree)
     await session.commit()
-    return {"message": "Retiré de la collection."}
+    return {"message": "Retiré de la collection.", "jeton_annulation": jeton}
 
 
 @router.get("/users/{user_id}/profil", response_model=ProfilOut)

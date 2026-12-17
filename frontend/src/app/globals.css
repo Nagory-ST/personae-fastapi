@@ -15,9 +15,6 @@
     font-family: var(--font-ui);
     font-size: var(--text-body);
     line-height: var(--leading-body);
-    /* Assumé : la démo est desktop (min-width 1440 dans les 10 maquettes).
-     * Le responsive est un chantier de production, pas un bricolage. */
-    min-width: var(--viewport-min-width);
   }
 
   h1,
@@ -37,5 +34,103 @@
   ::-webkit-scrollbar-thumb {
     background: var(--color-border);
     border-radius: 3px;
+  }
+}
+
+/* =============================================================================
+ * Responsive (lot R, 17/12/2026) — trois paliers seulement :
+ *   < 768   téléphone : barre d'onglets en bas, fiches empilées
+ *   768-1023 tablette : barre d'onglets, fiches côte à côte
+ *   ≥ 1024  ordinateur : barre latérale
+ * Les styles en ligne des composants ne savent pas faire de media query :
+ * tout ce qui change selon la largeur est ici, sous un nom explicite.
+ * ========================================================================== */
+/* Sur téléphone, TOUS les titres de page et la note de fiche descendent d'un
+ * cran : un seul token redéfini, aucun composant à retoucher. */
+@media (max-width: 767px) {
+  :root {
+    --text-display: var(--text-display-mobile);
+  }
+}
+
+@layer components {
+  .contenu {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    max-width: var(--content-max-width);
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-4) calc(var(--tabbar-height) + var(--space-8));
+  }
+  @media (min-width: 768px) {
+    .contenu {
+      padding: var(--space-8) var(--space-6) calc(var(--tabbar-height) + var(--space-8));
+    }
+  }
+  @media (min-width: 1024px) {
+    .contenu {
+      padding: var(--space-12) var(--space-8);
+    }
+  }
+
+  .titre-page {
+    font-family: var(--font-display);
+    font-size: var(--text-display);
+    font-weight: 700;
+    letter-spacing: var(--tracking-title);
+  }
+
+  /* En-tête de fiche : jaquette au-dessus sur téléphone, à gauche au-delà. */
+  .fiche-entete {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+  .fiche-entete > .fiche-jaquette svg {
+    width: 140px;
+    height: auto;
+  }
+  @media (min-width: 768px) {
+    .fiche-entete {
+      flex-direction: row;
+      gap: var(--space-8);
+    }
+    .fiche-entete > .fiche-jaquette svg {
+      width: 200px;
+    }
+  }
+
+  /* Barre d'onglets du téléphone et de la tablette. */
+  .onglets {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    height: var(--tabbar-height);
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Confirmations : au-dessus de la barre d'onglets, centrées. */
+  .annonces {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--tabbar-height) + var(--space-4));
+    z-index: 45;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-4));
+  }
+  @media (min-width: 1024px) {
+    .annonces {
+      bottom: var(--space-6);
+    }
+  }
+
+  /* Texte coupé à N lignes, déplié par « Lire la suite ». */
+  .coupe-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 }

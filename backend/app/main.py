@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError
 
 from app.api.accueil import router as accueil_router
+from app.api.annulations import router as annulations_router
 from app.api.auth import router as auth_router
 from app.api.collection import router as collection_router
 from app.api.health import router as health_router
@@ -90,6 +91,7 @@ def create_app() -> FastAPI:
 
     for routeur in (
         health_router,
+        annulations_router,
         auth_router,
         accueil_router,
         works_router,
