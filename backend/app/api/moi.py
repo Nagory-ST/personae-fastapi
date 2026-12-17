@@ -1,0 +1,164 @@
+"""Le compte connecté : profil, réglages, goûts, vitrine, suggestions (lot P).
+
+Toutes ces routes exigent une session (401 sinon) et n'agissent QUE sur le
+compte de la session : aucun identifiant de compte n'est accepté en entrée, il
+n'y a donc rien à usurper.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import utilisateur_courant
+from app.db import get_session
+from app.models import AppUser, Genre, Vitrine, Work, WorkType
+from app.schemas.common import WorkBrefOut
+from app.schemas.social import (
+    Gouts,
+    ProfilModifIn,
+    Reglages,
+    SuggestionOut,
+    UtilisateurOut,
+)
+from app.services import catalogue, profil
+
+router = APIRouter(prefix="/moi", tags=["moi"])
+
+VITRINE_MAX = profil.VITRINE_MAX
+
+
+async def _genres_connus(session: AsyncSession) -> set[str]:
+    return set((await session.execute(select(Genre.slug))).scalars().all())
+
+
+@router.put("/profil", response_model=UtilisateurOut)
+async def modifier_profil(
+    donnees: ProfilModifIn,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> AppUser:
+    if donnees.banniere_genre and donnees.banniere_genre not in await _genres_connus(session):
+        raise HTTPException(status_code=422, detail="Ce genre n'existe pas.")
+    utilisateur.display_name = donnees.display_name
+    utilisateur.bio = donnees.bio
+    utilisateur.banniere_genre = donnees.banniere_genre
+    utilisateur.visibilite = donnees.visibilite
+    await session.commit()
+    return utilisateur
+
+
+@router.put("/reglages", response_model=UtilisateurOut)
+async def modifier_reglages(
+    donnees: Reglages,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> AppUser:
+    utilisateur.reglages = donnees.model_dump()
+    await session.commit()
+    return utilisateur
+
+
+@router.put("/gouts", response_model=UtilisateurOut)
+async def modifier_gouts(
+    donnees: Gouts,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> AppUser:
+    types = set((await session.execute(select(WorkType.code))).scalars().all())
+    inconnus = (set(donnees.types) - types) | (set(donnees.genres) - await _genres_connus(session))
+    if inconnus:
+        raise HTTPException(status_code=422, detail="Domaine ou genre inconnu.")
+    # Dédoublonné, ordre de saisie conservé.
+    utilisateur.gouts = {
+        "types": list(dict.fromkeys(donnees.types)),
+        "genres": list(dict.fromkeys(donnees.genres)),
+    }
+    await session.commit()
+    return utilisateur
+
+
+async def _oeuvre(session: AsyncSession, slug: str) -> Work:
+    oeuvre = (
+        await session.execute(select(Work).where(Work.attributes["slug"].astext == slug))
+    ).scalar_one_or_none()
+    if oeuvre is None:
+        raise HTTPException(status_code=404, detail="Œuvre introuvable.")
+    return oeuvre
+
+
+async def _vitrine_out(session: AsyncSession, utilisateur: AppUser) -> list[WorkBrefOut]:
+    return await catalogue.cartes(session, await profil.vitrine(session, utilisateur.id))
+
+
+@router.put("/vitrine/{slug}", response_model=list[WorkBrefOut])
+async def epingler(
+    slug: str,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> list[WorkBrefOut]:
+    oeuvre = await _oeuvre(session, slug)
+    # Verrou sur la ligne du compte : deux épinglages simultanés (double clic,
+    # deux onglets) passent l'un après l'autre au lieu de se disputer la même
+    # place et de finir en erreur 500 sur la contrainte d'unicité.
+    await session.execute(
+        select(AppUser.id).where(AppUser.id == utilisateur.id).with_for_update()
+    )
+    places = (
+        await session.execute(select(Vitrine.work_id).where(Vitrine.user_id == utilisateur.id))
+    ).scalars().all()
+    if oeuvre.id in places:
+        return await _vitrine_out(session, utilisateur)  # idempotent
+    if len(places) >= VITRINE_MAX:
+        raise HTTPException(
+            status_code=409,
+            detail="Votre vitrine est pleine (4 œuvres). Retirez-en une avant d'en épingler une autre.",
+        )
+    position = (
+        await session.execute(
+            select(func.coalesce(func.max(Vitrine.position), 0)).where(
+                Vitrine.user_id == utilisateur.id
+            )
+        )
+    ).scalar_one() + 1
+    session.add(Vitrine(user_id=utilisateur.id, work_id=oeuvre.id, position=position))
+    await session.commit()
+    return await _vitrine_out(session, utilisateur)
+
+
+@router.delete("/vitrine/{slug}", response_model=list[WorkBrefOut])
+async def desepingler(
+    slug: str,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> list[WorkBrefOut]:
+    oeuvre = await _oeuvre(session, slug)
+    resultat = await session.execute(
+        delete(Vitrine).where(Vitrine.user_id == utilisateur.id, Vitrine.work_id == oeuvre.id)
+    )
+    if resultat.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Cette œuvre n'est pas dans votre vitrine.")
+    # Places renumérotées 1..n : la vitrine reste sans trou. On réécrit les
+    # lignes restantes (au plus 3) plutôt que de les décaler une à une, ce qui
+    # heurterait l'unicité (user, position) au passage.
+    restantes = (
+        await session.execute(
+            select(Vitrine.work_id)
+            .where(Vitrine.user_id == utilisateur.id)
+            .order_by(Vitrine.position)
+        )
+    ).scalars().all()
+    await session.execute(delete(Vitrine).where(Vitrine.user_id == utilisateur.id))
+    for i, work_id in enumerate(restantes, start=1):
+        session.add(Vitrine(user_id=utilisateur.id, work_id=work_id, position=i))
+    await session.commit()
+    return await _vitrine_out(session, utilisateur)
+
+
+@router.get("/suggestions", response_model=list[SuggestionOut])
+async def mes_suggestions(
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> list[SuggestionOut]:
+    return await profil.suggestions(session, utilisateur)

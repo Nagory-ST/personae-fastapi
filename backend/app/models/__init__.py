@@ -30,7 +30,7 @@ from app.models.sourcing import (
     Report,
     WorkFieldOverride,
 )
-from app.models.user import AppUser, ErasureLog, UserConsent
+from app.models.user import AppUser, ErasureLog, UserConsent, Vitrine
 
 __all__ = [
     "AdminActionLog",
@@ -50,6 +50,7 @@ __all__ = [
     "Review",
     "Theme",
     "UserConsent",
+    "Vitrine",
     "Work",
     "WorkFieldOverride",
     "WorkGenre",

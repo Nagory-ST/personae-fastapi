@@ -58,6 +58,8 @@ export type WorkDetail = {
   ma_note: string | null
   mon_avis: string | null
   mon_statut_collection: string | null
+  dans_ma_vitrine: boolean
+  vitrine_pleine: boolean
 }
 
 export type Source = {
@@ -77,18 +79,46 @@ export type PersonDetail = {
   nb_oeuvres: number
 }
 
+export type Reglages = {
+  echelle: 'dix' | 'cinq'
+  mouvement: 'systeme' | 'reduit'
+  densite: 'confortable' | 'compacte'
+}
+
+export type Gouts = { types: string[]; genres: string[] }
+
+export type Visibilite = 'prive' | 'public'
+
 export type Utilisateur = {
   id: string
   pseudo: string
   display_name: string | null
   bio: string | null
   is_superadmin: boolean
+  visibilite: Visibilite
+  banniere_genre: string | null
+  reglages: Reglages
+  gouts: Gouts
 }
+
+export type StatsGouts = {
+  genres: { slug: string; label: string; nombre: number; moyenne: string | null }[]
+  notes: { tranche: number; nombre: number }[]
+  decennies: { decennie: number; nombre: number }[]
+  activite: { mois: string; nombre: number }[]
+}
+
+export type Suggestion = { work: WorkBref; raison: string }
 
 export type Profil = {
   id: string
   pseudo: string
   display_name: string | null
+  /** Vrai quand ce profil est privé ET que le visiteur n'en est pas titulaire. */
+  prive: boolean
+  est_moi: boolean
+  visibilite: Visibilite
+  banniere_genre: string | null
   bio: string | null
   nb_avis: number
   nb_collection: number
@@ -96,6 +126,8 @@ export type Profil = {
   note_moyenne: string | null
   repartition: Record<string, number>
   coups_de_coeur: WorkBref[]
+  vitrine: WorkBref[]
+  gouts: StatsGouts | null
   nb_abonnements: number
   nb_abonnes: number
   je_le_suis: boolean | null

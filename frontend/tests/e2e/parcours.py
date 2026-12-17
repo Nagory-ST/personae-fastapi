@@ -197,12 +197,13 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     b.check(avant in ("none", "matrix(1, 0, 0, 1, 0, 0)") and apres != avant, f"survol : la couverture se soulève ({apres})")
     # À 1440 px les rangées de six tiennent : pas de flèche, à raison. À 1024 px
     # elles débordent, les flèches doivent apparaître.
-    b.check(p.get_by_role("button", name="Œuvres suivantes").count() == 0, "1440 px : rangée sans débordement, sans flèche")
+    livre_ecran = p.locator("section", has=p.get_by_role("heading", name="Du livre à l'écran"))
+    b.check(livre_ecran.get_by_role("button", name="Œuvres suivantes").count() == 0, "1440 px : rangée de 6 sans débordement, sans flèche")
     p.set_viewport_size({"width": 1024, "height": 768})
     p.wait_for_timeout(300)
-    zone = p.locator(".rangee-zone").first
-    p.locator(".rangee").first.hover()
-    suivante = p.get_by_role("button", name="Œuvres suivantes").first
+    zone = livre_ecran.locator(".rangee-zone")
+    livre_ecran.locator(".rangee").hover()
+    suivante = livre_ecran.get_by_role("button", name="Œuvres suivantes")
     if suivante.count() and suivante.is_enabled():
         suivante.click()
         p.wait_for_timeout(700)
@@ -278,6 +279,67 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     import unicodedata
     cle = lambda t: unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
     b.check(len(titres) > 3 and [cle(t) for t in titres] == sorted(cle(t) for t in titres), "collection triée A → Z")
+
+    # 5 sexies. Lot P — profil, vitrine, réglages, suggestions
+    p.goto(URL)
+    attendre(p)
+    pour_vous = p.locator("section", has=p.get_by_role("heading", name="Pour vous"))
+    pour_vous.wait_for()
+    raisons = pour_vous.locator(".suggestion-raison").all_inner_texts()
+    b.check(len(raisons) >= 3 and raisons[0].startswith("Bande originale de"), f"« Pour vous » expliqué : {raisons[:2]}")
+    p.locator("a.entete-compte").click()
+    p.wait_for_url("**/profil/**")
+    attendre(p)
+    vitrine = p.locator("section", has=p.get_by_role("heading", name="Vitrine")).locator("a.carte-oeuvre")
+    b.check(vitrine.count() == 4, f"vitrine : {vitrine.count()} œuvres")
+    b.check(p.get_by_role("link", name="Modifier mon profil").is_visible(), "titulaire : lien « Modifier mon profil »")
+    b.check(p.get_by_role("heading", name="Genres les plus notés").is_visible(), "statistiques de goûts")
+    # Retirer « Sur écoute » de la vitrine depuis sa fiche, puis Annuler : l'ordre revient.
+    p.goto(URL + "oeuvres/the-wire")
+    attendre(p)
+    p.get_by_role("button", name="Dans ma vitrine").click()
+    p.get_by_role("status").get_by_text("retiré de votre vitrine").wait_for()
+    p.get_by_role("button", name="Épingler à ma vitrine").wait_for()
+    p.get_by_role("status").get_by_role("button", name="Annuler").click()
+    p.get_by_role("button", name="Dans ma vitrine").wait_for()
+    b.check(True, "vitrine : retrait puis « Annuler »")
+    # Vitrine pleine : le message dit quoi faire.
+    p.goto(URL + "oeuvres/parasite")
+    attendre(p)
+    p.get_by_text("Votre vitrine est pleine").wait_for()
+    b.check(p.get_by_role("button", name="Épingler à ma vitrine").count() == 0, "vitrine pleine : dit avant le clic, pas de bouton")
+    # Réglages : notes sur 5 partout, puis retour aux défauts.
+    p.goto(URL + "reglages")
+    attendre(p)
+    p.get_by_text("Sur 5", exact=True).click()
+    p.get_by_text("Réduites", exact=True).click()
+    p.locator("#titre-affichage").locator("xpath=../..").get_by_role("button", name="Enregistrer").click()
+    p.get_by_role("status").get_by_text("Affichage enregistré").wait_for()
+    p.goto(URL + "oeuvres/blade-runner")
+    attendre(p)
+    b.check("4,6/5" in texte(p), "échelle sur 5 appliquée (9,2 → 4,6/5)")
+    b.check(p.evaluate("document.documentElement.dataset.mouvement") == "reduit", "mouvement réduit appliqué")
+    p.goto(URL + "reglages")
+    attendre(p)
+    p.get_by_text("Sur 10 (par défaut)", exact=True).click()
+    p.get_by_text("Suivre mon appareil (par défaut)", exact=True).click()
+    p.locator("#titre-affichage").locator("xpath=../..").get_by_role("button", name="Enregistrer").click()
+    p.get_by_role("status").get_by_text("Affichage enregistré").wait_for()
+    p.goto(URL + "oeuvres/blade-runner")
+    attendre(p)
+    b.check("9,2" in texte(p) and "/5" not in texte(p), "retour à l'échelle sur 10")
+    p.context.close()
+
+    # Profil privé vu par un visiteur : le pseudo seul.
+    v = b.page()
+    v.goto(URL + "oeuvres/kafka-sur-le-rivage")
+    attendre(v)
+    v.get_by_role("link", name="Nadia").first.click()
+    v.wait_for_url("**/profil/**")
+    attendre(v)
+    b.check("Ce profil est privé" in texte(v) and "avis écrits" not in texte(v), "profil privé : rien d'autre que le pseudo")
+    p = v
+    p.set_viewport_size({"width": 1440, "height": 900})
 
     # 6. Téléphone : barre d'onglets visible, barre latérale masquée
     p.set_viewport_size({"width": 375, "height": 812})

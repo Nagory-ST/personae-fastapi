@@ -18,11 +18,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
 from app.core import annulation
-from app.core.deps import utilisateur_courant
+from app.core.deps import utilisateur_courant, utilisateur_optionnel
 from app.db import get_session
 from app.models import AppUser, Review, Work
 from app.schemas.social import ActionAnnulableOut, AvisIn
 from app.services import catalogue, notation
+from app.services import profil as profil_service
 
 router = APIRouter(tags=["contribution"])
 
@@ -118,7 +119,16 @@ async def supprimer(
 async def avis_du_compte(
     user_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
+    visiteur: AppUser | None = Depends(utilisateur_optionnel),
 ) -> list[dict]:
+    titulaire = await session.get(AppUser, user_id)
+    if titulaire is None or not titulaire.is_active:
+        raise HTTPException(status_code=404, detail="Profil introuvable.")
+    if not profil_service.visible_par(titulaire, visiteur):
+        # La liste regroupée des avis d'un compte privé n'est pas servie. Ses
+        # avis restent lisibles un par un sur les fiches (c'est écrit dans les
+        # réglages, au moment de choisir la visibilité).
+        raise HTTPException(status_code=403, detail="Ce profil est privé.")
     lignes = (
         await session.execute(
             select(Review, Work)

@@ -15,19 +15,27 @@ import { Jaquette } from '@/components/Jaquette'
 import { useTitrePage } from '@/components/Navigation'
 import { RangeeOeuvres } from '@/components/WorkCard'
 import { api, formaterNote } from '@/lib/api'
-import type { Accueil, Activite } from '@/lib/types'
+import type { Accueil, Activite, Suggestion, Utilisateur } from '@/lib/types'
 import Link from 'next/link'
 
 export default function PageAccueil() {
   const [donnees, setDonnees] = useState<Accueil | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   useTitrePage('Accueil')
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
 
   useEffect(() => {
     api
       .get<Accueil>('/accueil')
       .then(setDonnees)
       .catch((e) => setErreur(e.message))
+    // « Pour vous » : seulement pour un compte connecté ; un visiteur ne voit
+    // rien (et ne provoque aucune erreur dans la console).
+    api
+      .get<Utilisateur | null>('/auth/session')
+      .then((u) => (u ? api.get<Suggestion[]>('/moi/suggestions') : []))
+      .then(setSuggestions)
+      .catch(() => setSuggestions([]))
   }, [])
 
   if (erreur) return <EtatErreur message={erreur} />
@@ -47,6 +55,26 @@ export default function PageAccueil() {
           Films, séries et livres au même endroit — et les liens entre eux.
         </p>
       </header>
+
+      {suggestions.length > 0 && (
+        <section>
+          <EnTeteSection
+            titre="Pour vous"
+            description="À partir de vos notes et de vos goûts. Chaque suggestion dit pourquoi elle est là."
+          />
+          <RangeeOeuvres
+            oeuvres={suggestions.map((s) => s.work)}
+            complements={Object.fromEntries(
+              suggestions.map((s) => [
+                s.work.id,
+                <span key={s.work.id} className="suggestion-raison">
+                  {s.raison}
+                </span>,
+              ]),
+            )}
+          />
+        </section>
+      )}
 
       {donnees.selections.map((theme) => (
         <section key={theme.slug}>

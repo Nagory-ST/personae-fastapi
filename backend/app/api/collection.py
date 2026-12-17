@@ -17,6 +17,7 @@ from app.models import AppUser, CollectionEntry, Follow, Review, Work, WorkType
 from app.schemas.common import MessageOut
 from app.schemas.social import ActionAnnulableOut, CollectionIn, ProfilOut
 from app.services import catalogue, notation
+from app.services import profil as profil_service
 
 router = APIRouter(tags=["contribution"])
 
@@ -189,6 +190,18 @@ async def profil(
     if utilisateur is None or not utilisateur.is_active:
         raise HTTPException(status_code=404, detail="Profil introuvable.")
 
+    est_moi = visiteur is not None and visiteur.id == user_id
+    if not profil_service.visible_par(utilisateur, visiteur):
+        # Profil privé vu par un tiers : l'identité seule. Ni statistique, ni
+        # œuvre, ni bio — ce qu'on ne renvoie pas ne peut pas fuiter.
+        return ProfilOut(
+            id=utilisateur.id,
+            pseudo=utilisateur.pseudo,
+            display_name=utilisateur.display_name,
+            prive=True,
+            visibilite="prive",
+        )
+
     nb_avis = (
         await session.execute(
             select(func.count(Review.id)).where(
@@ -278,6 +291,11 @@ async def profil(
         id=utilisateur.id,
         pseudo=utilisateur.pseudo,
         display_name=utilisateur.display_name,
+        est_moi=est_moi,
+        visibilite=utilisateur.visibilite,
+        banniere_genre=utilisateur.banniere_genre,
+        vitrine=await catalogue.cartes(session, await profil_service.vitrine(session, user_id)),
+        gouts=await profil_service.stats_gouts(session, user_id),
         bio=utilisateur.bio,
         nb_avis=nb_avis,
         nb_collection=nb_collection,
@@ -306,6 +324,10 @@ async def suivre(
     ).scalar_one_or_none()
     if cible is None or not cible.is_active:
         raise HTTPException(status_code=404, detail="Compte introuvable.")
+    if cible.visibilite != "public":
+        # Suivre un compte privé exigerait son accord (demande d'abonnement,
+        # lot G). En attendant : refus net, plutôt qu'un abonnement imposé.
+        raise HTTPException(status_code=403, detail="Ce compte est privé : on ne peut pas s'y abonner.")
 
     existe = (
         await session.execute(

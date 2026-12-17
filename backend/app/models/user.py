@@ -11,6 +11,10 @@ from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
+    PrimaryKeyConstraint,
+    SmallInteger,
+    UniqueConstraint,
     DateTime,
     ForeignKey,
     Index,
@@ -20,7 +24,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -55,11 +59,31 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
         Boolean, nullable=False, server_default=text("false"), default=False
     )
 
+    # --- Profil et personnalisation (lot P, 17/12/2026) ---------------------
+    # Privé PAR DÉFAUT (décision de Kévin pour la bêta) : rendre son profil
+    # public est un geste explicite, jamais un réglage subi.
+    visibilite: Mapped[str] = mapped_column(
+        String(10), nullable=False, server_default=text("'prive'"), default="prive"
+    )
+    # Genre dont le profil emprunte la couleur et le motif. Aucune image
+    # téléversée : pas de modération d'images ni de droit à l'image à gérer.
+    banniere_genre: Mapped[str | None] = mapped_column(String(50))
+    # Réglages d'affichage (échelle, mouvement, densité) et goûts déclarés
+    # (domaines, genres). Côté serveur : ils suivent le compte d'un appareil
+    # à l'autre, et rien n'est stocké dans le navigateur.
+    reglages: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict
+    )
+    gouts: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict
+    )
+
     reviews: Mapped[list["Review"]] = relationship(  # noqa: F821
         back_populates="user", cascade="all, delete-orphan"
     )
 
     __table_args__ = (
+        CheckConstraint("visibilite IN ('prive', 'public')", name="ck_app_user_visibilite"),
         # Unicité insensible à la casse : « Kevin » et « kevin » sont le même
         # pseudo. Un index fonctionnel unique, pas une contrainte de colonne.
         Index("uq_app_user_email_lower", func.lower(email), unique=True),
@@ -109,4 +133,26 @@ class ErasureLog(UUIDPrimaryKey, Base):
     )
     erased_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class Vitrine(Base):
+    """Les œuvres épinglées en tête du profil (« mes 4 », à la Letterboxd)."""
+
+    __tablename__ = "vitrine"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
+    )
+    work_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("work.id", ondelete="CASCADE"), nullable=False
+    )
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+
+    __table_args__ = (
+        PrimaryKeyConstraint("user_id", "work_id", name="pk_vitrine"),
+        # Une place = une œuvre, et quatre places au plus : garanti par la base,
+        # pas seulement par l'API.
+        UniqueConstraint("user_id", "position", name="uq_vitrine_position"),
+        CheckConstraint("position BETWEEN 1 AND 4", name="ck_vitrine_position"),
     )

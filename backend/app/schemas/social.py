@@ -6,6 +6,8 @@ import uuid
 from datetime import date
 from decimal import Decimal
 
+from typing import Annotated, Literal
+
 from pydantic import EmailStr, Field, field_validator
 
 from app.schemas.common import Base, WorkBrefOut
@@ -35,32 +37,104 @@ class ConnexionIn(Base):
     mot_de_passe: str
 
 
+class Reglages(Base):
+    """Réglages d'affichage. Toute clé absente prend sa valeur par défaut :
+    un compte créé avant le lot P (``{}`` en base) se lit sans migration."""
+
+    echelle: Literal["dix", "cinq"] = "dix"
+    mouvement: Literal["systeme", "reduit"] = "systeme"
+    densite: Literal["confortable", "compacte"] = "confortable"
+
+
+class Gouts(Base):
+    """Goûts déclarés : alimentent les suggestions quand on a encore peu noté."""
+
+    types: list[Annotated[str, Field(max_length=30)]] = Field(default_factory=list, max_length=4)
+    genres: list[Annotated[str, Field(max_length=50)]] = Field(default_factory=list, max_length=10)
+
+
 class UtilisateurOut(Base):
+    """Le compte connecté, pour LUI-MÊME (session) : jamais servi à un tiers."""
+
     id: uuid.UUID
     pseudo: str
     display_name: str | None
     bio: str | None
     is_superadmin: bool
+    visibilite: Literal["prive", "public"] = "prive"
+    banniere_genre: str | None = None
+    reglages: Reglages = Field(default_factory=Reglages)
+    gouts: Gouts = Field(default_factory=Gouts)
+
+
+class ProfilModifIn(Base):
+    # Texte brut, échappé au rendu (comme les avis). Bornes courtes : un
+    # profil se lit d'un coup d'œil, et une bio n'est pas un article.
+    display_name: str | None = Field(default=None, max_length=60)
+    bio: str | None = Field(default=None, max_length=280)
+    banniere_genre: str | None = Field(default=None, max_length=50)
+    visibilite: Literal["prive", "public"]
+
+    @field_validator("display_name", "bio")
+    @classmethod
+    def _vide_devient_nul(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        return v or None
+
+
+class GenreGout(Base):
+    slug: str
+    label: str
+    nombre: int
+    moyenne: Decimal | None
+
+
+class StatsGouts(Base):
+    """Ce que révèlent les notes et la collection — calculé, jamais stocké."""
+
+    genres: list[GenreGout]
+    notes: list[dict]  # [{"tranche": 8, "nombre": 3}, …] — 11 tranches toujours
+    decennies: list[dict]  # [{"decennie": 1980, "nombre": 4}, …]
+    activite: list[dict]  # [{"mois": "2026-04", "nombre": 2}, …] — 12 mois
 
 
 class ProfilOut(Base):
-    """Profil public. Chaque chiffre est calculé, aucun n'est stocké."""
+    """Profil. Chaque chiffre est calculé, aucun n'est stocké.
+
+    Un profil PRIVÉ vu par quelqu'un d'autre que son titulaire ne renvoie que
+    son identité (``prive=True``) : aucune statistique, aucune œuvre.
+    """
 
     id: uuid.UUID
     pseudo: str
     display_name: str | None
-    bio: str | None
-    nb_avis: int
-    nb_collection: int
-    nb_vus: int
-    note_moyenne: Decimal | None
+    prive: bool = False
+    est_moi: bool = False
+    visibilite: Literal["prive", "public"] = "prive"
+    banniere_genre: str | None = None
+    bio: str | None = None
+    nb_avis: int = 0
+    nb_collection: int = 0
+    nb_vus: int = 0
+    note_moyenne: Decimal | None = None
     # Répartition par domaine : {"Film": 19, "Livre": 15}
-    repartition: dict[str, int]
-    coups_de_coeur: list[WorkBrefOut]
-    nb_abonnements: int
-    nb_abonnes: int
+    repartition: dict[str, int] = Field(default_factory=dict)
+    coups_de_coeur: list[WorkBrefOut] = Field(default_factory=list)
+    vitrine: list[WorkBrefOut] = Field(default_factory=list)
+    gouts: StatsGouts | None = None
+    nb_abonnements: int = 0
+    nb_abonnes: int = 0
     # Renseigné seulement si quelqu'un est connecté et regarde un autre profil.
     je_le_suis: bool | None = None
+
+
+class SuggestionOut(Base):
+    work: WorkBrefOut
+    # La raison est TOUJOURS affichée : pas de recommandation qu'on ne sait
+    # pas justifier (même principe que « Dans le même esprit »).
+    raison: str
 
 
 class AvisIn(Base):

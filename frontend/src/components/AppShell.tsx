@@ -14,6 +14,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
+import { appliquerReglages, EVENEMENT_COMPTE, signature } from '@/lib/reglages'
 import type { Source, Utilisateur } from '@/lib/types'
 import { Icon, type NomIcone } from './Icon'
 import { LogoAvecNom } from './Logo'
@@ -46,6 +47,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [utilisateur, setUtilisateur] = useState<Utilisateur | null>(null)
   const [chargement, setChargement] = useState(true)
   const [defile, setDefile] = useState(false)
+  // Signature des réglages d'affichage : la changer remonte le contenu, qui se
+  // redessine avec la nouvelle échelle de notes ou la nouvelle densité.
+  const [cleReglages, setCleReglages] = useState(signature())
+  const [version, setVersion] = useState(0)
   const pellicule = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -53,10 +58,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // aucune erreur n'apparaît dans la console pour un visiteur anonyme.
     api
       .get<Utilisateur | null>('/auth/session')
-      .then(setUtilisateur)
+      .then((u) => {
+        setUtilisateur(u)
+        setCleReglages(appliquerReglages(u?.reglages))
+      })
       .catch(() => setUtilisateur(null))
       .finally(() => setChargement(false))
-  }, [chemin])
+  }, [chemin, version])
+
+  useEffect(() => {
+    // La page Réglages prévient après un enregistrement : on relit la session.
+    const relire = () => setVersion((v) => v + 1)
+    window.addEventListener(EVENEMENT_COMPTE, relire)
+    return () => window.removeEventListener(EVENEMENT_COMPTE, relire)
+  }, [])
 
   useEffect(() => {
     // La pellicule avance avec la lecture de la page : décalage lié au
@@ -71,7 +86,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         attente = 0
         const y = window.scrollY
         setDefile(y > 8)
-        if (pellicule.current && !calme.matches) {
+        const reduit = calme.matches || document.documentElement.dataset.mouvement === 'reduit'
+        if (pellicule.current && !reduit) {
           pellicule.current.style.transform = `translateX(${-((y * 0.6) % PAS_PELLICULE)}px)`
         }
       })
@@ -87,6 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   async function deconnecter() {
     await api.post('/auth/deconnexion')
     setUtilisateur(null)
+    setCleReglages(appliquerReglages(null))
     router.push('/')
     router.refresh()
   }
@@ -157,6 +174,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                     <span className="sr-only sm:hidden">Mon profil</span>
                   </Link>
+                  <Link
+                    href="/reglages"
+                    className="entete-icone"
+                    aria-label="Réglages"
+                    title="Réglages"
+                    aria-current={chemin === '/reglages' ? 'page' : undefined}
+                  >
+                    <Icon nom="reglages" taille={18} />
+                  </Link>
                   <button
                     type="button"
                     onClick={deconnecter}
@@ -183,7 +209,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main id="contenu" className="contenu">
+      {/* Changer l'échelle ou la densité redessine le contenu (remontage). Sauf
+          sur la page Réglages : elle n'affiche ni note ni carte, et la remonter
+          ferait perdre le focus et les brouillons des autres sections (audit P). */}
+      <main
+        id="contenu"
+        className="contenu"
+        key={chemin === '/reglages' ? 'reglages' : cleReglages}
+      >
         {children}
         <PiedSources />
       </main>

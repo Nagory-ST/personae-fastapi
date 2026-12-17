@@ -376,6 +376,16 @@
   }
 }
 
+/* Le réglage « mouvement réduit » du compte vaut la préférence du système. */
+:root[data-mouvement='reduit'] *,
+:root[data-mouvement='reduit'] *::before,
+:root[data-mouvement='reduit'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -509,5 +519,211 @@
     background-repeat: repeat-x;
     background-position: 0 center;
     will-change: transform;
+  }
+}
+
+/* =============================================================================
+ * Réglages (lot P) — champs, choix exclusifs, pastilles cochables.
+ * Les vraies <input> restent dans le DOM (sr-only pour les pastilles) : clavier
+ * et lecteurs d'écran les utilisent normalement.
+ * ========================================================================== */
+@layer components {
+  .champ {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+    font-size: var(--text-body);
+    color: var(--color-text);
+    resize: vertical;
+  }
+  .reglage-legende {
+    font-size: var(--text-ui);
+    font-weight: 600;
+    margin-bottom: var(--space-2);
+  }
+  .reglage-compte {
+    font-weight: 400;
+    color: var(--color-text-secondary);
+  }
+  .reglage-note {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+    margin-top: var(--space-1);
+  }
+  .choix {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-ui);
+    cursor: pointer;
+    transition: border-color var(--motion-base) var(--ease-out);
+  }
+  .choix[data-choisi='true'] {
+    border-color: var(--color-accent);
+  }
+  .choix input {
+    margin-top: 3px;
+    accent-color: var(--color-accent);
+  }
+  .pastille {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    min-height: 32px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition:
+      border-color var(--motion-base) var(--ease-out),
+      color var(--motion-base) var(--ease-out);
+  }
+  /* Choisi : coche ET couleur — jamais la couleur seule (WCAG 1.4.1). */
+  .pastille[data-choisi='true'] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+  .pastille[data-choisi='true']::before {
+    content: '✓';
+    font-weight: 700;
+  }
+  .pastille-info {
+    cursor: default;
+  }
+  .pastille[data-desactive='true'] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .pastille:focus-within {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+  .pastille-couleur {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid;
+  }
+}
+
+/* --- Profil (lot P) ---------------------------------------------------------- */
+@layer components {
+  .vitrine-vide {
+    width: 150px;
+    height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    text-align: center;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .profil-gouts {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+  @media (min-width: 768px) {
+    .profil-gouts {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .profil-carte {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--card-padding);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-glass);
+  }
+  .profil-carte-titre {
+    font-family: var(--font-ui);
+    font-size: var(--text-ui);
+    font-weight: 600;
+  }
+  .profil-barre {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-ui);
+  }
+  .profil-barre-libelle {
+    min-width: 110px;
+  }
+  .profil-barre-piste {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--color-surface-glass);
+    overflow: hidden;
+  }
+  .profil-barre-plein {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    transform-origin: left;
+    animation: deplier 520ms var(--ease-panel) both;
+  }
+  .profil-barre-valeur {
+    min-width: 56px;
+    text-align: right;
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .profil-activite {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 72px;
+  }
+  .profil-activite-mois {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+  }
+  .profil-activite-barre {
+    width: 100%;
+    background: var(--color-accent);
+    border-radius: 2px 2px 0 0;
+  }
+  .profil-activite-libelle {
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+  }
+}
+@keyframes deplier {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Raison d'une suggestion, sous la carte : courte, en clair, jamais tronquée. */
+@layer components {
+  .suggestion-raison {
+    font-size: var(--text-micro);
+    line-height: 1.4;
+    color: var(--color-text-secondary);
+    border-left: 2px solid var(--encre, var(--color-accent));
+    padding-left: var(--space-2);
   }
 }

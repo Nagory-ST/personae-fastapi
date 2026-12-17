@@ -208,7 +208,8 @@ async def test_compte_desactive_sort_des_moyennes(
     try:
         fiche = (await client.get(f"/works/{slug}")).json()
         assert fiche["rating_count"] == avant - 1
-        assert (await client.get(f"/users/{auteur}/avis")).json() == []
+        # Depuis le lot P : un compte désactivé est introuvable, comme son profil.
+        assert (await client.get(f"/users/{auteur}/avis")).status_code == 404
     finally:
         await session.execute(
             text("UPDATE app_user SET is_active = true WHERE id = :u"), {"u": auteur}

@@ -13,6 +13,7 @@ from app.api.annulations import router as annulations_router
 from app.api.auth import router as auth_router
 from app.api.collection import router as collection_router
 from app.api.health import router as health_router
+from app.api.moi import router as moi_router
 from app.api.persons import router as persons_router
 from app.api.reviews import router as reviews_router
 from app.api.search import router as search_router
@@ -92,6 +93,7 @@ def create_app() -> FastAPI:
     for routeur in (
         health_router,
         annulations_router,
+        moi_router,
         auth_router,
         accueil_router,
         works_router,

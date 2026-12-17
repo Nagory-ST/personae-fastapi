@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import utilisateur_optionnel
 from app.db import get_session
 from app.models import (
+    Vitrine,
     AppUser,
     CollectionEntry,
     Credit,
@@ -25,6 +26,7 @@ from app.models import (
 )
 from app.schemas.catalog import RelationOut, WorkDetailOut
 from app.schemas.common import GenreOut, PersonBrefOut, SourceOut, WorkBrefOut
+from app.services import profil as profil_service
 from app.services import catalogue, notation
 
 router = APIRouter(tags=["catalogue"])
@@ -224,6 +226,8 @@ async def fiche(
 
     # État personnel : ce que l'utilisateur connecté a déjà dit de cette œuvre.
     ma_note = mon_avis = mon_statut = None
+    dans_vitrine = False
+    vitrine_pleine = False
     if utilisateur is not None:
         propre = (
             await session.execute(
@@ -243,6 +247,17 @@ async def fiche(
             )
         ).scalar_one_or_none()
         mon_statut = entree.status if entree else None
+        # Une requête : les œuvres de la vitrine du compte, dont on déduit les deux
+        # informations de la fiche.
+        epinglees = set(
+            (
+                await session.execute(
+                    select(Vitrine.work_id).where(Vitrine.user_id == utilisateur.id)
+                )
+            ).scalars().all()
+        )
+        dans_vitrine = oeuvre.id in epinglees
+        vitrine_pleine = len(epinglees) >= profil_service.VITRINE_MAX
 
     return WorkDetailOut(
         id=oeuvre.id,
@@ -299,6 +314,8 @@ async def fiche(
         ma_note=ma_note,
         mon_avis=mon_avis,
         mon_statut_collection=mon_statut,
+        dans_ma_vitrine=dans_vitrine,
+        vitrine_pleine=vitrine_pleine,
     )
 
 

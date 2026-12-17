@@ -11,6 +11,8 @@
  * attaquant qui y lirait la structure interne.
  */
 
+import { reglagesCourants } from './reglages'
+
 export class ErreurApi extends Error {
   constructor(
     public readonly statut: number,
@@ -77,9 +79,19 @@ export const api = {
   delete: <T>(chemin: string) => requete<T>(chemin, { method: 'DELETE' }),
 }
 
-/** Formate une note pour l'affichage : 8.4 -> « 8,4 », null -> « — ». */
+/**
+ * Formate une note pour l'affichage : 8.4 -> « 8,4 », null -> « — ».
+ *
+ * La note est TOUJOURS stockée sur 10 (pas de 0,1). Avec l'échelle « cinq »
+ * choisie dans les réglages, elle s'affiche divisée par deux : « 4,2/5 ».
+ * L'absence reste « — » dans les deux cas : jamais un 0 qui se lirait comme
+ * une très mauvaise note.
+ */
 export function formaterNote(note: string | number | null | undefined): string {
   if (note === null || note === undefined) return '—'
+  if (reglagesCourants().echelle === 'cinq') {
+    return `${(Number(note) / 2).toFixed(1).replace('.', ',')}/5`
+  }
   return String(note).replace('.', ',')
 }
 

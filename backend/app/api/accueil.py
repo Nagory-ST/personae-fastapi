@@ -82,6 +82,10 @@ async def accueil(
                 .where(
                     Review.user_id.in_(suivis),
                     notation.avis_comptabilises(),
+                    # Lot P (audit) : un compte PRIVÉ n'alimente aucun fil. Sinon
+                    # le fil reconstituerait la liste de ses avis, que son
+                    # profil refuse justement de servir.
+                    AppUser.visibilite == "public",
                 )
                 .order_by(Review.created_at.desc())
                 .limit(limite_activite)

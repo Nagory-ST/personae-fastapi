@@ -16,7 +16,7 @@ import { useParams } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
-import { IconeType } from '@/components/Icon'
+import { Icon, IconeType } from '@/components/Icon'
 import { couleursGenre, Jaquette, Motif } from '@/components/Jaquette'
 import { useHalo } from '@/components/Halo'
 import { BoutonRetour, useTitrePage } from '@/components/Navigation'
@@ -119,6 +119,34 @@ export default function PageFicheOeuvre() {
       )
     } catch (e) {
       setErreur((e as ErreurApi).message)
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  async function basculerVitrine() {
+    if (!oeuvre || occupe) return
+    setOccupe(true)
+    const retirer = oeuvre.dans_ma_vitrine
+    try {
+      if (retirer) await api.delete(`/moi/vitrine/${slug}`)
+      else await api.put(`/moi/vitrine/${slug}`)
+      await recharger()
+      annoncer(
+        retirer ? `« ${oeuvre.title} » retiré de votre vitrine.` : `« ${oeuvre.title} » épinglé à votre vitrine.`,
+        async () => {
+          try {
+            if (retirer) await api.put(`/moi/vitrine/${slug}`)
+            else await api.delete(`/moi/vitrine/${slug}`)
+            await recharger()
+          } catch (e) {
+            setErreur((e as ErreurApi).message)
+          }
+        },
+      )
+    } catch (e) {
+      // Vitrine pleine (409) : le message de l'API dit quoi faire.
+      annoncer((e as ErreurApi).message)
     } finally {
       setOccupe(false)
     }
@@ -391,6 +419,27 @@ export default function PageFicheOeuvre() {
                     ? 'Dans ma collection — cliquer à nouveau sur le statut pour la retirer.'
                     : 'Choisir un statut pour ajouter à ma collection.'}
                 </span>
+                {/* Vitrine « mes 4 » (lot P) : épingler en tête de son profil. */}
+                {oeuvre.vitrine_pleine && !oeuvre.dans_ma_vitrine ? (
+                  // Dit AVANT le clic, sans requête vouée au refus.
+                  <span className="reglage-note" style={{ marginTop: 'var(--space-2)' }}>
+                    <Icon nom="pin" taille={12} /> Votre vitrine est pleine (4 œuvres) : retirez-en
+                    une depuis sa fiche pour épingler celle-ci.
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={basculerVitrine}
+                    disabled={occupe}
+                    aria-pressed={oeuvre.dans_ma_vitrine}
+                    className="bouton-presse pastille self-start"
+                    data-choisi={oeuvre.dans_ma_vitrine}
+                    style={{ marginTop: 'var(--space-2)' }}
+                  >
+                    <Icon nom="pin" taille={14} />
+                    {oeuvre.dans_ma_vitrine ? 'Dans ma vitrine' : 'Épingler à ma vitrine'}
+                  </button>
+                )}
               </div>
             )}
 

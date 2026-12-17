@@ -41,6 +41,7 @@ from app.models import (
     Credit,
     CreditRole,
     ExternalRef,
+    Vitrine,
     ExternalSource,
     Follow,
     Genre,
@@ -70,6 +71,7 @@ INSTANT = datetime(2026, 8, 30, 0, 0, 0, tzinfo=UTC)
 # `alembic_version` n'y figure pas : le seed ne touche pas au versionnement
 # du schéma, il ne charge que des données.
 TABLES_A_VIDER = [
+    "vitrine",
     "work_theme",
     "theme",
     "collection_entry",
@@ -337,6 +339,14 @@ async def charger_communaute(
                 bio=u["bio"],
                 is_active=True,
                 is_superadmin=u["is_superadmin"],
+                # Lot P : visibilité choisie compte par compte dans le jeu ;
+                # tout compte sans mention explicite reste privé (défaut).
+                visibilite=u.get("visibilite", "prive"),
+                banniere_genre=u.get("banniere_genre"),
+                gouts=u.get("gouts", {}),
+                # Valeurs par défaut écrites en entier : un test (ou une démo) qui
+                # change l'affichage puis revient aux défauts retrouve l'état exact.
+                reglages={"echelle": "dix", "mouvement": "systeme", "densite": "confortable"},
                 created_at=INSTANT,
                 updated_at=INSTANT,
             )
@@ -390,6 +400,13 @@ async def charger_communaute(
             )
         )
 
+    await session.flush()
+    for v in data.get("vitrines", []):
+        for position, slug_oeuvre in enumerate(v["works"], start=1):
+            session.add(
+                Vitrine(user_id=utilisateurs[v["user"]], work_id=oeuvres[slug_oeuvre], position=position)
+            )
+
     for t in data["themes"]:
         tid = uid("theme", t["slug"])
         session.add(
@@ -442,7 +459,10 @@ async def empreinte(session: AsyncSession) -> str:
         ),
         (
             "app_user",
-            "SELECT id, email, pseudo, password_hash FROM app_user ORDER BY id",
+            # Lot P : réglages, goûts et visibilité font partie de l'état. Un test
+            # qui les modifie sans les remettre change l'empreinte — c'est voulu.
+            "SELECT id, email, pseudo, password_hash, display_name, bio, visibilite,"
+            " banniere_genre, reglages::text, gouts::text FROM app_user ORDER BY id",
         ),
         (
             "review",
@@ -456,6 +476,7 @@ async def empreinte(session: AsyncSession) -> str:
             "follow",
             "SELECT follower_id, followee_id FROM follow ORDER BY follower_id, followee_id",
         ),
+        ("vitrine", "SELECT user_id, work_id, position FROM vitrine ORDER BY user_id, position"),
         ("theme", "SELECT id, slug, label FROM theme ORDER BY id"),
         (
             "work_theme",

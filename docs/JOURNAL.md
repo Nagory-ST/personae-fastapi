@@ -96,3 +96,14 @@
 
 ## Erreurs → cause → solution (lot M)
 - Réécriture des JSON du jeu de données par `json.dumps` : 3 000 lignes reformatées pour 115 utiles → insertion textuelle dans le style d'origine, avec contrôle que le contenu chargé est identique. Piège : ne jamais réécrire un fichier mis en forme à la main avec un sérialiseur.
+
+## 17/12/2026 — lot P (profil et personnalisation)
+- Demande de Kévin, périmètre choisi : édition du profil, vitrine « mes 4 », statistiques de goûts, visibilité privé/public ; goûts déclarés, suggestions expliquées, réglages d'affichage.
+- Livré : migration 7c1e2a9b5d40 (visibilité privée par défaut — comptes existants compris —, bannière, réglages, goûts, table vitrine 4 places garanties par la base) ; routes /moi (profil, réglages, goûts, vitrine, suggestions) ; profil privé = identité seule pour un tiers, liste d'avis 403, fil d'accueil et abonnement fermés aux comptes privés ; page Réglages ; profil refait (bannière, @pseudo, vitrine, goûts, activité) ; épingler depuis la fiche (vitrine pleine dite avant le clic) ; rangée « Pour vous » avec la raison sous chaque carte ; notes /5, mouvement réduit, cartes compactes appliqués partout.
+- Empreinte : réglages, goûts, visibilité et vitrines entrent dans le calcul → **nouvelle référence `0a9214c1…`**. Elle a attrapé un test qui ne remettait pas les réglages en état.
+- Preuves [PROUVÉ 17/12] : pytest 100 % vert, défauts injectés détectés (visibilité ignorée, déjà-vu suggéré, filtre du fil retiré) ; E2E 100/100 aux 4 largeurs ; migration montée/descente/remontée + alembic check.
+
+## Erreurs → cause → solution (lot P)
+- Fuite d'un profil privé par le fil d'accueil (trouvée par l'auditeur) → la règle de visibilité n'était posée que sur l'endpoint dédié → filtre dans le fil + refus d'abonnement. **Piège transverse : une règle de visibilité s'applique à TOUS les chemins qui agrègent par auteur.**
+- Refus 409 « vitrine pleine » = erreur console, refusée par le banc → la fiche le sait avant le clic (`vitrine_pleine`) : pas de requête vouée à l'échec.
+- Remonter le contenu pour appliquer les réglages faisait perdre focus et brouillons sur la page Réglages → page exclue du remontage.

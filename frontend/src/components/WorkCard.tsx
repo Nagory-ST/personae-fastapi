@@ -16,6 +16,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { formaterNote } from '@/lib/api'
+import { reglagesCourants } from '@/lib/reglages'
 import type { WorkBref } from '@/lib/types'
 import { IconeType } from './Icon'
 import { Icon } from './Icon'
@@ -37,8 +38,11 @@ export function WorkCard({
   complement?: React.ReactNode
 }) {
   const compacte = variante === 'compact'
-  const largeur = compacte ? 104 : 150
-  const hauteur = compacte ? 152 : 220
+  // Densité « compacte » (réglage du compte) : cartes standard plus petites,
+  // pour voir plus d'œuvres d'un coup d'œil.
+  const serre = reglagesCourants().densite === 'compacte'
+  const largeur = compacte ? 104 : serre ? 120 : 150
+  const hauteur = compacte ? 152 : serre ? 176 : 220
 
   return (
     <Link
@@ -126,7 +130,14 @@ export function GrilleOeuvres({
  * flèches qui avancent d'un écran (Netflix, Apple TV, Letterboxd). Les flèches
  * n'existent que si la rangée déborde, et s'éteignent en bout de course.
  */
-export function RangeeOeuvres({ oeuvres }: { oeuvres: WorkBref[] }) {
+export function RangeeOeuvres({
+  oeuvres,
+  complements,
+}: {
+  oeuvres: WorkBref[]
+  /** Contenu sous une carte, par identifiant d'œuvre (raison d'une suggestion…). */
+  complements?: Record<string, React.ReactNode>
+}) {
   const zone = useRef<HTMLDivElement>(null)
   const [bords, setBords] = useState({ debut: true, fin: true })
 
@@ -159,7 +170,7 @@ export function RangeeOeuvres({ oeuvres }: { oeuvres: WorkBref[] }) {
       >
         {oeuvres.map((oeuvre, i) => (
           <div key={oeuvre.id} style={{ flex: '0 0 auto', scrollSnapAlign: 'start' }}>
-            <WorkCard oeuvre={oeuvre} rang={i} />
+            <WorkCard oeuvre={oeuvre} rang={i} complement={complements?.[oeuvre.id]} />
           </div>
         ))}
       </div>
