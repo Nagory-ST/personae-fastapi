@@ -1,5 +1,12 @@
 # Personae
 
+> 🗄️ **ARCHIVE depuis le 17/12/2026 — décision de Kévin.** Cette version (FastAPI + Docker local)
+> n'est plus la référence. La référence est le portage du 03/10/2026 : front statique sur GitHub Pages
+> + API Supabase, dépôt `Nagory-ST/Personae` (public). Statut de cette démo en ligne au 17/12 :
+> **[NON PROUVÉ]** — son projet Supabase n'apparaît plus dans le connecteur (supprimé ou en pause selon Kévin).
+> Plus aucun correctif ici (défaut A du §13 non corrigé, volontairement). Tag de gel : `avant-reprise-20261217`.
+> Le statut 🟢 ci-dessous date du 23/09 et n'est plus vrai.
+
 > Projet ouvert le **19/08/2026**. Statut au **23/09/2026** : 🟢 **EN CONSTRUCTION — 9 lots sur 13. La démo tourne de bout en bout.**
 > Le code existe : dépôt git, stack Docker qui tourne, schéma de données réversible prouvé.
 > Plan d'exécution et journal des preuves : **`docs/07-plan-execution-demo.md`**.
