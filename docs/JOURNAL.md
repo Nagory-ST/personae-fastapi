@@ -81,3 +81,8 @@
 
 ## Erreurs → cause → solution (lot V2)
 - Halo invisible au premier essai → le fond de <body> se peint au-dessus d'une couche fixe en z-index négatif → fond porté par <html> seul. Vu sur capture, pas par un test (le test vérifie la couleur calculée, pas le rendu) : toujours regarder la capture d'un effet visuel.
+
+## 17/12/2026 — lot N (barre du haut + pellicule)
+- Avis demandé par Kévin sur la barre latérale : d'accord, trop lourde (240 px pour 3 destinations, deux entrées « À venir », bouton cuivre plein qui vole le regard, hors usage du secteur). Kévin demande un rappel culturel → pellicule.
+- Livré : barre du haut collante de 56 px (logo aligné sur le contenu, 3 liens, compte à droite, connexion en bouton contour), transparente sur le halo puis opaque au défilement ; bande de pellicule dont les perforations avancent avec le défilement (transform, rAF, rien sans défilement, rien en mouvement réduit) ; onglet actif dessiné comme une image posée sur la bande ; Débats et Quiz sortis de la navigation (adresses toujours servies) ; ancres de la fiche décalées de la hauteur de la barre.
+- Preuves [PROUVÉ 17/12] : E2E 79/79 aux 4 largeurs (+4 : 3 destinations, onglet actif, pellicule qui avance, barre opaque), logo et titre alignés à 202 px, empreinte intacte.

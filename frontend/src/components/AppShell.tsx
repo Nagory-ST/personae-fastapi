@@ -12,7 +12,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import type { Source, Utilisateur } from '@/lib/types'
 import { Icon, type NomIcone } from './Icon'
@@ -23,21 +23,18 @@ type Entree = {
   href: string
   libelle: string
   icone: NomIcone
-  /** Écran présent dans la navigation mais hors périmètre de la démonstration. */
-  horsPerimetre?: boolean
 }
 
+/**
+ * Écrans livrés seulement. Débats et Quiz (hors périmètre) sortent de la
+ * navigation le 17/12 : une entrée « À venir » occupe de la place pour
+ * annoncer qu'il n'y a rien. Leurs adresses répondent toujours (état assumé).
+ */
 const NAVIGATION: Entree[] = [
   { href: '/', libelle: 'Accueil', icone: 'home' },
   { href: '/explorer', libelle: 'Explorer', icone: 'explore' },
   { href: '/collection', libelle: 'Ma collection', icone: 'collection' },
-  { href: '/debats', libelle: 'Débats', icone: 'debate', horsPerimetre: true },
-  { href: '/quiz', libelle: 'Quiz', icone: 'quiz', horsPerimetre: true },
 ]
-
-/** Onglets du téléphone : les écrans livrés seulement, plus le compte. Débats
- *  et Quiz (à venir) restent dans la barre latérale de l'ordinateur. */
-const ONGLETS = NAVIGATION.filter((e) => !e.horsPerimetre)
 
 function estActif(href: string, chemin: string): boolean {
   return href === '/' ? chemin === '/' : chemin.startsWith(href)
@@ -48,6 +45,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const [utilisateur, setUtilisateur] = useState<Utilisateur | null>(null)
   const [chargement, setChargement] = useState(true)
+  const [defile, setDefile] = useState(false)
+  const pellicule = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     // `/auth/session` répond 200 avec `null` quand personne n'est connecté :
@@ -59,6 +58,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .finally(() => setChargement(false))
   }, [chemin])
 
+  useEffect(() => {
+    // La pellicule avance avec la lecture de la page : décalage lié au
+    // défilement, appliqué en transform (composité, aucun recalcul de mise en
+    // page), une fois par image au plus. Rien ne bouge tout seul, et rien du
+    // tout si le système demande moins d'animations.
+    const calme = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let attente = 0
+    const suivre = () => {
+      if (attente) return
+      attente = window.requestAnimationFrame(() => {
+        attente = 0
+        const y = window.scrollY
+        setDefile(y > 8)
+        if (pellicule.current && !calme.matches) {
+          pellicule.current.style.transform = `translateX(${-((y * 0.6) % PAS_PELLICULE)}px)`
+        }
+      })
+    }
+    suivre()
+    window.addEventListener('scroll', suivre, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', suivre)
+      if (attente) window.cancelAnimationFrame(attente)
+    }
+  }, [])
+
   async function deconnecter() {
     await api.post('/auth/deconnexion')
     setUtilisateur(null)
@@ -68,9 +93,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <FournisseurAnnonces>
-    <div className="flex flex-col lg:flex-row" style={{ minHeight: '100vh' }}>
       {/* Halo et grain : couche fixe, derrière tout (globals.css). */}
       <div className="arriere-plan" aria-hidden="true" />
+
       {/* Lien d'évitement : première tabulation de la page, invisible tant
           qu'il n'a pas le focus. Sans lui, un utilisateur au clavier traverse
           toute la navigation à chaque changement d'écran. */}
@@ -92,149 +117,71 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Aller au contenu
       </a>
 
-      {/* En-tête du téléphone et de la tablette : marque et compte. */}
-      <header
-        className="flex lg:hidden items-center justify-between border-b border-border"
-        style={{ padding: 'var(--space-3) var(--space-4)' }}
-      >
-        <Link href="/" aria-label="Personae — accueil">
-          <LogoAvecNom />
-        </Link>
-        {!chargement &&
-          (utilisateur ? (
-            <Link
-              href={`/profil/${utilisateur.id}`}
-              className="flex items-center"
-              style={{ gap: 'var(--space-2)', fontSize: 'var(--text-ui)' }}
-            >
-              <Icon nom="profile" />
-              <span className="hidden sm:inline">{utilisateur.display_name ?? utilisateur.pseudo}</span>
-              <span className="sr-only sm:hidden">Mon profil</span>
-            </Link>
-          ) : (
-            <Link
-              href="/connexion"
-              className="rounded-md font-semibold"
-              style={{
-                padding: 'var(--space-2) var(--space-3)',
-                fontSize: 'var(--text-ui)',
-                background: 'var(--btn-bg-primary)',
-                color: 'var(--btn-fg-primary)',
-              }}
-            >
-              Se connecter
-            </Link>
-          ))}
-      </header>
+      {/* Barre du haut (17/12) : remplace la barre latérale, qui prenait 17 %
+          de l'écran pour trois destinations. Transparente sur le halo, elle
+          devient opaque dès qu'on fait défiler. */}
+      <header className="entete" data-defile={defile ? 'oui' : 'non'}>
+        <div className="entete-ligne">
+          <Link href="/" aria-label="Personae — accueil" className="flex-shrink-0">
+            <LogoAvecNom />
+          </Link>
 
-      <nav
-        aria-label="Navigation principale"
-        className="hidden lg:flex flex-col border-r border-border"
-        style={{
-          width: 'var(--sidebar-width)',
-          padding: 'var(--space-6) var(--space-4)',
-          gap: 'var(--space-6)',
-          position: 'sticky',
-          top: 0,
-          height: '100vh',
-          // Opaque : le halo vit derrière le contenu, la navigation encadre.
-          background: 'var(--color-bg)',
-        }}
-      >
-        <Link href="/" aria-label="Personae — accueil">
-          <LogoAvecNom />
-        </Link>
-
-        <ul className="flex flex-col" style={{ gap: 'var(--space-1)' }}>
-          {NAVIGATION.map((entree) => {
-            const actif = estActif(entree.href, chemin)
-            return (
-              <li key={entree.href}>
+          <nav aria-label="Navigation principale" className="hidden lg:flex entete-nav">
+            {NAVIGATION.map((entree) => {
+              const actif = estActif(entree.href, chemin)
+              return (
                 <Link
+                  key={entree.href}
                   href={entree.href}
                   aria-current={actif ? 'page' : undefined}
-                  className="flex items-center rounded-md transition-colors hover:bg-glass"
-                  style={{
-                    gap: 'var(--space-3)',
-                    padding: 'var(--space-3) var(--space-3)',
-                    fontSize: 'var(--text-ui)',
-                    fontWeight: actif ? 600 : 400,
-                    color: actif ? 'var(--color-accent)' : 'var(--color-text-secondary)',
-                    borderLeft: actif
-                      ? '2px solid var(--color-accent)'
-                      : '2px solid transparent',
-                  }}
+                  className="entete-lien"
                 >
-                  <Icon nom={entree.icone} />
                   {entree.libelle}
-                  {entree.horsPerimetre && (
-                    <span
-                      className="ml-auto rounded-sm uppercase"
-                      style={{
-                        fontSize: 'var(--text-micro)',
-                        letterSpacing: 'var(--tracking-micro)',
-                        color: 'var(--color-text-secondary)',
-                        border: '1px solid var(--color-border)',
-                        padding: '1px var(--space-1)',
-                      }}
-                      title="Prévu — hors périmètre de cette démonstration"
-                    >
-                      à venir
-                    </span>
-                  )}
                 </Link>
-              </li>
-            )
-          })}
-        </ul>
+              )
+            })}
+          </nav>
 
-        <div style={{ marginTop: 'auto' }}>
-          {chargement ? null : utilisateur ? (
-            <div className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
-              <Link
-                href={`/profil/${utilisateur.id}`}
-                className="flex items-center rounded-md transition-colors hover:bg-glass"
-                style={{
-                  gap: 'var(--space-3)',
-                  padding: 'var(--space-3)',
-                  fontSize: 'var(--text-ui)',
-                  color: 'var(--color-text)',
-                }}
-              >
-                <Icon nom="profile" />
-                {utilisateur.display_name ?? utilisateur.pseudo}
-              </Link>
-              <button
-                type="button"
-                onClick={deconnecter}
-                className="flex items-center rounded-md transition-colors hover:bg-glass"
-                style={{
-                  gap: 'var(--space-3)',
-                  padding: 'var(--space-3)',
-                  fontSize: 'var(--text-meta)',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                <Icon nom="logout" taille={14} />
-                Se déconnecter
-              </button>
-            </div>
-          ) : (
-            <Link
-              href="/connexion"
-              className="flex items-center justify-center rounded-md font-semibold"
-              style={{
-                padding: 'var(--btn-padding)',
-                fontSize: 'var(--text-ui)',
-                background: 'var(--btn-bg-primary)',
-                color: 'var(--btn-fg-primary)',
-              }}
-            >
-              Se connecter
-            </Link>
-          )}
+          <div className="flex items-center" style={{ gap: 'var(--space-3)', marginLeft: 'auto' }}>
+            {!chargement &&
+              (utilisateur ? (
+                <>
+                  <Link
+                    href={`/profil/${utilisateur.id}`}
+                    className="entete-compte"
+                    aria-current={chemin.startsWith(`/profil/${utilisateur.id}`) ? 'page' : undefined}
+                  >
+                    <Icon nom="profile" taille={18} />
+                    <span className="hidden sm:inline">
+                      {utilisateur.display_name ?? utilisateur.pseudo}
+                    </span>
+                    <span className="sr-only sm:hidden">Mon profil</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={deconnecter}
+                    className="entete-icone"
+                    aria-label="Se déconnecter"
+                    title="Se déconnecter"
+                  >
+                    <Icon nom="logout" taille={18} />
+                  </button>
+                </>
+              ) : (
+                // Lien sobre, plus un aplat cuivre : l'œil doit aller aux
+                // œuvres, pas au bouton de connexion.
+                <Link href="/connexion" className="entete-connexion">
+                  Se connecter
+                </Link>
+              ))}
+          </div>
         </div>
-      </nav>
+
+        {/* La pellicule : perforations qui défilent avec la page. Décor pur. */}
+        <div className="pellicule" aria-hidden="true">
+          <div ref={pellicule} className="pellicule-bande" />
+        </div>
+      </header>
 
       <main id="contenu" className="contenu">
         {children}
@@ -244,7 +191,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Barre d'onglets : le pouce atteint la navigation sans remonter. */}
       <nav aria-label="Navigation principale" className="onglets lg:hidden">
         <ul className="flex h-full">
-          {ONGLETS.map((entree) => {
+          {NAVIGATION.map((entree) => {
             const actif = estActif(entree.href, chemin)
             return (
               <li key={entree.href} className="flex-1">
@@ -267,10 +214,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </ul>
       </nav>
-    </div>
     </FournisseurAnnonces>
   )
 }
+
+/** Pas d'une perforation (trou + intervalle), en px — repris par globals.css. */
+const PAS_PELLICULE = 22
 
 /**
  * Sources du catalogue, en pied de chaque page.

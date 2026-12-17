@@ -227,13 +227,27 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     b.check(duree < 0.01, f"mouvement réduit respecté ({duree}s)")
     p.emulate_media(reduced_motion="no-preference")
 
+    # 5 quater. Barre du haut + pellicule (lot N)
+    p.set_viewport_size({"width": 1440, "height": 900})
+    p.goto(URL + "explorer")
+    attendre(p)
+    nav = p.locator("nav.entete-nav")
+    b.check(nav.is_visible() and nav.get_by_role("link").count() == 3, "barre du haut : 3 destinations, sans « À venir »")
+    b.check(nav.get_by_role("link", name="Explorer").get_attribute("aria-current") == "page", "onglet actif marqué")
+    bande = p.locator(".pellicule-bande")
+    p.mouse.wheel(0, 600)
+    p.wait_for_timeout(400)
+    decale = bande.evaluate("e => e.style.transform")
+    b.check(decale.startswith("translateX(-"), f"la pellicule avance au défilement ({decale})")
+    b.check(p.locator("header.entete").get_attribute("data-defile") == "oui", "barre opaque après défilement")
+
     # 6. Téléphone : barre d'onglets visible, barre latérale masquée
     p.set_viewport_size({"width": 375, "height": 812})
     p.goto(URL + "oeuvres/blade-runner")
     attendre(p)
     onglets = p.locator("nav.onglets")
     b.check(onglets.is_visible(), "375 px : barre d'onglets visible")
-    b.check(p.locator("nav.lg\\:flex").count() == 0 or not p.locator("nav.lg\\:flex").is_visible(), "375 px : barre latérale masquée")
+    b.check(not p.locator("nav.entete-nav").is_visible(), "375 px : liens de la barre du haut masqués (onglets en bas)")
     p.context.close()
 
     # 4. Socle commun aux quatre largeurs (lot R : le plancher 1440 est levé).

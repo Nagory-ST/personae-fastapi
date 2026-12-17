@@ -162,7 +162,8 @@
   --tag-padding: var(--space-1) var(--space-2);
   --tag-radius: var(--radius-sm);
 
-  --sidebar-width: 240px;
+  /* Barre du haut (remplace la barre latérale de 240 px le 17/12). */
+  --entete-hauteur: 56px;
   --content-max-width: 1100px;
   /* Le plancher de 1440 px de la démo est levé (lot R) : l'application suit
    * la largeur, de 375 px au grand écran. */
