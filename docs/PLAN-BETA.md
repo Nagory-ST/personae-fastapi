@@ -18,7 +18,8 @@ social, catalogue réel minimal, conforme RGPD / DSA / LCEN, hébergée sur un V
 | Lot | Contenu | État |
 |---|---|---|
 | **A** | Socle backend durci : défaut A (sonde = révision de schéma), `hide_parameters` + gestionnaire d'erreurs base sans message, limite de connexion, contrôle d'origine, RG-12 partout | ✅ 17/12 — 64 tests, casse-tests : 5 défauts injectés, 2 détectés puis 3 tests ajoutés (+1 accueil), tous re-prouvés |
-| **B** | Front : Next ≥ version corrigée (14.2.15 → 16), CSP sans `unsafe-eval`, polices locales, tests E2E Playwright | ⬜ |
+| **B** | Front : Next 14.2.15 → **16.5.3** + React 19 (`npm audit` prod : 0), CSP à nonce par requête sans `unsafe-eval` (`src/proxy.ts`), polices auto-hébergées (@fontsource, OFL), `public/` versionné, parcours E2E sur le banc commun | ✅ 17/12 — 28 vérifications E2E. **Écarts déclarés** : responsive absent (socle passé à 1440 px seulement → lot R), image Docker du front **NON TESTÉE** (pas de démon Docker sur le banc) |
+| **R** | **Responsive** (nouveau, 17/12) : le front est figé à 1440 px (choix démo) ; une bêta avec de vrais testeurs se fera en partie sur mobile → 375 / 768 / 1024 px exigés par le banc commun | ⬜ |
 | **C** | Comptes réels : invitations nominatives à usage unique révocables, CAPTCHA (Turnstile), âge minimum, consentement horodaté, quotas d'écriture, e-mails via fournisseur UE sur le domaine | ⬜ |
 | **D** | RGPD : export, effacement self-service en cascade prouvé (contrôle négatif), conservation LCEN 1 an en table séparée, registre (incl. fiches de personnes réelles) | ⬜ |
 | **E** | Modération DSA : signalement, file admin, retrait motivé, blocage entre utilisateurs, interrupteur d'urgence, délai écrit, suppléant nommé | ⬜ |
@@ -39,3 +40,9 @@ Niveau **Complet** (exposition Internet + données personnelles). Modules : socl
 personnelles, données et chiffres, visuel (nouveaux écrans), marque réelle, contenus d'utilisateurs /
 modération, licences des sources, authentification et délivrabilité des e-mails.
 Audit du plan du 17/12 : NON GO levé sur la stack et l'hébergement ; restent les 4 bloquants d'ouverture.
+
+## Lancer le parcours de bout en bout (banc)
+API sur :8000 (base migrée + seedée), front `next build` puis `.next/standalone/server.js` sur :3001,
+`uvicorn proxy_banc:app --port 8080` dans `frontend/tests/e2e/` (reproduit le Caddyfile), puis :
+`CHARTE_SCRIPTS=<skill charte>/scripts python3 frontend/tests/e2e/parcours.py`.
+Contrôle de propreté : `python -m app.seed.seed --hash` doit valoir `d0fff76b…` avant ET après.

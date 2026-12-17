@@ -30,3 +30,17 @@
 - « Un seul module calcule les moyennes » (journal V-6) → faux : tri par note et découverte de l'accueil recalculaient chacun → condition unique `notation.avis_comptabilises()` utilisée partout.
 - Casse-tests (intérimaire léger) sur le lot A : 5 défauts injectés, **3 non détectés** (remise à zéro du compteur après succès, filtre « auteur actif » sur le tri par note, port ignoré dans le contrôle d'origine). 4 tests ajoutés (dont la découverte de l'accueil), chacun **re-prouvé en réinjectant son défaut** → 64 tests verts, empreinte intacte [PROUVÉ 17/12].
 - Bilan lot A : audit Complet — casse-tests fait ; audit final et contre-audit reportés à la fin de la v1 (lot J). 0 bug trouvé par Kévin. Pièges versés : 2 (ci-dessus, à reporter dans SYSTEME-CHARTE).
+
+## 17/12/2026 — lot B (front)
+- Next 16.5.3 / React 19, `npm audit --omit=dev` : 0 ; build : 10 routes dynamiques + proxy CSP [PROUVÉ 17/12].
+- Parcours E2E + socle du banc commun : **28 vérifications** (CSP nonce neuf par requête et sans eval, polices locales chargées, pivot film → livre → auteur, note en direct 8,6 → 6,9 → 8,6, avis hostile affiché en texte, axe-core AA, 0 requête externe, 0 erreur console). Empreinte du jeu identique avant/après [PROUVÉ 17/12].
+- Contrôles négatifs : lien Google Fonts remis → banc en échec (la CSP bloque, erreur console) ; une note laissée par un run interrompu → empreinte `adf272…` ≠ `d0fff76b…`, attrapée ; garde `dangerouslySetInnerHTML` : témoin attrapé.
+- NON TESTÉ : build de l'image Docker du front (pas de démon Docker sur le banc) → à prouver sur le homelab.
+
+## Erreurs → cause → solution (lot B)
+- `frontend/public` absent du dépôt (git ne versionne pas un dossier vide) alors que le Dockerfile le copie → un clone neuf (VPS) échoue au build → `public/robots.txt` versionné (Disallow : bêta non indexée).
+- Étiquette « hors démo » de la barre latérale en `--color-decor-muted` (contraste 2,95) → la DA l'interdisait pour du texte, jamais vérifié en rendu → `--color-text-secondary` ; trouvé par axe-core dans le banc.
+- E2E : `wait_for_load_state("networkidle")` rend la main avant la requête d'une navigation côté client → attendre la disparition de l'état « Chargement en cours ».
+- Tuer `node server.js` par nom rate le processus (il se renomme `next-server`) : l'ancien build continue de servir → arrêter par le port (`fuser -k 3001/tcp`).
+- **Bug du banc commun (à corriger dans la charte)** : `Banc.injections()` = scripts inline − scripts sous `<body>` vaut **−1** sur une page Next saine (scripts à nonce) → faux échec ; remplacer par un comptage direct (`img[src=x]`, `svg[onload]`, scripts contenant la charge).
+- Le front affiche « Distribution » pour l'auteur d'un livre → à reprendre dans la relecture des textes (lot H/copy).

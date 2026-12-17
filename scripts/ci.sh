@@ -125,8 +125,15 @@ fi
 echo "OK : les tests n'ont laissé aucune trace dans le jeu."
 
 echo
-echo "--- [8/9] Front : lint et types --------------------------------------------"
-docker run --rm -v "${PROJECT_DIR}/frontend:/app" -w /app node:20-slim npx next lint
+echo "--- [8/9] Front : rendu HTML interdit + types --------------------------------"
+# ADR §3.7 : aucun rendu HTML de contenu. Next 16 a retiré `next lint` (la règle
+# react/no-danger) : la garde devient une recherche bloquante, plus simple et
+# impossible à désactiver par un commentaire.
+if grep -rnE 'dangerouslySetInnerHTML|\.innerHTML\s*=|document\.write' frontend/src; then
+  echo "ECHEC : rendu HTML brut dans le front." >&2
+  exit 1
+fi
+docker run --rm -v "${PROJECT_DIR}/frontend:/app" -w /app node:20-slim npx tsc --noEmit
 
 echo
 echo "--- [9/9] Front : build ----------------------------------------------------"

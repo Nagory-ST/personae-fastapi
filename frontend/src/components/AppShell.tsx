@@ -125,7 +125,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       style={{
                         fontSize: 'var(--text-micro)',
                         letterSpacing: 'var(--tracking-micro)',
-                        color: 'var(--color-decor-muted)',
+                        color: 'var(--color-text-secondary)',
                         border: '1px solid var(--color-border)',
                         padding: '1px var(--space-1)',
                       }}

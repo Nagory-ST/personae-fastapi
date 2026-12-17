@@ -1,6 +1,20 @@
 import type { Metadata } from 'next'
 import { AppShell } from '@/components/AppShell'
+import '@fontsource/inter/400.css'
+import '@fontsource/inter/500.css'
+import '@fontsource/inter/600.css'
+import '@fontsource/playfair-display/400.css'
+import '@fontsource/playfair-display/600.css'
+import '@fontsource/playfair-display/700.css'
 import './globals.css'
+
+// Polices servies par l'application elle-même (licence SIL OFL, paquets
+// @fontsource) : plus aucune requête vers Google — ni dépendance réseau, ni IP
+// des visiteurs transmise à un tiers (lot L9 clos le 17/12/2026).
+
+// Rendu à chaque requête : la CSP porte un nonce neuf par requête (src/proxy.ts),
+// qu'une page mise en cache figerait — l'hydratation serait alors bloquée.
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Personae',
@@ -17,24 +31,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="fr">
-      <head>
-        {/*
-          ⚠️ DERNIÈRE DÉPENDANCE RÉSEAU DU FRONT — lot L9, non terminé.
-          Playfair Display et Inter sont encore servies par Google Fonts, comme
-          dans les maquettes d'origine. Tant que ces fichiers ne sont pas
-          hébergés localement, la démonstration n'est PAS entièrement hors
-          ligne : sans réseau, les polices retombent sur les replis système et
-          l'identité éditoriale se perd.
-          Internaliser ces deux familles exige de les télécharger — décision de
-          Kévin. Rien d'autre dans ce front ne sort sur le réseau.
-        */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
       <body>
         <AppShell>{children}</AppShell>
       </body>
