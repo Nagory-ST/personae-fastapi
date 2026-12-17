@@ -165,7 +165,7 @@ export function RangeeOeuvres({
     <div className="rangee">
       <div
         ref={zone}
-        className="rangee-zone flex overflow-x-auto"
+        className="rangee-zone sans-barre flex overflow-x-auto"
         style={{ gap: 'var(--space-5)', paddingBottom: 'var(--space-2)' }}
       >
         {oeuvres.map((oeuvre, i) => (

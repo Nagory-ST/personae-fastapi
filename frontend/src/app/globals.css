@@ -12,6 +12,10 @@
    * couche du halo (z-index négatif), peinte sous les blocs du flux. */
   html {
     background: var(--color-bg);
+    /* Barre de défilement de la page aux couleurs du thème (sous Windows, le
+     * gris clair du système jure sur le fond nuit). Propriétés standard :
+     * Chrome, Edge et Firefox les appliquent. */
+    scrollbar-color: var(--color-decor-muted) var(--color-bg);
   }
   html,
   body {
@@ -287,12 +291,13 @@
     /* La carte soulevée au survol ne doit pas être rognée en haut. */
     padding-top: 8px;
     margin-top: -8px;
-    scrollbar-width: thin;
   }
   .rangee-fleche {
     display: none;
   }
-  @media (min-width: 1024px) and (hover: hover) {
+  /* Flèches dès qu'il y a une souris, quelle que soit la largeur : sans barre
+   * de défilement visible, c'est le moyen de faire avancer une rangée. */
+  @media (hover: hover) and (pointer: fine) {
     .rangee-fleche {
       display: flex;
       align-items: center;
@@ -316,6 +321,16 @@
     }
     .rangee-fleche-d {
       right: -20px;
+    }
+    /* Marges de page étroites : les flèches restent dans la rangée, sinon
+     * elles dépassent de l'écran (débordement horizontal à 375 px). */
+    @media (max-width: 1023px) {
+      .rangee-fleche-g {
+        left: 4px;
+      }
+      .rangee-fleche-d {
+        right: 4px;
+      }
     }
     .rangee:hover .rangee-fleche:not(:disabled),
     .rangee-fleche:focus-visible {
@@ -630,30 +645,303 @@
     font-size: var(--text-meta);
     color: var(--color-text-secondary);
   }
-  .profil-gouts {
+  /* --- Relevé des goûts (refonte 17/12) : pas de cartes, des filets. ----- */
+  .releve {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'etagere' 'notes' 'epoques' 'bobine';
+    column-gap: var(--space-12);
+    row-gap: var(--space-12);
   }
-  @media (min-width: 768px) {
-    .profil-gouts {
-      grid-template-columns: 1fr 1fr;
+  /* Grand écran : l'étagère à gauche, notes et époques empilées à droite,
+   * la bobine de l'année sur toute la largeur. */
+  @media (min-width: 1024px) {
+    .releve {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas: 'etagere notes' 'etagere epoques' 'bobine bobine';
     }
   }
-  .profil-carte {
+  .releve-bloc {
     display: flex;
     flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  /* Titre en italique serif suivi d'un filet jusqu'au bord (Letterboxd). */
+  .releve-titre {
+    display: flex;
+    align-items: center;
     gap: var(--space-3);
-    padding: var(--card-padding);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface-glass);
-  }
-  .profil-carte-titre {
-    font-family: var(--font-ui);
+    font-family: var(--font-display);
+    font-style: italic;
     font-size: var(--text-ui);
-    font-weight: 600;
+    font-weight: 400;
+    color: var(--color-text-secondary);
   }
+  .releve-titre::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Générique : chiffres en grand, séparés par des filets verticaux. */
+  .generique {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-6);
+  }
+  @media (min-width: 768px) {
+    .generique {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .generique-ligne {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--space-1);
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-border);
+  }
+  .generique-valeur {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .generique-libelle {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+
+  /* Étagère : un dos par genre, posé sur une planche. Hauteur strictement
+   * proportionnelle ; le genre est écrit sous la planche, jamais tronqué. */
+  .etagere {
+    display: flex;
+    gap: 6px;
+    padding: 0 var(--space-2);
+  }
+  .etagere-place {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    max-width: 72px;
+  }
+  .etagere-rayon {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-1);
+    height: 240px;
+    border-bottom: 4px solid var(--color-decor-muted);
+    /* La planche court sous l'espace entre deux dos. */
+    margin-right: -6px;
+    padding-right: 6px;
+  }
+  .etagere-place:last-child .etagere-rayon {
+    margin-right: 0;
+    padding-right: 0;
+  }
+  .etagere-compte {
+    font-family: var(--font-display);
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .dos-livre {
+    position: relative;
+    width: 100%;
+    min-height: 3px;
+    max-height: calc(100% - 1.6rem);
+    background: var(--fond);
+    border: 1px solid color-mix(in srgb, var(--encre) 45%, transparent);
+    border-bottom: 0;
+    border-radius: 2px 2px 0 0;
+    transition: transform 220ms var(--ease-panel);
+  }
+  /* Les deux nervures d'un dos relié. */
+  .dos-livre::before,
+  .dos-livre::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    border-top: 1px solid var(--encre);
+    opacity: 0.55;
+  }
+  .dos-livre::before {
+    top: min(10px, 30%);
+  }
+  .dos-livre::after {
+    bottom: min(10px, 30%);
+  }
+  .etagere-place:hover .dos-livre {
+    transform: translateY(-6px);
+  }
+  .etagere-libelle {
+    margin-top: var(--space-2);
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  /* Notes données : histogramme fin, sans axe ni grille. */
+  .notes-releve {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-6);
+  }
+  .notes-histo {
+    flex: 1;
+    min-width: 0;
+  }
+  .notes-barres {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 72px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .notes-barre {
+    flex: 1;
+    background: var(--color-text-secondary);
+    opacity: 0.55;
+  }
+  .notes-barre[data-vide] {
+    opacity: 0.2;
+  }
+  .notes-bornes {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--space-1);
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+  }
+  .notes-moyenne {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    max-width: 11rem;
+  }
+  .notes-moyenne-valeur {
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    line-height: 1;
+    color: var(--color-accent);
+  }
+  .notes-moyenne-libelle {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+
+  /* Frise : des photogrammes empilés au-dessus d'une règle graduée. */
+  .frise {
+    display: grid;
+    grid-template-columns: repeat(var(--colonnes), minmax(0, 1fr));
+    border-top: 1px solid var(--color-text-secondary);
+  }
+  .frise-colonne {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    padding-top: var(--space-2);
+  }
+  /* Graduation. */
+  .frise-colonne::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 6px;
+    border-left: 1px solid var(--color-text-secondary);
+  }
+  .frise-pile {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 3px;
+  }
+  .photogramme {
+    width: 20px;
+    height: 10px;
+    border: 1px solid var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  }
+  .frise-compte {
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .frise-annee {
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bobine : douze images sur une bande perforée. */
+  .bobine {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 3px;
+    padding: 9px 3px;
+    background-color: var(--color-surface);
+    /* Perforations haut et bas, au même pas que la barre du haut. */
+    background-image:
+      linear-gradient(90deg, var(--color-decor-muted) 0 8px, transparent 8px),
+      linear-gradient(90deg, var(--color-decor-muted) 0 8px, transparent 8px);
+    background-size: 16px 3px, 16px 3px;
+    background-repeat: repeat-x;
+    background-position: 4px 3px, 4px calc(100% - 3px);
+    border-block: 1px solid var(--color-border);
+  }
+  .bobine-image {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bobine-cadre {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: 64px;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    overflow: hidden;
+  }
+  .bobine-lumiere {
+    width: 100%;
+    background: color-mix(in srgb, var(--color-accent) 70%, transparent);
+  }
+  .bobine-nombre {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: var(--text-micro);
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    z-index: 1;
+  }
+  .releve-plage {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .bobine-mois {
+    text-align: center;
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+  }
+
+  /* Répartition par domaine : filets pleins, sans pilule. */
   .profil-barre {
     display: flex;
     align-items: center;
@@ -665,47 +953,21 @@
   }
   .profil-barre-piste {
     flex: 1;
-    height: 8px;
-    border-radius: 4px;
-    background: var(--color-surface-glass);
-    overflow: hidden;
+    height: 6px;
+    background: color-mix(in srgb, var(--color-text-secondary) 15%, transparent);
   }
   .profil-barre-plein {
     display: block;
     height: 100%;
-    border-radius: 4px;
     transform-origin: left;
-    animation: deplier 520ms var(--ease-panel) both;
+    animation: deplier 520ms var(--ease-panel) backwards;
   }
   .profil-barre-valeur {
-    min-width: 56px;
+    min-width: 40px;
     text-align: right;
     font-size: var(--text-meta);
     color: var(--color-text-secondary);
-  }
-  .profil-activite {
-    display: flex;
-    align-items: flex-end;
-    gap: 4px;
-    height: 72px;
-  }
-  .profil-activite-mois {
-    flex: 1;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 2px;
-  }
-  .profil-activite-barre {
-    width: 100%;
-    background: var(--color-accent);
-    border-radius: 2px 2px 0 0;
-  }
-  .profil-activite-libelle {
-    font-size: var(--text-micro);
-    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
   }
 }
 @keyframes deplier {
@@ -725,5 +987,27 @@
     color: var(--color-text-secondary);
     border-left: 2px solid var(--encre, var(--color-accent));
     padding-left: var(--space-2);
+  }
+}
+
+/* =============================================================================
+ * Défilements horizontaux SANS barre visible (retour de Kévin, 17/12) : la
+ * barre grise et blanche de Windows casse l'écran. On avance avec les flèches
+ * (souris), le glisser (tactile) ou la tabulation (clavier : le navigateur
+ * amène l'élément ciblé dans la vue).
+ * ========================================================================== */
+@layer utilities {
+  .sans-barre {
+    scrollbar-width: none;
+  }
+  .sans-barre::-webkit-scrollbar {
+    display: none;
+  }
+  /* Zone sans barre ni flèches : le bord droit s'efface pour montrer qu'il y
+   * a une suite ; la marge laisse le dernier élément net en fin de course. */
+  .bord-fondu {
+    padding-right: 40px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
   }
 }

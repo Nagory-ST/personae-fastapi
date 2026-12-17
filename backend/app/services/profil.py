@@ -99,8 +99,9 @@ async def stats_gouts(session: AsyncSession, user_id: uuid.UUID) -> StatsGouts:
             .join(touchees, touchees.c.wid == Work.id)
             .where(Work.release_date.is_not(None))
             .group_by(decennie)
-            .order_by(func.count(Work.id).desc(), decennie.desc())
-            .limit(6)
+            # Série complète, sans top N : la frise du profil comble les trous
+            # entre décennies, une décennie coupée y apparaîtrait à 0 (audit 17/12).
+            .order_by(decennie)
         )
     ).all()
 

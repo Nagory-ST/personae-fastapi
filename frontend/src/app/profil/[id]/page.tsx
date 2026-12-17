@@ -16,16 +16,14 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
+import { Generique, ReleveGouts } from '@/components/Gouts'
 import { useHalo } from '@/components/Halo'
 import { Icon } from '@/components/Icon'
 import { couleursGenre, Motif } from '@/components/Jaquette'
 import { useTitrePage } from '@/components/Navigation'
-import { Distribution } from '@/components/Rating'
 import { GrilleOeuvres, WorkCard } from '@/components/WorkCard'
 import { api, formaterNote, type ErreurApi } from '@/lib/api'
 import type { Profil } from '@/lib/types'
-
-const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
 export default function PageProfil() {
   const { id } = useParams<{ id: string }>()
@@ -78,8 +76,6 @@ export default function PageProfil() {
 
   const total = Object.values(profil.repartition).reduce((a, b) => a + b, 0)
   const gouts = profil.gouts
-  const maxGenre = Math.max(1, ...(gouts?.genres.map((g) => g.nombre) ?? [1]))
-  const maxMois = Math.max(1, ...(gouts?.activite.map((m) => m.nombre) ?? [1]))
 
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-12)' }}>
@@ -137,12 +133,14 @@ export default function PageProfil() {
         )}
       </section>
 
-      <section className="flex flex-wrap" style={{ gap: 'var(--space-4)' }}>
-        <Statistique valeur={String(profil.nb_avis)} libelle="avis écrits" />
-        <Statistique valeur={formaterNote(profil.note_moyenne)} libelle="note moyenne" accent />
-        <Statistique valeur={String(profil.nb_collection)} libelle="en collection" />
-        <Statistique valeur={String(profil.nb_vus)} libelle="terminés" />
-      </section>
+      <Generique
+        chiffres={[
+          { valeur: String(profil.nb_avis), libelle: 'avis écrits' },
+          { valeur: formaterNote(profil.note_moyenne), libelle: 'note moyenne' },
+          { valeur: String(profil.nb_collection), libelle: 'en collection' },
+          { valeur: String(profil.nb_vus), libelle: 'terminés' },
+        ]}
+      />
 
       {/* --- Goûts ---------------------------------------------------------- */}
       {gouts && profil.nb_avis > 0 && (
@@ -151,61 +149,7 @@ export default function PageProfil() {
             titre="Goûts"
             description="Calculés à partir des notes et de la collection — rien n'est déclaré à la main."
           />
-          <div className="profil-gouts">
-            <div className="profil-carte">
-              <h3 className="profil-carte-titre">Genres les plus notés</h3>
-              <ul className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
-                {gouts.genres.map((g) => (
-                  <li key={g.slug} className="profil-barre">
-                    <span className="profil-barre-libelle">{g.label}</span>
-                    <span className="profil-barre-piste" aria-hidden="true">
-                      <span
-                        className="profil-barre-plein"
-                        style={{
-                          width: `${(g.nombre / maxGenre) * 100}%`,
-                          background: couleursGenre(g.slug).encre,
-                        }}
-                      />
-                    </span>
-                    <span className="profil-barre-valeur">
-                      {g.nombre} · {formaterNote(g.moyenne)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="profil-carte">
-              <h3 className="profil-carte-titre">Notes données</h3>
-              <Distribution donnees={gouts.notes} />
-            </div>
-
-            <div className="profil-carte">
-              <h3 className="profil-carte-titre">Époques préférées</h3>
-              <ul className="flex flex-wrap" style={{ gap: 'var(--space-2)' }}>
-                {gouts.decennies.map((d) => (
-                  <li key={d.decennie} className="pastille" style={{ cursor: 'default' }}>
-                    Années {d.decennie} · {d.nombre}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="profil-carte">
-              <h3 className="profil-carte-titre">Avis sur 12 mois</h3>
-              <div className="profil-activite" role="img" aria-label={gouts.activite.map((m) => `${libelleMois(m.mois)} : ${m.nombre}`).join(', ')}>
-                {gouts.activite.map((m) => (
-                  <span key={m.mois} className="profil-activite-mois">
-                    <span
-                      className="profil-activite-barre barre-note"
-                      style={{ height: `${Math.max((m.nombre / maxMois) * 100, 3)}%`, opacity: m.nombre ? 0.85 : 0.25 }}
-                    />
-                    <span className="profil-activite-libelle">{libelleMois(m.mois).slice(0, 1)}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
+          <ReleveGouts gouts={gouts} moyenne={profil.note_moyenne} />
         </section>
       )}
 
@@ -243,41 +187,6 @@ export default function PageProfil() {
           <GrilleOeuvres oeuvres={profil.coups_de_coeur} />
         )}
       </section>
-    </div>
-  )
-}
-
-function libelleMois(cle: string): string {
-  const [annee, mois] = cle.split('-')
-  return `${MOIS[Number(mois) - 1]} ${annee}`
-}
-
-function Statistique({
-  valeur,
-  libelle,
-  accent,
-}: {
-  valeur: string
-  libelle: string
-  accent?: boolean
-}) {
-  return (
-    <div
-      className="flex flex-col rounded-lg border border-border bg-glass"
-      style={{ padding: 'var(--card-padding)', minWidth: 148, gap: 'var(--space-1)' }}
-    >
-      <span
-        className="font-display font-bold"
-        style={{
-          fontSize: 'var(--text-title)',
-          color: accent ? 'var(--color-accent)' : 'var(--color-text)',
-        }}
-      >
-        {valeur}
-      </span>
-      <span style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)' }}>
-        {libelle}
-      </span>
     </div>
   )
 }

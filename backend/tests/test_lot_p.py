@@ -28,6 +28,28 @@ async def _connecter(client: AsyncClient, email: str) -> None:
     assert r.status_code == 200
 
 
+async def test_decennies_serie_complete(client: AsyncClient, session: AsyncSession) -> None:
+    """Audit 17/12 : la frise comble les trous entre décennies ; un top N côté
+    API y aurait affiché « 0 œuvre » pour des décennies réellement fournies."""
+    for pseudo in ("Alexandre", "Margaux", "Theo"):
+        uid = await _id(session, pseudo)
+        dec = (await client.get(f"/users/{uid}/profil")).json()["gouts"]["decennies"]
+        attendu = (
+            await session.execute(
+                text(
+                    """
+                    SELECT count(*) FROM work w WHERE w.release_date IS NOT NULL AND w.id IN (
+                      SELECT work_id FROM review WHERE user_id = :u AND status = 'publie'
+                      UNION SELECT work_id FROM collection_entry WHERE user_id = :u)
+                    """
+                ),
+                {"u": uid},
+            )
+        ).scalar_one()
+        assert sum(d["nombre"] for d in dec) == attendu, pseudo
+        assert [d["decennie"] for d in dec] == sorted(d["decennie"] for d in dec), pseudo
+
+
 # --- Visibilité ---------------------------------------------------------------
 
 

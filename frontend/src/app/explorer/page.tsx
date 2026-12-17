@@ -219,7 +219,7 @@ function Facettes({
       {/* Sur téléphone, une rangée qui défile au doigt plutôt que quatre lignes
           de genres qui repoussent les résultats hors de l'écran. */}
       <div
-        className="flex overflow-x-auto md:flex-wrap"
+        className="sans-barre bord-fondu flex overflow-x-auto md:flex-wrap md:pr-0 md:[mask-image:none]"
         style={{ gap: 'var(--space-2)', paddingBottom: 2 }}
       >
         {options.map((option) => {

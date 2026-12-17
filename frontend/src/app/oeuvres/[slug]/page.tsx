@@ -461,7 +461,7 @@ export default function PageFicheOeuvre() {
           au téléphone, on saute aux avis sans faire défiler tout le reste. */}
       <nav
         aria-label="Sur cette fiche"
-        className="flex overflow-x-auto"
+        className="sans-barre bord-fondu flex overflow-x-auto"
         style={{ gap: 'var(--space-2)' }}
       >
         {acces.map((entree) => (
