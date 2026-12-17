@@ -119,3 +119,9 @@
 - BLOQUANT d'audit : la frise affichait 0 pour des décennies fournies → l'API renvoyait le top 6, le front comblait les trous → série complète. **Piège transverse : top N côté API + axe continu comblé côté front = zéros inventés.**
 - Dos de livres à 45 % de plancher : forme qui exagère les petits genres et coupe les libellés → hauteur proportionnelle, libellé hors du dos.
 - Prettier n'est pas le formateur du dépôt : `prettier --write` sans options a mis des guillemets doubles → toujours `--single-quote --no-semi --print-width 110`.
+
+## 17/12/2026 — lot L (vrai logo) + procédure d'accès Tailscale
+- Logo : l'emblème doré au masque remplace le monogramme « P ». Disque intérieur détouré (80 px, affiché à 40 px), icône d'onglet 192 px et icône d'écran d'accueil 180 px sur fond `#000B20`. Essais à 30/40/48/96 px : illisible sous 40 px → une favicon 16 px nette demandera une version vectorielle simplifiée.
+- Procédure `docs/PROC-NSG-20261217-01-acces-personae-dev-tailscale.md` : `tailscale serve` (tailnet only) + partage de machine pour l'associé, limité au port 443. Testé au banc : `Host`/`Origin` en `.ts.net` → connexion 200, origine étrangère → 403. Commandes Tailscale NON TESTÉES (compte et PC de Kévin).
+- Audit logo : rien de bloquant ; paramètre `taille` devenu inutile supprimé, image réduite (38 → 17 Ko).
+- Preuves [PROUVÉ 17/12] : E2E 100/100 aux 4 largeurs, empreinte `0a9214c1…` inchangée.
