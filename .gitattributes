@@ -1,0 +1,7 @@
+# Fins de ligne : LF dans le dépôt, quel que soit le client git (Windows ou WSL).
+# Évite le bruit CRLF qui masquait le vrai travail (défaut B du 23/09).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
