@@ -19,3 +19,14 @@
 
 ## Piège transverse (→ pieges-transverses.md ou base/git-outils-agents.md)
 - Un projet peut exister en deux versions (locale + portée ailleurs) dont une seule est mémorisée → reprendre la mauvaise et la « corriger » pour rien → à chaque reprise, chercher le nom du projet dans les dépôts GitHub et les hébergeurs avant le plan ; tout portage s'inscrit dans la fiche projet le jour même.
+
+## 17/12/2026 (suite) — décision stack et lot A
+- Kévin : hébergement final OVH → **reprise de la version FastAPI** (l'archivage du matin est levé). Données réelles uniquement sur OVH.
+- Banc : PostgreSQL 16 local + Python 3.12, `alembic upgrade head` + seed → empreinte `d0fff76b…` identique ; **45 tests** avant modification [PROUVÉ 17/12] (le journal en annonçait 52 : écart d'annonce, pas de test perdu identifié).
+- Lot A livré : **60 tests verts**, 22 contrôles d'intégrité OK, empreinte intacte après tests [PROUVÉ 17/12].
+
+## Erreurs → cause → solution (lot A)
+- `hide_parameters=True` réputé suffisant contre la fuite de PII dans les logs → faux : asyncpg recopie la valeur dans son propre message (`invalid input for query argument $1: '…'`) et PostgreSQL aussi sur une violation d'unicité → gestionnaire `DBAPIError` qui ne journalise que type + SQLSTATE, testé avec `caplog` et témoin positif.
+- « Un seul module calcule les moyennes » (journal V-6) → faux : tri par note et découverte de l'accueil recalculaient chacun → condition unique `notation.avis_comptabilises()` utilisée partout.
+- Casse-tests (intérimaire léger) sur le lot A : 5 défauts injectés, **3 non détectés** (remise à zéro du compteur après succès, filtre « auteur actif » sur le tri par note, port ignoré dans le contrôle d'origine). 4 tests ajoutés (dont la découverte de l'accueil), chacun **re-prouvé en réinjectant son défaut** → 64 tests verts, empreinte intacte [PROUVÉ 17/12].
+- Bilan lot A : audit Complet — casse-tests fait ; audit final et contre-audit reportés à la fin de la v1 (lot J). 0 bug trouvé par Kévin. Pièges versés : 2 (ci-dessus, à reporter dans SYSTEME-CHARTE).

@@ -7,6 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
+from app.core import limites
 from app.core.deps import utilisateur_courant, utilisateur_optionnel
 from app.core.security import (
     creer_jeton,
@@ -79,6 +80,15 @@ async def connexion(
     session: AsyncSession = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> AppUser:
+    attente = limites.secondes_avant_nouvel_essai(donnees.email)
+    if attente:
+        # Même réponse que le compte existe ou non : pas d'énumération.
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Trop de tentatives. Réessayez dans quelques minutes.",
+            headers={"Retry-After": str(attente)},
+        )
+
     utilisateur = (
         await session.execute(
             select(AppUser).where(func.lower(AppUser.email) == donnees.email.lower())
@@ -92,11 +102,13 @@ async def connexion(
     mot_de_passe_correct = verifier_mot_de_passe(donnees.mot_de_passe, empreinte)
 
     if utilisateur is None or not mot_de_passe_correct or not utilisateur.is_active:
+        limites.noter_echec(donnees.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Adresse ou mot de passe incorrect.",
         )
 
+    limites.effacer(donnees.email)
     poser_cookie(response, creer_jeton(utilisateur.id, settings), settings)
     return utilisateur
 

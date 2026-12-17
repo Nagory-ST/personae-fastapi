@@ -34,6 +34,10 @@ def get_engine() -> AsyncEngine:
             settings.database_url,
             pool_pre_ping=True,  # une connexion morte est détectée avant usage
             echo=False,
+            # Sans ce réglage, une exception SQLAlchemy recopie les paramètres
+            # liés dans son message — texte d'un avis, adresse e-mail — et ils
+            # finissent dans `docker logs` (ADR §4.7, piège payé sur le Site NSG).
+            hide_parameters=True,
         )
     return _engine
 

@@ -1,8 +1,12 @@
 """Point d'entrée de l'API Personae."""
 
+import logging
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 
 from app.api.accueil import router as accueil_router
 from app.api.auth import router as auth_router
@@ -41,6 +45,48 @@ def create_app() -> FastAPI:
         openapi_url=None if settings.is_exposed else "/api/openapi.json",
         lifespan=lifespan,
     )
+
+    @app.exception_handler(DBAPIError)
+    async def erreur_base(request: Request, erreur: DBAPIError) -> JSONResponse:
+        """Journalise une erreur de base SANS son message.
+
+        `hide_parameters` ne suffit pas : asyncpg recopie la valeur fautive dans
+        son propre message (« invalid input for query argument $1: '…' ») et
+        PostgreSQL fait de même sur une violation d'unicité (« Key (email)=(…) »).
+        Seuls le type et le code SQLSTATE sortent dans les logs — de quoi
+        diagnostiquer, rien de personnel. Prouvé par tests/test_securite.py.
+        """
+        origine = erreur.orig
+        logging.getLogger("personae.db").error(
+            "Erreur base %s sqlstate=%s sur %s %s",
+            type(origine).__name__,
+            getattr(origine, "sqlstate", None),
+            request.method,
+            request.url.path,
+        )
+        return JSONResponse(
+            status_code=500, content={"detail": "Une erreur est survenue."}
+        )
+
+    @app.middleware("http")
+    async def controle_origine(request: Request, call_next):
+        """Défense CSRF en profondeur (condition du ruling ADR §0.2).
+
+        Le cookie `SameSite=Lax` bloque déjà l'envoi inter-site, mais deux
+        sous-domaines d'un même domaine sont « same-site » pour le navigateur.
+        Toute écriture portant un en-tête `Origin` étranger à l'hôte servi est
+        donc refusée. Sans `Origin` (client non navigateur), on laisse passer :
+        un tel client ne porte pas le cookie de la victime.
+        """
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origine = request.headers.get("origin")
+            if origine is not None and urlsplit(origine).netloc != request.headers.get(
+                "host"
+            ):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Origine refusée."}
+                )
+        return await call_next(request)
 
     for routeur in (
         health_router,

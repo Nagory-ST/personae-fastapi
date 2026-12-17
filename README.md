@@ -1,11 +1,10 @@
 # Personae
 
-> 🗄️ **ARCHIVE depuis le 17/12/2026 — décision de Kévin.** Cette version (FastAPI + Docker local)
-> n'est plus la référence. La référence est le portage du 03/10/2026 : front statique sur GitHub Pages
-> + API Supabase, dépôt `Nagory-ST/Personae` (public). Statut de cette démo en ligne au 17/12 :
-> **[NON PROUVÉ]** — son projet Supabase n'apparaît plus dans le connecteur (supprimé ou en pause selon Kévin).
-> Plus aucun correctif ici (défaut A du §13 non corrigé, volontairement). Tag de gel : `avant-reprise-20261217`.
-> Le statut 🟢 ci-dessous date du 23/09 et n'est plus vrai.
+> 🟠 **RÉFÉRENCE BÊTA depuis le 17/12/2026 — décision de Kévin.** Après un archivage de quelques heures
+> (au profit du portage GitHub Pages + Supabase du 03/10), cette version FastAPI redevient la base :
+> l'hébergement final est un **VPS OVH** (Docker), et cette stack est faite pour ça.
+> Plan de la bêta : **`docs/PLAN-BETA.md`**. Journal : `docs/JOURNAL.md`.
+> Le tableau de statut ci-dessous date du 23/09 ; l'état à jour est dans le journal.
 
 > Projet ouvert le **19/08/2026**. Statut au **23/09/2026** : 🟢 **EN CONSTRUCTION — 9 lots sur 13. La démo tourne de bout en bout.**
 > Le code existe : dépôt git, stack Docker qui tourne, schéma de données réversible prouvé.
@@ -78,10 +77,14 @@ personae-db-1     healthy  5432/tcp                    (non publié)
 sur une base vide, cf. défaut A du journal §13) :
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build        # depuis le 17/12 : sur base vide, l'API reste « unhealthy »
 docker compose exec -T api alembic upgrade head
 docker compose exec -T api python -m app.seed.seed
+docker compose up -d                # relance web et proxy une fois l'API saine
 ```
+
+Depuis le 17/12, `/api/health` renvoie **503** avec `"schema": "absent"` ou `"en_retard"` tant que la
+base n'est pas migrée : le piège du 23/09 (4/4 `healthy` sur une base vide) n'est plus possible.
 
 Contrôle : l'empreinte affichée doit valoir `d0fff76b…`. Si elle diffère, le jeu n'est pas celui de la
 référence. Depuis Windows, tout `docker` s'invoque via `wsl -d Debian -- docker ...`.

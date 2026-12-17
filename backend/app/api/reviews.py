@@ -117,9 +117,8 @@ async def avis_du_compte(
         await session.execute(
             select(Review, Work)
             .join(Work, Work.id == Review.work_id)
-            .where(
-                Review.user_id == user_id, Review.status == notation.STATUT_COMPTABILISE
-            )
+            .join(AppUser, AppUser.id == Review.user_id)
+            .where(Review.user_id == user_id, notation.avis_comptabilises())
             .order_by(Review.created_at.desc())
         )
     ).all()

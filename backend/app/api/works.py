@@ -106,7 +106,8 @@ async def lister(
         moyenne = (
             select(Work.id.label("wid"), func.avg(Review.rating).label("moy"))
             .join(Review, Review.work_id == Work.id)
-            .where(Review.status == notation.STATUT_COMPTABILISE)
+            .join(AppUser, AppUser.id == Review.user_id)
+            .where(notation.avis_comptabilises())
             .group_by(Work.id)
             .subquery()
         )
@@ -161,7 +162,7 @@ async def fiche(
             .join(AppUser, AppUser.id == Review.user_id)
             .where(
                 Review.work_id == oeuvre.id,
-                Review.status == notation.STATUT_COMPTABILISE,
+                notation.avis_comptabilises(),
             )
             .order_by(Review.created_at.desc())
         )

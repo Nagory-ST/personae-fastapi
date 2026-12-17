@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
+from app.core.schema import revision_attendue
 from app.db import get_session
 
 router = APIRouter(tags=["exploitation"])
@@ -49,20 +50,40 @@ async def health(
     est vivant » et « le service fonctionne ».
     """
     database_ok = False
+    schema = "inconnu"
     try:
         result = await session.execute(text("SELECT 1"))
         database_ok = result.scalar_one() == 1
     except Exception:  # noqa: BLE001 — l'exception exacte n'est pas exposée
         database_ok = False
 
-    if not database_ok:
+    if database_ok:
+        # Défaut A : une base vide répondait « up ». La révision en base doit
+        # être celle du code, sinon le service n'est pas utilisable.
+        try:
+            en_base = (
+                await session.execute(text("SELECT version_num FROM alembic_version"))
+            ).scalar_one_or_none()
+        except Exception:  # noqa: BLE001 — table absente : base jamais migrée
+            await session.rollback()
+            en_base = None
+        if en_base is None:
+            schema = "absent"
+        elif en_base == revision_attendue():
+            schema = "a_jour"
+        else:
+            schema = "en_retard"
+
+    sain = database_ok and schema == "a_jour"
+    if not sain:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
 
     return {
         # Marqueur de contenu : ce que la sonde cherche dans le corps.
         "service": "personae-api",
-        "status": "ok" if database_ok else "degraded",
+        "status": "ok" if sain else "degraded",
         "database": "up" if database_ok else "down",
+        "schema": schema,
         "environment": settings.environment.value,
         "import_mode": settings.import_mode.value,
         # Confirme à l'écran que la démo ne peut pas sortir sur le réseau.

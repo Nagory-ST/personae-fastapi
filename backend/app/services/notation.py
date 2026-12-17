@@ -25,11 +25,20 @@ from decimal import Decimal
 from sqlalchemy import Integer, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Review
+from app.models import AppUser, Review
 
 # Seuls les avis publiés comptent. Un avis retiré par l'administration ne doit
 # plus peser dans la moyenne, mais reste visible de son auteur avec son motif.
 STATUT_COMPTABILISE = "publie"
+
+
+def avis_comptabilises():
+    """Condition unique : avis publié ET auteur actif (CDC RG-12).
+
+    Un compte désactivé sort des moyennes sans que ses avis soient purgés
+    (RG-03). Toutes les fonctions de ce module passent par ici.
+    """
+    return (Review.status == STATUT_COMPTABILISE) & (AppUser.is_active.is_(True))
 
 
 async def notes_par_oeuvre(
@@ -51,7 +60,8 @@ async def notes_par_oeuvre(
                 func.round(func.avg(Review.rating), 1),
                 func.count(Review.id),
             )
-            .where(Review.work_id.in_(ids), Review.status == STATUT_COMPTABILISE)
+            .join(AppUser, AppUser.id == Review.user_id)
+            .where(Review.work_id.in_(ids), avis_comptabilises())
             .group_by(Review.work_id)
         )
     ).all()
@@ -83,7 +93,8 @@ async def distribution(
     lignes = (
         await session.execute(
             select(cast(func.floor(Review.rating), Integer), func.count(Review.id))
-            .where(Review.work_id == work_id, Review.status == STATUT_COMPTABILISE)
+            .join(AppUser, AppUser.id == Review.user_id)
+            .where(Review.work_id == work_id, avis_comptabilises())
             .group_by(cast(func.floor(Review.rating), Integer))
         )
     ).all()

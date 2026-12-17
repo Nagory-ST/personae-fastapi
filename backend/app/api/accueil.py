@@ -79,7 +79,7 @@ async def accueil(
                 .join(Work, Work.id == Review.work_id)
                 .where(
                     Review.user_id.in_(suivis),
-                    Review.status == notation.STATUT_COMPTABILISE,
+                    notation.avis_comptabilises(),
                 )
                 .order_by(Review.created_at.desc())
                 .limit(limite_activite)
@@ -107,7 +107,8 @@ async def accueil(
                 func.avg(Review.rating).label("moy"),
                 func.count(Review.id).label("nb"),
             )
-            .where(Review.status == notation.STATUT_COMPTABILISE)
+            .join(AppUser, AppUser.id == Review.user_id)
+            .where(notation.avis_comptabilises())
             .group_by(Review.work_id)
             .having(func.count(Review.id) >= 2)
             .subquery()
