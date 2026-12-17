@@ -4,14 +4,17 @@
   "work_types": [
     { "code": "film",  "label": "Film",  "sort_order": 1, "is_enabled": true },
     { "code": "serie", "label": "Série", "sort_order": 2, "is_enabled": true },
-    { "code": "book",  "label": "Livre", "sort_order": 3, "is_enabled": true }
+    { "code": "book",  "label": "Livre", "sort_order": 3, "is_enabled": true },
+    { "code": "album", "label": "Musique", "sort_order": 4, "is_enabled": true }
   ],
 
   "credit_roles": [
     { "code": "realisateur", "label": "Réalisation", "applies_to_type": null,   "sort_order": 1 },
     { "code": "acteur",      "label": "Interprétation", "applies_to_type": null, "sort_order": 2 },
     { "code": "auteur",      "label": "Écriture",   "applies_to_type": "book", "sort_order": 3 },
-    { "code": "createur",    "label": "Création",   "applies_to_type": "serie", "sort_order": 4 }
+    { "code": "createur",    "label": "Création",   "applies_to_type": "serie", "sort_order": 4 },
+    { "code": "compositeur", "label": "Composition", "applies_to_type": null, "sort_order": 5 },
+    { "code": "artiste", "label": "Interprétation musicale", "applies_to_type": "album", "sort_order": 6 }
   ],
 
   "work_relation_types": [
@@ -20,7 +23,11 @@
     { "code": "suite_de",   "label": "Suite de",    "inverse_code": "suivi_par" },
     { "code": "suivi_par",  "label": "Suivi par",   "inverse_code": "suite_de" },
     { "code": "prequel_de", "label": "Préquelle de","inverse_code": "precede_par" },
-    { "code": "precede_par","label": "Précédé par", "inverse_code": "prequel_de" }
+    { "code": "precede_par","label": "Précédé par", "inverse_code": "prequel_de" },
+    { "code": "bande_originale_de", "label": "Bande originale de", "inverse_code": "a_pour_bande_originale" },
+    { "code": "a_pour_bande_originale", "label": "Bande originale", "inverse_code": "bande_originale_de" },
+    { "code": "porte_sur", "label": "Porte sur", "inverse_code": "evoque_dans" },
+    { "code": "evoque_dans", "label": "Évoqué dans", "inverse_code": "porte_sur" }
   ],
 
   "_note_genres": "Vocabulaire éditorial de Personae, volontairement plat (le brief demande de ne pas alourdir l'arborescence). Commun aux trois domaines quand le genre a du sens dans chacun.",
@@ -39,7 +46,12 @@
     { "slug": "historique",       "label": "Historique",       "sort_order": 12 },
     { "slug": "roman",            "label": "Roman",            "sort_order": 13 },
     { "slug": "espionnage",       "label": "Espionnage",       "sort_order": 14 },
-    { "slug": "western",          "label": "Western",          "sort_order": 15 }
+    { "slug": "western",          "label": "Western",          "sort_order": 15 },
+    { "slug": "documentaire", "label": "Documentaire", "sort_order": 0 },
+    { "slug": "bande-originale", "label": "Bande originale", "sort_order": 17 },
+    { "slug": "jazz", "label": "Jazz", "sort_order": 18 },
+    { "slug": "electronique", "label": "Électronique", "sort_order": 19 },
+    { "slug": "pop", "label": "Pop", "sort_order": 20 }
   ],
 
   "_note_sources": "L'attribution est due DÈS LA DÉMO (RG-23) : c'est une condition de licence des métadonnées, indépendante du fait qu'on affiche ou non des images tierces (on n'en affiche aucune).",

@@ -86,3 +86,13 @@
 - Avis demandé par Kévin sur la barre latérale : d'accord, trop lourde (240 px pour 3 destinations, deux entrées « À venir », bouton cuivre plein qui vole le regard, hors usage du secteur). Kévin demande un rappel culturel → pellicule.
 - Livré : barre du haut collante de 56 px (logo aligné sur le contenu, 3 liens, compte à droite, connexion en bouton contour), transparente sur le halo puis opaque au défilement ; bande de pellicule dont les perforations avancent avec le défilement (transform, rAF, rien sans défilement, rien en mouvement réduit) ; onglet actif dessiné comme une image posée sur la bande ; Débats et Quiz sortis de la navigation (adresses toujours servies) ; ancres de la fiche décalées de la hauteur de la barre.
 - Preuves [PROUVÉ 17/12] : E2E 79/79 aux 4 largeurs (+4 : 3 destinations, onglet actif, pellicule qui avance, barre opaque), logo et titre alignés à 202 px, empreinte intacte.
+
+## 17/12/2026 — lot M (musique, documentaires, filtres)
+- Demande de Kévin : filtres (ordre alphabétique, date de sortie), ajout de la musique et des documentaires.
+- Choix de modèle (assumés, réversibles) : Musique = domaine (`album`), Documentaire = GENRE de film/série (modèle Wikidata et SensCritique) ; `documentaire` en tête de l'ordre des genres (sort_order 0) pour qu'un documentaire prenne sa couleur plutôt que celle de son sujet — voulu, pas une erreur de saisie.
+- Livré : type Musique, rôles compositeur / interprétation musicale, genres documentaire, bande originale, jazz, électronique, pop ; relations « bande originale » et « porte sur / évoqué dans » ; 5 albums, 2 documentaires, 7 personnes (source « Saisie Personae »), 5 avis, 2 sélections ; Explorer : domaine Musique, facette Période (décennies réellement présentes), tri A→Z / Z→A ; Ma collection : domaine Musique, tri (ajout, A→Z, Z→A, sortie récente/ancienne) ; statuts selon le type (À voir / Lu / Écouté…) ; jaquettes : disque pour la musique, motifs viseur, portée, ligne de jazz.
+- Faits saisis vérifiés en ligne par l'auditeur (Wikipédia) : 6 dates de personnes, 7 années d'œuvres, nombres de titres. Corrigés : Homogenic = octuor (pas quatuor), bio Vangelis (une seule SF dans les années 1980).
+- Preuves [PROUVÉ 17/12] : pytest 90 verts (15 nouveaux, défauts injectés détectés), E2E 90/90 aux 4 largeurs, 22 contrôles d'intégrité, contrastes 66 paires. **Nouvelle empreinte de référence : `15b2a70b…`** (README et PLAN-BETA mis à jour).
+
+## Erreurs → cause → solution (lot M)
+- Réécriture des JSON du jeu de données par `json.dumps` : 3 000 lignes reformatées pour 115 utiles → insertion textuelle dans le style d'origine, avec contrôle que le contenu chargé est identique. Piège : ne jamais réécrire un fichier mis en forme à la main avec un sérialiseur.

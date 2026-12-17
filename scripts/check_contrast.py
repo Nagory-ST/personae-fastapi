@@ -48,6 +48,12 @@ PAIRES = [
     ("--color-text", "--genre-horreur-fond", "titre sur couverture horreur", 4.5),
     ("--genre-romance-encre", "--genre-romance-fond", "encre romance sur couverture", 4.5),
     ("--color-text", "--genre-romance-fond", "titre sur couverture romance", 4.5),
+    ("--genre-documentaire-encre", "--genre-documentaire-fond", "encre documentaire sur couverture", 4.5),
+    ("--color-text", "--genre-documentaire-fond", "titre sur couverture documentaire", 4.5),
+    ("--genre-bande-originale-encre", "--genre-bande-originale-fond", "encre bande-originale sur couverture", 4.5),
+    ("--color-text", "--genre-bande-originale-fond", "titre sur couverture bande-originale", 4.5),
+    ("--genre-jazz-encre", "--genre-jazz-fond", "encre jazz sur couverture", 4.5),
+    ("--color-text", "--genre-jazz-fond", "titre sur couverture jazz", 4.5),
     ("--genre-defaut-encre", "--genre-defaut-fond", "encre defaut sur couverture", 4.5),
     ("--color-text", "--genre-defaut-fond", "titre sur couverture defaut", 4.5),
 ]
@@ -109,7 +115,10 @@ def ratio(a: str, b: str) -> float | None:
     return (haut + 0.05) / (bas + 0.05)
 
 
-GENRES = ["science-fiction", "fantasy", "drame", "thriller", "policier", "horreur", "romance", "defaut"]
+GENRES = [
+    "science-fiction", "fantasy", "drame", "thriller", "policier", "horreur", "romance",
+    "documentaire", "bande-originale", "jazz", "defaut",
+]
 TEXTES_SUR_HALO = [
     ("--color-text", "texte"),
     ("--color-text-secondary", "métadonnées"),

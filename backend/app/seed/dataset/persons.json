@@ -145,6 +145,20 @@
     { "slug": "sean-connery", "full_name": "Sean Connery", "birth_date": "1930-08-25", "death_date": "2020-10-31",
       "bio": "Acteur écossais. A porté un rôle d'espion devenu franchise, puis passé sa carrière à prouver qu'il valait mieux que lui." },
     { "slug": "mathieu-kassovitz", "full_name": "Mathieu Kassovitz", "birth_date": "1967-08-03", "death_date": null,
-      "bio": "Acteur et réalisateur français, passé de la mise en scène à des rôles de composition sobres." }
+      "bio": "Acteur et réalisateur français, passé de la mise en scène à des rôles de composition sobres." },
+    { "slug": "vangelis", "full_name": "Vangelis", "birth_date": "1943-03-29", "death_date": "2022-05-17",
+      "bio": "Compositeur grec. Ses nappes de synthétiseur ont donné leur couleur à des films aussi différents que Les Chariots de feu et Blade Runner." },
+    { "slug": "hans-zimmer", "full_name": "Hans Zimmer", "birth_date": "1957-09-12", "death_date": null,
+      "bio": "Compositeur allemand installé à Hollywood. Il travaille la texture sonore autant que la mélodie, souvent avec des instruments détournés." },
+    { "slug": "justin-hurwitz", "full_name": "Justin Hurwitz", "birth_date": "1985-01-22", "death_date": null,
+      "bio": "Compositeur américain, complice de longue date de Damien Chazelle depuis leurs années d'études." },
+    { "slug": "miles-davis", "full_name": "Miles Davis", "birth_date": "1926-05-26", "death_date": "1991-09-28",
+      "bio": "Trompettiste et chef d'orchestre américain. Il a changé plusieurs fois de direction, entraînant le jazz avec lui à chaque virage." },
+    { "slug": "bjork", "full_name": "Björk", "birth_date": "1965-11-21", "death_date": null,
+      "bio": "Chanteuse et compositrice islandaise. Elle mêle cordes, rythmiques électroniques et une voix qui ne ressemble à aucune autre." },
+    { "slug": "agnes-varda", "full_name": "Agnès Varda", "birth_date": "1928-05-30", "death_date": "2019-03-29",
+      "bio": "Cinéaste et photographe française. Elle a passé sa vie à filmer les gens ordinaires avec une curiosité joueuse." },
+    { "slug": "frank-pavich", "full_name": "Frank Pavich", "birth_date": null, "death_date": null,
+      "bio": "Documentariste américain, connu pour avoir raconté l'histoire d'un film de science-fiction qui n'a jamais été tourné." }
   ]
 }

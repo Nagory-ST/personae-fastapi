@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -74,7 +76,8 @@ async def genres(
 async def lister(
     type_oeuvre: str | None = Query(default=None, alias="type"),
     genre: str | None = None,
-    tri: str = Query(default="recent", pattern="^(recent|ancien|titre|note)$"),
+    tri: str = Query(default="recent", pattern="^(recent|ancien|titre|titre_desc|note)$"),
+    decennie: int | None = Query(default=None, ge=1800, le=2100),
     limite: int = Query(default=24, ge=1, le=100),
     decalage: int = Query(default=0, ge=0),
     session: AsyncSession = Depends(get_session),
@@ -93,6 +96,14 @@ async def lister(
         )
         requete = requete.where(Work.id.in_(jointure))
         compte = compte.where(Work.id.in_(jointure))
+    if decennie is not None:
+        if decennie % 10:
+            raise HTTPException(status_code=422, detail="Une décennie s'écrit 1950, 1960…")
+        periode = (Work.release_date >= date(decennie, 1, 1)) & (
+            Work.release_date < date(decennie + 10, 1, 1)
+        )
+        requete = requete.where(periode)
+        compte = compte.where(periode)
 
     if tri == "recent":
         requete = requete.order_by(Work.release_date.desc().nulls_last())
@@ -100,6 +111,8 @@ async def lister(
         requete = requete.order_by(Work.release_date.asc().nulls_last())
     elif tri == "titre":
         requete = requete.order_by(Work.title_norm)
+    elif tri == "titre_desc":
+        requete = requete.order_by(Work.title_norm.desc())
     else:
         # Tri par note : la moyenne n'est pas stockée, elle se calcule. Les
         # œuvres sans avis passent en dernier plutôt que de disparaître.
@@ -115,6 +128,9 @@ async def lister(
             moyenne.c.moy.desc().nulls_last()
         )
 
+    # Départage stable : à date ou note égale, l'ordre ne doit pas changer
+    # d'un chargement à l'autre (sinon la pagination saute ou répète).
+    requete = requete.order_by(Work.title_norm, Work.id)
     total = (await session.execute(compte)).scalar_one()
     oeuvres = list(
         (await session.execute(requete.limit(limite).offset(decalage))).scalars().all()
@@ -125,6 +141,36 @@ async def lister(
         "limite": limite,
         "decalage": decalage,
     }
+
+
+@router.get("/decennies", response_model=list[dict])
+async def decennies(
+    type_oeuvre: str | None = Query(default=None, alias="type"),
+    genre: str | None = None,
+    session: AsyncSession = Depends(get_session),
+) -> list[dict]:
+    """Décennies réellement présentes (avec les filtres en cours), de la plus récente.
+
+    Comme pour les genres : on ne propose jamais un filtre qui mène à une
+    liste vide.
+    """
+    decennie = (func.floor(func.extract("year", Work.release_date) / 10) * 10).label("d")
+    requete = select(decennie, func.count(Work.id)).where(Work.release_date.is_not(None))
+    if type_oeuvre:
+        requete = requete.where(Work.work_type_code == type_oeuvre)
+    if genre:
+        requete = requete.where(
+            Work.id.in_(
+                select(WorkGenre.work_id)
+                .join(Genre, Genre.id == WorkGenre.genre_id)
+                .where(Genre.slug == genre)
+            )
+        )
+    # Mêmes bornes que le filtre de /works : on ne propose pas une décennie
+    # que la liste refuserait ensuite (422).
+    requete = requete.group_by(decennie).having(decennie >= 1800).having(decennie <= 2100)
+    lignes = (await session.execute(requete.order_by(decennie.desc()))).all()
+    return [{"decennie": int(d), "nombre": n} for d, n in lignes]
 
 
 @router.get("/works/{slug}", response_model=WorkDetailOut)

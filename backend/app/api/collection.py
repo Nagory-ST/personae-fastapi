@@ -26,6 +26,9 @@ async def ma_collection(
     type_oeuvre: str | None = Query(default=None, alias="type"),
     statut: str | None = Query(default=None, pattern="^(to_consume|consumed|dropped)$"),
     coup_de_coeur: bool = False,
+    tri: str = Query(
+        default="ajout", pattern="^(ajout|titre|titre_desc|sortie_recente|sortie_ancienne)$"
+    ),
     session: AsyncSession = Depends(get_session),
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> dict:
@@ -41,8 +44,15 @@ async def ma_collection(
     if coup_de_coeur:
         requete = requete.where(CollectionEntry.is_highlight.is_(True))
 
+    ordre = {
+        "ajout": [CollectionEntry.added_at.desc()],
+        "titre": [Work.title_norm],
+        "titre_desc": [Work.title_norm.desc()],
+        "sortie_recente": [Work.release_date.desc().nulls_last()],
+        "sortie_ancienne": [Work.release_date.asc().nulls_last()],
+    }[tri]
     lignes = (
-        await session.execute(requete.order_by(CollectionEntry.added_at.desc()))
+        await session.execute(requete.order_by(*ordre, Work.id))
     ).all()
     cartes = await catalogue.cartes(session, [w for _, w in lignes])
 

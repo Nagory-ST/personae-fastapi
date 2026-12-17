@@ -84,6 +84,13 @@
   --genre-horreur-encre: #f59393;
   --genre-romance-fond: #3a1c2d;
   --genre-romance-encre: #f2b8c9;
+  /* Lot M : documentaire (sable), bande originale (bleu acier), jazz (cuivre). */
+  --genre-documentaire-fond: #28261a;
+  --genre-documentaire-encre: #d9cd95;
+  --genre-bande-originale-fond: #14263a;
+  --genre-bande-originale-encre: #93bfe6;
+  --genre-jazz-fond: #2e1b10;
+  --genre-jazz-encre: #f0a878;
   --genre-defaut-fond: #1c2541;
   --genre-defaut-encre: #e9b1a6;
 

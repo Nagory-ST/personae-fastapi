@@ -104,10 +104,10 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.request.delete(URL + "api/works/le-septieme-sceau/collection")
     p.reload()
     attendre(p)
-    p.get_by_role("button", name="À voir / à lire").click()
+    p.get_by_role("button", name="À voir").click()
     p.get_by_role("status").get_by_text("ajouté à ma collection").wait_for()
     # La fiche se recharge après l'annonce : on attend l'état, on ne le lit pas au vol.
-    p.get_by_role("button", name="À voir / à lire — sélectionné").wait_for()
+    p.get_by_role("button", name="À voir — sélectionné").wait_for()
     b.check(True, "statut posé")
     p.get_by_role("status").get_by_role("button", name="Annuler").click()
     p.get_by_text("Choisir un statut pour ajouter à ma collection.").wait_for()
@@ -126,11 +126,11 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     b.check(origine and origine["is_highlight"] and origine["consumed_at"], f"témoin whiplash {origine}")
     p.goto(URL + "oeuvres/whiplash")
     attendre(p)
-    p.get_by_role("button", name="Vu / lu — sélectionné").click()
+    p.get_by_role("button", name="Vu — sélectionné").click()
     p.get_by_role("status").get_by_text("retiré de ma collection").wait_for()
     b.check(entree("whiplash") is None, "retirée")
     p.get_by_role("status").get_by_role("button", name="Annuler").click()
-    p.get_by_role("button", name="Vu / lu — sélectionné").wait_for()
+    p.get_by_role("button", name="Vu — sélectionné").wait_for()
     b.check(entree("whiplash") == origine, f"restaurée à l'identique {entree('whiplash')}")
 
     # 5. Lot R — retours du 17/12, par navigation réelle (piste de retour)
@@ -241,6 +241,44 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     b.check(decale.startswith("translateX(-"), f"la pellicule avance au défilement ({decale})")
     b.check(p.locator("header.entete").get_attribute("data-defile") == "oui", "barre opaque après défilement")
 
+    # 5 quinquies. Lot M — musique, documentaire, période, tris
+    p.goto(URL + "explorer")
+    attendre(p)
+    p.get_by_role("button", name="Musique").click()
+    p.get_by_text("5 œuvres correspondant à ces filtres").wait_for()
+    b.check("type=album" in p.url, f"domaine Musique dans l'adresse ({p.url})")
+    p.get_by_role("button", name="Années 1990").click()
+    p.wait_for_url("**decennie=1990**")
+    p.get_by_text("2 œuvres correspondant à ces filtres").wait_for()
+    titres = p.locator("main a.carte-oeuvre .carte-titre").all_inner_texts()
+    b.check(sorted(titres) == sorted(["Blade Runner (bande originale)", "Homogenic"]), f"musique des années 1990 : {titres}")
+    p.get_by_role("button", name="Toutes").click()
+    p.get_by_role("button", name="Z → A").click()
+    p.wait_for_url("**tri=titre_desc**")
+    p.get_by_text("5 œuvres correspondant à ces filtres").wait_for()
+    p.wait_for_function("() => document.querySelector('main a.carte-oeuvre .carte-titre')?.textContent === 'La La Land (bande originale)'", timeout=5000)
+    titres = p.locator("main a.carte-oeuvre .carte-titre").all_inner_texts()
+    b.check(titres == ["La La Land (bande originale)", "Kind of Blue", "Homogenic", "Dune (bande originale)", "Blade Runner (bande originale)"], f"Z → A : {titres}")
+    p.goto(URL + "explorer?genre=documentaire")
+    attendre(p)
+    p.get_by_text("2 œuvres correspondant à ces filtres").wait_for()
+    b.check(True, "genre Documentaire : 2 œuvres")
+    p.goto(URL + "oeuvres/dune-2021")
+    attendre(p)
+    p.locator("#liens a[href='/oeuvres/dune-2021-bo']").click()
+    p.wait_for_url("**/oeuvres/dune-2021-bo")
+    attendre(p)
+    b.check("Hans Zimmer" in texte(p) and "Musique" in texte(p), "pivot film → bande originale → compositeur")
+    p.goto(URL + "collection")
+    attendre(p)
+    p.get_by_role("group", name="Trier ma collection").get_by_role("button", name="A → Z").click()
+    p.wait_for_timeout(800)
+    attendre(p)
+    titres = [t.lower() for t in p.locator("main a.carte-oeuvre .carte-titre").all_inner_texts()]
+    import unicodedata
+    cle = lambda t: unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+    b.check(len(titres) > 3 and [cle(t) for t in titres] == sorted(cle(t) for t in titres), "collection triée A → Z")
+
     # 6. Téléphone : barre d'onglets visible, barre latérale masquée
     p.set_viewport_size({"width": 375, "height": 812})
     p.goto(URL + "oeuvres/blade-runner")
@@ -252,6 +290,6 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
 
     # 4. Socle commun aux quatre largeurs (lot R : le plancher 1440 est levé).
     b.socle(
-        routes=[URL + r for r in ["", "explorer", "oeuvres/blade-runner", "oeuvres/dune-livre", "connexion", "debats", "quiz"]],
+        routes=[URL + r for r in ["", "explorer", "oeuvres/blade-runner", "oeuvres/dune-livre", "oeuvres/blade-runner-bo", "connexion", "debats", "quiz"]],
         tailles=[(375, 812), (768, 1024), (1024, 768), (1440, 900)],
     )

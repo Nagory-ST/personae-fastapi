@@ -15,17 +15,26 @@ pytestmark = pytest.mark.integration
 
 
 async def test_sources_utilisees_seulement(client: AsyncClient, session: AsyncSession) -> None:
-    reponse = await client.get("/sources")
-    assert reponse.status_code == 200
-    codes = {s["code"]: s["nb_oeuvres"] for s in reponse.json()}
-    # Témoin positif : les deux sources du jeu de démonstration sont citées.
-    assert codes.get("openlibrary", 0) > 0
-    assert codes.get("tmdb", 0) > 0
-    # Négatif : « manuel » existe en base mais aucune fiche ne s'y rattache —
-    # une source déclarée mais inutilisée ne doit pas apparaître.
-    declarees = (await session.execute(text("SELECT code FROM external_source"))).scalars().all()
-    assert "manuel" in declarees
-    assert "manuel" not in codes
+    # Négatif : une source déclarée mais rattachée à AUCUNE fiche ne doit pas
+    # apparaître. Elle est créée pour le test, puis retirée.
+    await session.execute(
+        text(
+            "INSERT INTO external_source (code, label, attribution_text, is_enabled) "
+            "VALUES ('essai-inutilisee', 'Essai', 'Mention qui ne doit pas sortir.', true)"
+        )
+    )
+    await session.commit()
+    try:
+        reponse = await client.get("/sources")
+        assert reponse.status_code == 200
+        codes = {s["code"]: s["nb_oeuvres"] for s in reponse.json()}
+        # Témoins positifs : les sources du jeu de démonstration sont citées.
+        assert codes.get("openlibrary", 0) > 0
+        assert codes.get("manuel", 0) > 0
+        assert "essai-inutilisee" not in codes
+    finally:
+        await session.execute(text("DELETE FROM external_source WHERE code = 'essai-inutilisee'"))
+        await session.commit()
 
 
 async def test_sources_comptes_coherents(client: AsyncClient, session: AsyncSession) -> None:

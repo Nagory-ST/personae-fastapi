@@ -16,14 +16,25 @@ import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { useTitrePage } from '@/components/Navigation'
 import { WorkCard } from '@/components/WorkCard'
 import { api, ErreurApi } from '@/lib/api'
+import { libelleStatut } from '@/lib/statuts'
 import type { EntreeCollection } from '@/lib/types'
 import Link from 'next/link'
 
+// Libellés communs à tous les domaines : la liste mélange films, livres et
+// albums. Chaque carte, elle, porte le verbe de son type (lib/statuts.ts).
 const STATUTS = [
   { code: '', libelle: 'Tout' },
-  { code: 'to_consume', libelle: 'À voir / à lire' },
-  { code: 'consumed', libelle: 'Vu / lu' },
+  { code: 'to_consume', libelle: 'À découvrir' },
+  { code: 'consumed', libelle: 'Terminé' },
   { code: 'dropped', libelle: 'Abandonné' },
+] as const
+
+const TRIS = [
+  { code: 'ajout', libelle: 'Ajout récent' },
+  { code: 'titre', libelle: 'A → Z' },
+  { code: 'titre_desc', libelle: 'Z → A' },
+  { code: 'sortie_recente', libelle: 'Sortie récente' },
+  { code: 'sortie_ancienne', libelle: 'Sortie ancienne' },
 ] as const
 
 const DOMAINES = [
@@ -31,12 +42,14 @@ const DOMAINES = [
   { code: 'film', libelle: 'Films' },
   { code: 'serie', libelle: 'Séries' },
   { code: 'book', libelle: 'Livres' },
+  { code: 'album', libelle: 'Musique' },
 ] as const
 
 export default function PageCollection() {
   const [statut, setStatut] = useState('')
   const [domaine, setDomaine] = useState('')
   const [coupsDeCoeur, setCoupsDeCoeur] = useState(false)
+  const [tri, setTri] = useState('ajout')
   const [donnees, setDonnees] = useState<{ items: EntreeCollection[]; total: number } | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [nonConnecte, setNonConnecte] = useState(false)
@@ -47,6 +60,7 @@ export default function PageCollection() {
     if (statut) parametres.set('statut', statut)
     if (domaine) parametres.set('type', domaine)
     if (coupsDeCoeur) parametres.set('coup_de_coeur', 'true')
+    if (tri !== 'ajout') parametres.set('tri', tri)
 
     setDonnees(null)
     api
@@ -56,7 +70,7 @@ export default function PageCollection() {
         if (e.estNonAutorise) setNonConnecte(true)
         else setErreur(e.message)
       })
-  }, [statut, domaine, coupsDeCoeur])
+  }, [statut, domaine, coupsDeCoeur, tri])
 
   if (nonConnecte) {
     return (
@@ -93,6 +107,30 @@ export default function PageCollection() {
         </Bouton>
       </div>
 
+      <div
+        className="flex flex-wrap items-center"
+        style={{ gap: 'var(--space-2)' }}
+        role="group"
+        aria-label="Trier ma collection"
+      >
+        <span
+          className="uppercase"
+          style={{
+            fontSize: 'var(--text-micro)',
+            letterSpacing: 'var(--tracking-micro)',
+            color: 'var(--color-text-secondary)',
+            marginRight: 'var(--space-2)',
+          }}
+        >
+          Trier par
+        </span>
+        {TRIS.map((t) => (
+          <Bouton key={t.code} actif={tri === t.code} onClick={() => setTri(t.code)}>
+            {t.libelle}
+          </Bouton>
+        ))}
+      </div>
+
       {donnees && (
         <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)' }}>
           {donnees.total} entrée{donnees.total > 1 ? 's' : ''}
@@ -126,7 +164,7 @@ export default function PageCollection() {
                       : 'var(--color-text-secondary)',
                   }}
                 >
-                  {libelleStatut(entree.statut)}
+                  {libelleStatut(entree.statut, entree.work.type)}
                   {entree.is_highlight && ' · coup de cœur'}
                 </span>
               }
@@ -136,12 +174,6 @@ export default function PageCollection() {
       )}
     </div>
   )
-}
-
-function libelleStatut(code: string): string {
-  if (code === 'consumed') return 'Vu / lu'
-  if (code === 'dropped') return 'Abandonné'
-  return 'À voir / à lire'
 }
 
 function Bouton({

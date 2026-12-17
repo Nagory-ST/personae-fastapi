@@ -24,15 +24,11 @@ import { useAnnonce } from '@/components/Toast'
 import { Distribution, Note, SaisieNote } from '@/components/Rating'
 import { GrilleOeuvres, WorkCard } from '@/components/WorkCard'
 import { api, ErreurApi, formaterDate, formaterNote } from '@/lib/api'
+import { statutsPour } from '@/lib/statuts'
 import type { PersonBref, Utilisateur, WorkDetail } from '@/lib/types'
 
 type ReponseAnnulable = { jeton_annulation: string | null }
 
-const STATUTS = [
-  { code: 'to_consume', libelle: 'À voir / à lire' },
-  { code: 'consumed', libelle: 'Vu / lu' },
-  { code: 'dropped', libelle: 'Abandonné' },
-] as const
 
 export default function PageFicheOeuvre() {
   const { slug } = useParams<{ slug: string }>()
@@ -102,7 +98,7 @@ export default function PageFicheOeuvre() {
       // Attendu : le clic suivant doit partir de l'état RÉEL.
       await recharger()
       const nom = oeuvre?.title ?? ''
-      const libelle = STATUTS.find((s) => s.code === statut)?.libelle
+      const libelle = statutsPour(oeuvre?.type ?? '').find((s) => s.code === statut)?.libelle
       // « Annuler » remet la ligne À L'IDENTIQUE (date de visionnage, coups de
       // cœur) grâce à l'instantané signé renvoyé par l'API ; sans instantané,
       // il n'y avait rien avant : on retire.
@@ -169,12 +165,17 @@ export default function PageFicheOeuvre() {
 
   const genrePrincipal = oeuvre.genres[0]?.slug ?? null
   const groupes = groupesCredits(oeuvre.credits)
+  const seul = groupes.length === 1 && groupes[0].personnes.length === 1
   const titreCredits =
     oeuvre.type === 'book'
-      ? groupes.length === 1 && groupes[0].personnes.length === 1
+      ? seul
         ? 'Auteur'
         : 'Auteurs'
-      : 'Équipe et distribution'
+      : oeuvre.type === 'album'
+        ? seul
+          ? 'Artiste'
+          : 'Artistes'
+        : 'Équipe et distribution'
   const avisAffiches =
     tranche === null
       ? oeuvre.avis
@@ -255,6 +256,9 @@ export default function PageFicheOeuvre() {
               </span>
               <span>{formaterDate(oeuvre.release_date, oeuvre.date_precision)}</span>
               {oeuvre.runtime_minutes && <span>{oeuvre.runtime_minutes} min</span>}
+              {typeof oeuvre.attributes.tracks === 'number' && (
+                <span>{oeuvre.attributes.tracks} titres</span>
+              )}
               {typeof oeuvre.attributes.pages === 'number' && (
                 <span>{oeuvre.attributes.pages} pages</span>
               )}
@@ -344,7 +348,7 @@ export default function PageFicheOeuvre() {
             {connecte && (
               <div className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
                 <div className="flex flex-wrap" style={{ gap: 'var(--space-2)' }}>
-                  {STATUTS.map((statut) => {
+                  {statutsPour(oeuvre.type).map((statut) => {
                     const actif = oeuvre.mon_statut_collection === statut.code
                     return (
                       <button
@@ -652,6 +656,8 @@ const ROLES: { code: string; libelle: string }[] = [
   { code: 'realisateur', libelle: 'Réalisation' },
   { code: 'createur', libelle: 'Création' },
   { code: 'auteur', libelle: 'Écriture' },
+  { code: 'compositeur', libelle: 'Composition' },
+  { code: 'artiste', libelle: 'Interprétation musicale' },
   { code: 'acteur', libelle: 'Interprétation' },
 ]
 

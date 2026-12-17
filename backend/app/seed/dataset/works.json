@@ -439,6 +439,76 @@
       "genres": ["roman", "fantasy"],
       "synopsis": "Deux récits parallèles : un adolescent en fugue et un vieil homme qui parle aux chats. Ils convergent sans que le roman explique jamais tout à fait comment.",
       "credits": [{ "person": "haruki-murakami", "role": "auteur", "order": 0 }]
+    },
+    {
+      "slug": "blade-runner-bo", "type": "album", "title": "Blade Runner (bande originale)",
+      "release_date": "1994-01-01", "date_precision": "year", "original_language": null,
+      "source": "manuel",
+      "genres": ["bande-originale", "electronique"],
+      "synopsis": "Les synthétiseurs de Vangelis donnent au film sa pluie et son néon. Longtemps introuvable sous sa forme d'origine, la partition n'a paru en disque qu'une douzaine d'années après la sortie en salle.",
+      "credits": [
+        { "person": "vangelis", "role": "compositeur", "order": 0 }
+      ]
+    },
+    {
+      "slug": "dune-2021-bo", "type": "album", "title": "Dune (bande originale)",
+      "release_date": "2021-01-01", "date_precision": "year", "original_language": null,
+      "source": "manuel",
+      "genres": ["bande-originale"],
+      "synopsis": "Voix, percussions et souffles : la musique d'Arrakis évite l'orchestre symphonique attendu et cherche un son qui n'appartient à aucune culture connue.",
+      "credits": [
+        { "person": "hans-zimmer", "role": "compositeur", "order": 0 }
+      ]
+    },
+    {
+      "slug": "la-la-land-bo", "type": "album", "title": "La La Land (bande originale)",
+      "release_date": "2016-01-01", "date_precision": "year", "original_language": "en",
+      "source": "manuel",
+      "genres": ["bande-originale", "jazz"],
+      "synopsis": "Un thème au piano revient sous toutes les formes, du numéro de claquettes à la ballade désenchantée. La partition raconte l'histoire d'amour aussi bien que les images.",
+      "credits": [
+        { "person": "justin-hurwitz", "role": "compositeur", "order": 0 }
+      ]
+    },
+    {
+      "slug": "kind-of-blue", "type": "album", "title": "Kind of Blue",
+      "release_date": "1959-01-01", "date_precision": "year", "original_language": null,
+      "source": "manuel", "attributes": {"tracks": 5},
+      "genres": ["jazz"],
+      "synopsis": "Cinq morceaux enregistrés presque sans répétition, sur des gammes plutôt que sur des grilles d'accords. L'album le plus calme de son époque est aussi l'un des plus influents.",
+      "credits": [
+        { "person": "miles-davis", "role": "artiste", "order": 0 }
+      ]
+    },
+    {
+      "slug": "homogenic", "type": "album", "title": "Homogenic",
+      "release_date": "1997-01-01", "date_precision": "year", "original_language": "en",
+      "source": "manuel", "attributes": {"tracks": 10},
+      "genres": ["electronique", "pop"],
+      "synopsis": "Un octuor à cordes islandais et des rythmes électroniques volcaniques : l'album cherche à sonner comme un paysage islandais, entre glace et éruption.",
+      "credits": [
+        { "person": "bjork", "role": "artiste", "order": 0 }
+      ]
+    },
+    {
+      "slug": "jodorowskys-dune", "type": "film", "title": "Jodorowsky's Dune",
+      "release_date": "2013-01-01", "date_precision": "year", "original_language": "en",
+      "source": "manuel",
+      "genres": ["documentaire", "science-fiction"],
+      "synopsis": "Au milieu des années 1970, un cinéaste franco-chilien réunit peintres, musiciens et acteurs pour adapter le roman de Frank Herbert. Le film ne se fera jamais, mais ses dessins ont circulé partout.",
+      "credits": [
+        { "person": "frank-pavich", "role": "realisateur", "order": 0 }
+      ]
+    },
+    {
+      "slug": "les-glaneurs-et-la-glaneuse", "type": "film", "title": "Les Glaneurs et la Glaneuse",
+      "release_date": "2000-01-01", "date_precision": "year", "original_language": "fr",
+      "source": "manuel",
+      "genres": ["documentaire"],
+      "synopsis": "Caméra numérique à la main, la cinéaste suit ceux qui ramassent ce que les autres laissent : pommes de terre hors calibre, objets jetés, restes de marché. Elle se filme aussi, glaneuse d'images.",
+      "credits": [
+        { "person": "agnes-varda", "role": "realisateur", "order": 0 }
+      ]
     }
   ],
 
@@ -455,6 +525,10 @@
     { "from": "game-of-thrones",             "to": "le-trone-de-fer-livre",        "type": "adapte_de" },
     { "from": "lotr-deux-tours-film",        "to": "lotr-communaute-film",         "type": "suite_de" },
     { "from": "blade-runner-2049",           "to": "blade-runner",                 "type": "suite_de" },
-    { "from": "better-call-saul",            "to": "breaking-bad",                 "type": "prequel_de" }
+    { "from": "better-call-saul",            "to": "breaking-bad",                 "type": "prequel_de" },
+    { "from": "blade-runner-bo", "to": "blade-runner", "type": "bande_originale_de" },
+    { "from": "dune-2021-bo", "to": "dune-2021", "type": "bande_originale_de" },
+    { "from": "la-la-land-bo", "to": "la-la-land", "type": "bande_originale_de" },
+    { "from": "jodorowskys-dune", "to": "dune-livre", "type": "porte_sur" }
   ]
 }

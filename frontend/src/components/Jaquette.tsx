@@ -23,6 +23,9 @@ const GENRES_COLORES = new Set([
   'policier',
   'horreur',
   'romance',
+  'documentaire',
+  'bande-originale',
+  'jazz',
 ])
 
 /** Clé de couleur d'un genre : la sienne s'il en a une, sinon `defaut`. */
@@ -36,7 +39,12 @@ export function couleursGenre(genre: string | null | undefined) {
   return { fond: `var(--genre-${cle}-fond)`, encre: `var(--genre-${cle}-encre)` }
 }
 
-const LIBELLES_TYPE: Record<string, string> = { book: 'Livre', film: 'Film', serie: 'Série' }
+const LIBELLES_TYPE: Record<string, string> = {
+  book: 'Livre',
+  film: 'Film',
+  serie: 'Série',
+  album: 'Musique',
+}
 
 /** Motif de genre, dans la moitié basse de la couverture. */
 export function Motif({ genre, couleur }: { genre: string | null; couleur: string }) {
@@ -92,6 +100,33 @@ export function Motif({ genre, couleur }: { genre: string | null; couleur: strin
           <circle cx="88" cy="155" r="24" />
         </g>
       )
+    case 'documentaire':
+      // Coins de viseur : le cadre de la prise de vue sur le réel.
+      return (
+        <g {...trait} opacity="0.6">
+          <path d="M36 112 H52 M36 112 V128 M114 112 H98 M114 112 V128 M36 172 H52 M36 172 V156 M114 172 H98 M114 172 V156" />
+          <circle cx="75" cy="142" r="4" />
+        </g>
+      )
+    case 'bande-originale':
+      // Portée et deux notes.
+      return (
+        <g {...trait} opacity="0.55">
+          <path d="M18 138 H132 M18 148 H132 M18 158 H132 M18 168 H132 M18 178 H132" opacity="0.6" />
+          <ellipse cx="62" cy="168" rx="7" ry="5" transform="rotate(-20 62 168)" />
+          <path d="M69 166 V130" />
+          <ellipse cx="98" cy="158" rx="7" ry="5" transform="rotate(-20 98 158)" />
+          <path d="M105 156 V122" />
+        </g>
+      )
+    case 'jazz':
+      // Une ligne qui improvise.
+      return (
+        <g {...trait} opacity="0.6">
+          <path d="M16 170 C36 120 52 200 72 150 S108 110 134 160" />
+          <path d="M16 182 C40 150 60 196 84 170 S118 150 134 176" opacity="0.6" />
+        </g>
+      )
     default:
       return <path d="M18 160 H132" stroke={couleur} strokeWidth="1.2" opacity="0.5" />
   }
@@ -119,6 +154,17 @@ function MarqueType({ type, couleur }: { type: string; couleur: string }) {
         {trous.map((x) => (
           <rect key={`b${x}`} x={x} y="211" width="8" height="5" rx="1" />
         ))}
+      </g>
+    )
+  }
+  if (type === 'album') {
+    // Disque qui dépasse de la pochette, à droite.
+    return (
+      <g fill="none" stroke={couleur} opacity="0.5">
+        <circle cx="150" cy="110" r="46" strokeWidth="1.2" />
+        <circle cx="150" cy="110" r="34" strokeWidth="0.6" />
+        <circle cx="150" cy="110" r="22" strokeWidth="0.6" />
+        <circle cx="150" cy="110" r="6" fill={couleur} />
       </g>
     )
   }
@@ -189,7 +235,9 @@ export function Jaquette({
 }) {
   const { fond, encre: motif } = couleursGenre(genre)
   const corps = titre.length <= 10 ? 22 : titre.length <= 28 ? 18 : 15
-  const texte = lignes(titre, Math.floor(118 / (corps * 0.5)), 4)
+  // Sur une pochette, le disque occupe le bord droit : le titre se resserre.
+  const largeurTexte = type === 'album' ? 88 : 118
+  const texte = lignes(titre, Math.floor(largeurTexte / (corps * 0.5)), 4)
   const marge = type === 'book' ? 22 : 16
   const haut = type === 'serie' ? 40 : 34
   const libelleType = LIBELLES_TYPE[type] ?? type

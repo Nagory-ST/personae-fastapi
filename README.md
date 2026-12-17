@@ -86,7 +86,7 @@ docker compose up -d                # relance web et proxy une fois l'API saine
 Depuis le 17/12, `/api/health` renvoie **503** avec `"schema": "absent"` ou `"en_retard"` tant que la
 base n'est pas migrée : le piège du 23/09 (4/4 `healthy` sur une base vide) n'est plus possible.
 
-Contrôle : l'empreinte affichée doit valoir `d0fff76b…`. Si elle diffère, le jeu n'est pas celui de la
+Contrôle : l'empreinte affichée doit valoir `15b2a70b…` (depuis le lot M du 17/12 : musique et documentaires ; `d0fff76b…` avant). Si elle diffère, le jeu n'est pas celui de la
 référence. Depuis Windows, tout `docker` s'invoque via `wsl -d Debian -- docker ...`.
 
 **Vérifier soi-même** : `bash scripts/ci.sh` — 6 étapes : secrets non versionnés, lint, format, tests,

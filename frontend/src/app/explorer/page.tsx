@@ -22,7 +22,8 @@ const TRIS = [
   { code: 'recent', libelle: 'Plus récent' },
   { code: 'ancien', libelle: 'Plus ancien' },
   { code: 'note', libelle: 'Mieux noté' },
-  { code: 'titre', libelle: 'Titre' },
+  { code: 'titre', libelle: 'A → Z' },
+  { code: 'titre_desc', libelle: 'Z → A' },
 ] as const
 
 export default function PageExplorer() {
@@ -30,6 +31,8 @@ export default function PageExplorer() {
   const [genres, setGenres] = useState<Genre[]>([])
   const [typeActif, setTypeActif] = useState<string | null>(null)
   const [genreActif, setGenreActif] = useState<string | null>(null)
+  const [decennies, setDecennies] = useState<{ decennie: number; nombre: number }[]>([])
+  const [decennieActive, setDecennieActive] = useState<number | null>(null)
   const [tri, setTri] = useState<string>('recent')
   const [resultat, setResultat] = useState<Liste<WorkBref> | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -48,6 +51,8 @@ export default function PageExplorer() {
     const q = new URLSearchParams(window.location.search)
     setTypeActif(q.get('type'))
     setGenreActif(q.get('genre'))
+    const d = Number(q.get('decennie'))
+    if (Number.isInteger(d) && d % 10 === 0 && d >= 1800 && d <= 2100) setDecennieActive(d)
     if (TRIS.some((t) => t.code === q.get('tri'))) setTri(q.get('tri') as string)
     setPret(true)
   }, [])
@@ -57,11 +62,35 @@ export default function PageExplorer() {
     const q = new URLSearchParams()
     if (typeActif) q.set('type', typeActif)
     if (genreActif) q.set('genre', genreActif)
+    if (decennieActive) q.set('decennie', String(decennieActive))
     if (tri !== 'recent') q.set('tri', tri)
     const cible = q.toString() ? `?${q}` : window.location.pathname
     window.history.replaceState(null, '', cible)
     majHrefCourant()
-  }, [pret, typeActif, genreActif, tri, libelleGenre])
+  }, [pret, typeActif, genreActif, decennieActive, tri, libelleGenre])
+
+  // Périodes réellement présentes pour le domaine et le genre choisis : on ne
+  // propose jamais une décennie qui mènerait à une liste vide.
+  useEffect(() => {
+    if (!pret) return
+    const q = new URLSearchParams()
+    if (typeActif) q.set('type', typeActif)
+    if (genreActif) q.set('genre', genreActif)
+    let perime = false
+    api
+      .get<{ decennie: number; nombre: number }[]>(`/decennies?${q}`)
+      .then((liste) => {
+        if (perime) return
+        setDecennies(liste)
+        setDecennieActive((actuelle) =>
+          actuelle && liste.some((d) => d.decennie === actuelle) ? actuelle : null,
+        )
+      })
+      .catch(() => setDecennies([]))
+    return () => {
+      perime = true
+    }
+  }, [pret, typeActif, genreActif])
 
   useEffect(() => {
     if (!pret) return
@@ -88,12 +117,13 @@ export default function PageExplorer() {
     const parametres = new URLSearchParams({ tri, limite: '48' })
     if (typeActif) parametres.set('type', typeActif)
     if (genreActif) parametres.set('genre', genreActif)
+    if (decennieActive) parametres.set('decennie', String(decennieActive))
     setResultat(null)
     api
       .get<Liste<WorkBref>>(`/works?${parametres}`)
       .then(setResultat)
       .catch((e) => setErreur(e.message))
-  }, [pret, typeActif, genreActif, tri])
+  }, [pret, typeActif, genreActif, decennieActive, tri])
 
   if (erreur) return <EtatErreur message={erreur} />
 
@@ -114,6 +144,20 @@ export default function PageExplorer() {
           actif={genreActif ?? ''}
           onChoisir={(code) => setGenreActif(code || null)}
         />
+        {decennies.length > 1 && (
+          <Facettes
+            libelle="Période"
+            options={[
+              { code: '', label: 'Toutes' },
+              ...decennies.map((d) => ({
+                code: String(d.decennie),
+                label: `Années ${d.decennie}`,
+              })),
+            ]}
+            actif={decennieActive ? String(decennieActive) : ''}
+            onChoisir={(code) => setDecennieActive(code ? Number(code) : null)}
+          />
+        )}
         <Facettes
           libelle="Trier par"
           options={TRIS.map((t) => ({ code: t.code, label: t.libelle }))}
@@ -128,7 +172,9 @@ export default function PageExplorer() {
       {resultat && (
         <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)' }}>
           {resultat.total} œuvre{resultat.total > 1 ? 's' : ''}
-          {typeActif || genreActif ? ' correspondant à ces filtres' : ' au catalogue'}
+          {typeActif || genreActif || decennieActive
+            ? ' correspondant à ces filtres'
+            : ' au catalogue'}
         </p>
       )}
 

@@ -169,7 +169,12 @@
     { "user": "margaux", "work": "le-meilleur-des-mondes", "rating": 7.8, "date": "2026-04-07" },
 
     { "user": "margaux", "work": "kafka-sur-le-rivage", "rating": 8.0, "date": "2026-01-31", "body": "Les deux récits se répondent sans jamais s'expliquer. Il faut accepter de ne pas tout résoudre." },
-    { "user": "nadia", "work": "kafka-sur-le-rivage", "rating": 7.3, "date": "2026-03-24" }
+    { "user": "nadia", "work": "kafka-sur-le-rivage", "rating": 7.3, "date": "2026-03-24" },
+    { "user": "theo", "work": "blade-runner-bo", "rating": 8.7, "date": "2026-04-19", "body": "Je l'écoute en travaillant. Au bout de dix minutes, la pièce a l'air plus grande et plus mouillée." },
+    { "user": "nadia", "work": "kind-of-blue", "rating": 9.3, "date": "2026-04-08" },
+    { "user": "margaux", "work": "les-glaneurs-et-la-glaneuse", "rating": 8.9, "date": "2026-04-02", "body": "Drôle, tendre et politique sans jamais faire la leçon. Le passage sur les mains vaut tout le reste." },
+    { "user": "theo", "work": "jodorowskys-dune", "rating": 8.1, "date": "2026-03-28" },
+    { "user": "margaux", "work": "homogenic", "rating": 7.8, "date": "2026-03-19" }
   ],
 
   "_note_collection": "Trois dimensions distinctes : le statut (à voir / vu / abandonné), le favori, et le coup de cœur. Un livre peut être « à lire » ET coup de cœur — d'où trois champs et non un seul.",
@@ -244,6 +249,8 @@
       "works": ["1984", "le-meilleur-des-mondes", "mad-max-fury-road"] },
     { "slug": "le-prix-de-l-excellence", "label": "Le prix de l'excellence", "is_published": true, "sort_order": 3,
       "description": "Ce que la maîtrise coûte à ceux qui la cherchent.",
-      "works": ["whiplash", "la-la-land", "les-sept-samourais"] }
+      "works": ["whiplash", "la-la-land", "les-sept-samourais"] },
+    { "slug": "en-musique", "label": "En musique", "is_published": true, "sort_order": 4, "description": "Des bandes originales qui tiennent debout sans les images, et deux albums qui ont déplacé leur genre.", "works": ["blade-runner-bo", "dune-2021-bo", "la-la-land-bo", "kind-of-blue", "homogenic"]},
+    { "slug": "le-reel-en-face", "label": "Le réel en face", "is_published": true, "sort_order": 5, "description": "Deux documentaires : un film qui n'a jamais existé, et des gens qu'on ne regarde pas.", "works": ["jodorowskys-dune", "les-glaneurs-et-la-glaneuse"]}
   ]
 }

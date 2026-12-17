@@ -45,4 +45,4 @@ Audit du plan du 17/12 : NON GO levé sur la stack et l'hébergement ; restent l
 API sur :8000 (base migrée + seedée), front `next build` puis `.next/standalone/server.js` sur :3001,
 `uvicorn proxy_banc:app --port 8080` dans `frontend/tests/e2e/` (reproduit le Caddyfile), puis :
 `CHARTE_SCRIPTS=<skill charte>/scripts python3 frontend/tests/e2e/parcours.py`.
-Contrôle de propreté : `python -m app.seed.seed --hash` doit valoir `d0fff76b…` avant ET après.
+Contrôle de propreté : `python -m app.seed.seed --hash` doit valoir `15b2a70b…` (lot M ; `d0fff76b…` jusqu'au lot V2) avant ET après.
