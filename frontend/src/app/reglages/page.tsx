@@ -35,6 +35,7 @@ export default function PageReglages() {
   const [nom, setNom] = useState('')
   const [bio, setBio] = useState('')
   const [banniere, setBanniere] = useState<string | null>(null)
+  const [themeProfil, setThemeProfil] = useState<'personae' | 'banniere'>('personae')
   const [visibilite, setVisibilite] = useState<Visibilite>('prive')
   const [gouts, setGouts] = useState<Gouts>({ types: [], genres: [] })
   const [reglages, setReglages] = useState<Reglages | null>(null)
@@ -49,6 +50,7 @@ export default function PageReglages() {
         setNom(u.display_name ?? '')
         setBio(u.bio ?? '')
         setBanniere(u.banniere_genre)
+        setThemeProfil(u.reglages.theme_profil)
         setVisibilite(u.visibilite)
         setGouts(u.gouts)
         setReglages(u.reglages)
@@ -151,6 +153,26 @@ export default function PageReglages() {
         </fieldset>
 
         <fieldset>
+          <legend className="reglage-legende">Thème du profil</legend>
+          <div className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
+            <Choix
+              nom="theme_profil"
+              choisi={themeProfil === 'personae'}
+              onChoisir={() => setThemeProfil('personae')}
+              titre="Personae (par défaut)"
+              texte="Accents cuivre, comme le reste de l’application."
+            />
+            <Choix
+              nom="theme_profil"
+              choisi={themeProfil === 'banniere'}
+              onChoisir={() => setThemeProfil('banniere')}
+              titre="Assorti à ma bannière"
+              texte="Les chiffres, titres, liens et filets de votre profil prennent la couleur du genre de la bannière. Les visiteurs voient le thème que vous choisissez. Sans couleur de bannière, le profil reste cuivre."
+            />
+          </div>
+        </fieldset>
+
+        <fieldset>
           <legend className="reglage-legende">Visibilité du profil</legend>
           <div className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
             <Choix
@@ -181,7 +203,7 @@ export default function PageReglages() {
             enregistrer(
               'profil',
               '/moi/profil',
-              { display_name: nom, bio, banniere_genre: banniere, visibilite },
+              { display_name: nom, bio, banniere_genre: banniere, visibilite, theme_profil: themeProfil },
               visibilite === 'public' ? 'Profil enregistré — il est public.' : 'Profil enregistré — il est privé.',
             )
           }

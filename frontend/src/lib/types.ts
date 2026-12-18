@@ -85,6 +85,8 @@ export type Reglages = {
   densite: 'confortable' | 'compacte'
   /** Apparaître dans le classement de ses amis mutuels ; « auto » suit la visibilité. */
   classement_amis: 'auto' | 'oui' | 'non'
+  /** Lot T : accents du profil assortis à la bannière, ou ceux de l'application. */
+  theme_profil: 'personae' | 'banniere'
 }
 
 export type Gouts = { types: string[]; genres: string[] }
@@ -121,6 +123,7 @@ export type Profil = {
   est_moi: boolean
   visibilite: Visibilite
   banniere_genre: string | null
+  theme_profil: 'personae' | 'banniere'
   bio: string | null
   nb_avis: number
   nb_collection: number

@@ -15,6 +15,7 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   mouvement: 'systeme',
   densite: 'confortable',
   classement_amis: 'auto',
+  theme_profil: 'personae',
 }
 
 let courants: Reglages = REGLAGES_PAR_DEFAUT

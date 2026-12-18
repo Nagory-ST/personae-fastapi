@@ -142,3 +142,18 @@
 - AUDIT : « lot B » déjà pris par la montée Next 16 → renommé **lot K**.
 - `--space-10` n'existe pas (2e fois, déjà noté au lot P2) → `--space-12`. **À vérifier avant d'écrire un espacement : `grep -- '--space-' design/tokens.css`.**
 - Lint : `ruff check .` échoue déjà sur des fichiers d'avant ce lot (`core/annulation.py` UP038, tests des lots M/P/R au format) — signalé, non corrigé ici.
+
+## 18/12/2026 — lot T (thèmes de profil, bannières et badges redessinés)
+- Demande de Kévin : images pour les badges et les bannières du profil « avec Claude Design », puis thèmes de profil assortis aux bannières, applicables par l'utilisateur, et application des nouveaux dessins.
+- Canevas Claude Design « Personae — badges et bannières » : planches Badges (24), Bannières (11), En situation, Thèmes. Références bannières (§7 bis, non republiées) : Letterboxd, Mastodon, Bluesky, YouTube (A24), Behance, Spotify ; SoundCloud n'a rien affiché.
+- Livré : `Banniere.tsx` (motifs calculés, trait non mis à l'échelle), nouveau `MedailleBadge` (repère 132, objet empilé, cadre, ampoules ; taille 88), réglage `theme_profil` (écrit par PUT /moi/profil, conservé par PUT /moi/reglages, exposé seulement sur un profil public), CSS du thème (accents, titres de section, chiffres du générique), paires de contraste du thème dans `check_contrast.py`, Théo en thème assorti dans le seed.
+- Preuves [PROUVÉ 18/12] : pytest 129 verts (5 du lot) ; défaut injecté (route des réglages qui écrase le thème) détecté ; E2E 115/115 aux 4 largeurs, dont la couleur calculée des titres ; contrastes 105 paires ; **nouvelle empreinte de référence `b091f4ea…`**. Captures du profil, du profil de Théo et de la page Badges à 1440 et 375 vérifiées.
+
+## Erreurs → cause → solution (lot T)
+- Thème de démo sur Margaux (drame) invisible : l'encre drame vaut le cuivre par défaut → démo déplacée sur Théo (fantasy, vert).
+- Thème trop discret (liens seulement) → titres de section et chiffres du générique à l'encre du genre.
+- Avatar caché sous la bannière dans le canevas : la bannière positionnée passe au-dessus d'un frère non positionné → `position: relative; z-index: 1` sur l'avatar.
+- AUDIT : PUT /moi/reglages remplaçait tout le dict et remettait le thème à zéro → la route conserve `theme_profil`, seul PUT /moi/profil l'écrit.
+- AUDIT : viewBox passé de 64 à 132 sans agrandir l'affichage → chiffres à 7–9 px → médaille à 88 px.
+- **Piège transverse : redéfinir `--color-accent` sur un conteneur ne fait pas suivre les jetons déclarés `var(--color-accent)` sur `:root` (`--btn-bg-primary`, `--rating-color`) : ils sont résolus à la racine.**
+- Hors périmètre, signalé : `ruff` a retrié un import dans `seed.py` et `collection.py`.

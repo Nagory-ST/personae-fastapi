@@ -46,6 +46,9 @@ class Reglages(Base):
     # Lot K : apparaître dans le classement de ses amis mutuels. « auto » suit
     # la visibilité du profil (public → oui, privé → non).
     classement_amis: Literal["auto", "oui", "non"] = "auto"
+    # Lot T : les accents du profil prennent l'encre du genre de la bannière
+    # (« banniere ») ou restent ceux de l'application (« personae »).
+    theme_profil: Literal["personae", "banniere"] = "personae"
 
 
 class Gouts(Base):
@@ -76,6 +79,8 @@ class ProfilModifIn(Base):
     bio: str | None = Field(default=None, max_length=280)
     banniere_genre: str | None = Field(default=None, max_length=50)
     visibilite: Literal["prive", "public"]
+    # Lot T : None = inchangé (un client plus ancien ne l'envoie pas).
+    theme_profil: Literal["personae", "banniere"] | None = None
 
     @field_validator("display_name", "bio")
     @classmethod
@@ -156,6 +161,7 @@ class ProfilOut(Base):
     est_moi: bool = False
     visibilite: Literal["prive", "public"] = "prive"
     banniere_genre: str | None = None
+    theme_profil: Literal["personae", "banniere"] = "personae"
     bio: str | None = None
     nb_avis: int = 0
     nb_collection: int = 0

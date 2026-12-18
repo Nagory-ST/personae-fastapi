@@ -16,7 +16,7 @@
       "bio": "Cinéma d'auteur, et une tendresse coupable pour les films de sabre." },
     { "slug": "theo", "pseudo": "Theo", "email": "theo@example.org",
       "display_name": "Théo", "is_superadmin": false,
-      "visibilite": "public", "banniere_genre": "fantasy",
+      "visibilite": "public", "banniere_genre": "fantasy", "theme_profil": "banniere",
       "bio": "Science-fiction, surtout écrite. Je lis les livres avant de voir les adaptations, par principe." },
     { "slug": "nadia", "pseudo": "Nadia", "email": "nadia@example.org",
       "display_name": "Nadia", "is_superadmin": false,

@@ -50,6 +50,11 @@ async def modifier_profil(
     utilisateur.bio = donnees.bio
     utilisateur.banniere_genre = donnees.banniere_genre
     utilisateur.visibilite = donnees.visibilite
+    if donnees.theme_profil is not None:
+        # Un nouveau dict (et non une modification en place) pour que
+        # SQLAlchemy voie le changement de la colonne JSON.
+        reglages = Reglages.model_validate(utilisateur.reglages or {}).model_dump()
+        utilisateur.reglages = {**reglages, "theme_profil": donnees.theme_profil}
     await session.commit()
     return utilisateur
 
@@ -60,7 +65,10 @@ async def modifier_reglages(
     session: AsyncSession = Depends(get_session),
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
-    utilisateur.reglages = donnees.model_dump()
+    # Le thème du profil s'écrit avec le profil (PUT /moi/profil) : cette route
+    # le conserve, pour qu'un client qui l'omet ne le remette pas à zéro (audit T).
+    theme = Reglages.model_validate(utilisateur.reglages or {}).theme_profil
+    utilisateur.reglages = {**donnees.model_dump(exclude={"theme_profil"}), "theme_profil": theme}
     await session.commit()
     return utilisateur
 

@@ -970,6 +970,61 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* --- Bannière et thème de profil (lot T) ---------------------------------- */
+  .profil-banniere {
+    position: relative;
+    height: 128px;
+    border-radius: var(--radius-lg);
+    background: var(--fond);
+    overflow: hidden;
+    animation: apparition var(--motion-slow) var(--ease-out) both;
+  }
+  @media (min-width: 768px) {
+    .profil-banniere {
+      height: 200px;
+    }
+  }
+  .profil-banniere svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .banniere-trait {
+    fill: none;
+    stroke: var(--encre);
+    stroke-width: 1.6px;
+    stroke-opacity: 0.7;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .banniere-fin {
+    stroke-width: 1px;
+    stroke-opacity: 0.4;
+  }
+  .banniere-points {
+    fill: none;
+    stroke: var(--encre);
+    stroke-width: 4.5px;
+    stroke-opacity: 0.8;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  /* Le thème ne redéfinit que les accents ; check_contrast.py vérifie chaque
+     encre sur le fond, la surface et le halo de son genre. Les jetons DÉRIVÉS
+     (--btn-bg-primary, --rating-color, --color-accent-hover) sont résolus sur
+     :root et restent cuivre ici : à redéfinir si l'un arrive sur le profil. */
+  .profil-theme[data-theme-profil='banniere'] {
+    --color-accent: var(--encre-theme);
+    --color-text-accent: var(--encre-theme);
+    --color-focus-ring: var(--encre-theme);
+    --color-border: color-mix(in srgb, var(--encre-theme) 22%, transparent);
+  }
+  .profil-theme[data-theme-profil='banniere'] h2,
+  .profil-theme[data-theme-profil='banniere'] .generique-valeur {
+    color: var(--encre-theme);
+  }
+
   /* --- Badges (lot K) ------------------------------------------------------ */
   .badge-medaille {
     flex-shrink: 0;
@@ -981,31 +1036,56 @@
   .badge-medaille[data-metal='or'] {
     --metal: var(--badge-or);
   }
-  .badge-trait {
-    fill: none;
-    stroke: var(--color-decor-muted);
-    stroke-width: 1.6;
+  .badge-medaille:not([data-obtenu]) {
+    --metal: var(--color-decor-muted);
+  }
+  /* Lot T : corps rempli d'un soupçon du métal, qui masque les exemplaires
+     empilés derrière ; traits au métal. */
+  .badge-corps {
+    fill: color-mix(in srgb, var(--metal) 14%, var(--color-bg));
+    stroke: var(--metal);
+    stroke-width: 1.8;
     stroke-linejoin: round;
   }
+  .badge-trait,
+  .badge-detail-trait,
+  .badge-cadre path {
+    fill: none;
+    stroke: var(--metal);
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .badge-detail-trait {
+    stroke-width: 2.1;
+  }
+  .badge-cadre path {
+    stroke-width: 2;
+  }
+  .badge-cadre .badge-fin {
+    stroke-width: 1;
+    opacity: 0.55;
+  }
+  .badge-cadre .badge-ampoules {
+    stroke-width: 6;
+  }
   .badge-fin {
-    stroke-width: 0.8;
+    stroke-width: 0.9;
   }
   .badge-pointille {
     stroke-dasharray: 2.5 2.5;
+    stroke-width: 1.3;
   }
-  .badge-medaille[data-obtenu] .badge-trait {
-    stroke: var(--metal);
+  .badge-arriere .badge-corps {
+    fill: color-mix(in srgb, var(--metal) 6%, var(--color-bg));
+    stroke-opacity: 0.6;
   }
-  .badge-medaille[data-obtenu] .badge-trait:first-child {
-    fill: color-mix(in srgb, var(--metal) 12%, transparent);
-  }
-  .badge-medaille:not([data-obtenu]) .badge-trait {
-    stroke-dasharray: 3 3;
+  .badge-arriere-2 .badge-corps {
+    stroke-opacity: 0.4;
   }
   .badge-chiffre {
     font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     fill: var(--color-text-secondary);
   }
   .badge-medaille[data-obtenu] .badge-chiffre {

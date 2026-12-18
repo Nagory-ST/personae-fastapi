@@ -19,7 +19,8 @@ import { critere, MedailleBadge } from '@/components/Badge'
 import { Etagere, Generique } from '@/components/Gouts'
 import { useHalo } from '@/components/Halo'
 import { Icon } from '@/components/Icon'
-import { couleursGenre, Motif } from '@/components/Jaquette'
+import { Banniere } from '@/components/Banniere'
+import { couleursGenre } from '@/components/Jaquette'
 import { useTitrePage } from '@/components/Navigation'
 import { GrilleOeuvres, WorkCard } from '@/components/WorkCard'
 import { api, formaterNote, type ErreurApi } from '@/lib/api'
@@ -43,19 +44,14 @@ export default function PageProfil() {
   if (!profil) return <EtatChargement lignes={3} />
 
   const nom = profil.display_name ?? profil.pseudo
-  const couleurs = couleursGenre(profil.banniere_genre)
-
-  const bandeau = (
-    <div
-      className="fiche-bandeau"
-      aria-hidden="true"
-      style={{ '--fond': couleurs.fond } as React.CSSProperties}
-    >
-      <svg viewBox="0 100 150 120">
-        <Motif genre={profil.banniere_genre} couleur={couleurs.encre} />
-      </svg>
-    </div>
-  )
+  const bandeau = <Banniere genre={profil.banniere_genre} />
+  // Lot T : thème assorti à la bannière, choisi par le titulaire. Les accents
+  // (chiffres, titres de section, liens, filets) prennent l'encre du genre ;
+  // le fond, le texte et le métal des badges ne changent pas.
+  const theme = profil.theme_profil === 'banniere'
+  const styleTheme = theme
+    ? ({ '--encre-theme': couleursGenre(profil.banniere_genre).encre } as React.CSSProperties)
+    : undefined
 
   if (profil.prive) {
     return (
@@ -75,7 +71,11 @@ export default function PageProfil() {
   }
 
   return (
-    <div className="flex flex-col" style={{ gap: 'var(--space-12)' }}>
+    <div
+      className="flex flex-col profil-theme"
+      data-theme-profil={theme ? 'banniere' : undefined}
+      style={{ gap: 'var(--space-12)', ...styleTheme }}
+    >
       <div className="flex flex-col" style={{ gap: 'var(--space-5)' }}>
         {bandeau}
         <header className="flex flex-wrap items-end justify-between" style={{ gap: 'var(--space-4)' }}>
@@ -135,7 +135,7 @@ export default function PageProfil() {
           <ul className="badges-epingles">
             {profil.badges_epingles.map((b) => (
               <li key={b.code}>
-                <MedailleBadge badge={b} taille={56} />
+                <MedailleBadge badge={b} taille={88} />
                 <span>{b.nom}</span>
                 <span className="sr-only">{critere(b.domaine, b.palier)}</span>
               </li>

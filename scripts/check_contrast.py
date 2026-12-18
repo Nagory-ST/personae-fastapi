@@ -151,6 +151,20 @@ def paires_halo(tokens: dict[str, str]) -> list[tuple[str, str, str, float]]:
     return paires
 
 
+def paires_theme(tokens: dict[str, str]) -> list[tuple[str, str, str, float]]:
+    """Lot T : thème de profil assorti à la bannière. L'encre du genre devient
+    la couleur d'accent (chiffres, titres, liens) : elle doit se lire sur le
+    fond, sur la surface et sur le halo le plus clair de son genre."""
+    force = float(tokens["--halo-force"].rstrip("%")) / 100
+    paires = []
+    for genre in GENRES:
+        encre = tokens[f"--genre-{genre}-encre"]
+        halo = melange(tokens[f"--genre-{genre}-fond"], tokens["--color-bg"], force)
+        for fond, nom in ((tokens["--color-bg"], "fond"), (tokens["--color-surface"], "surface"), (halo, "halo")):
+            paires.append((encre, fond, f"thème {genre} sur {nom}", 4.5))
+    return paires
+
+
 def main() -> int:
     if not TOKENS.exists():
         print(f"ECHEC : {TOKENS} introuvable.", file=sys.stderr)
@@ -163,7 +177,7 @@ def main() -> int:
     print(f"{'usage':<34} {'ratio':>7}  {'seuil':>6}  verdict")
     print("-" * 62)
 
-    calculees = [(fg, bg, u, s) for fg, bg, u, s in paires_halo(tokens)]
+    calculees = [(fg, bg, u, s) for fg, bg, u, s in paires_halo(tokens) + paires_theme(tokens)]
     for fg_nom, bg_nom, usage, seuil in PAIRES + calculees:
         fg = tokens.get(fg_nom, fg_nom if fg_nom.startswith("#") else None)
         bg = tokens.get(bg_nom, bg_nom if bg_nom.startswith("#") else None)

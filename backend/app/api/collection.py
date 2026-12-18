@@ -15,7 +15,13 @@ from app.core.deps import utilisateur_courant, utilisateur_optionnel
 from app.db import get_session
 from app.models import AppUser, CollectionEntry, Follow, Review, Work, WorkType
 from app.schemas.common import MessageOut
-from app.schemas.social import ActionAnnulableOut, BadgesOut, CollectionIn, ProfilOut
+from app.schemas.social import (
+    ActionAnnulableOut,
+    BadgesOut,
+    CollectionIn,
+    ProfilOut,
+    Reglages,
+)
 from app.services import badges as badges_service
 from app.services import catalogue, notation
 from app.services import profil as profil_service
@@ -302,6 +308,7 @@ async def profil(
         nb_badges_total=badges_service.NB_BADGES,
         visibilite=utilisateur.visibilite,
         banniere_genre=utilisateur.banniere_genre,
+        theme_profil=Reglages.model_validate(utilisateur.reglages or {}).theme_profil,
         vitrine=await catalogue.cartes(session, await profil_service.vitrine(session, user_id)),
         gouts=await profil_service.stats_gouts(session, user_id),
         bio=utilisateur.bio,

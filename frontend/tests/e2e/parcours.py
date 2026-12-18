@@ -299,6 +299,10 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     b.check(epingles == ["Carte d'abonnement", "Premier chapitre", "Épisode pilote"], f"badges épinglés : {epingles}")
     b.check("4 obtenus sur 24" in texte(p), "profil : « 4 obtenus sur 24 »")
     b.check(p.get_by_role("heading", name="Notes données").count() == 0, "profil allégé : plus d'histogramme des notes")
+    # Lot T — bannière dessinée et thème (Alexandre : science-fiction, thème Personae).
+    b.check(p.locator(".profil-banniere[data-genre='science-fiction'] path").count() >= 2, "bannière dessinée du genre")
+    b.check(p.locator(".profil-theme[data-theme-profil]").count() == 0, "thème Personae par défaut")
+    b.check(p.locator(".badges-epingles .badge-detail-trait").count() == 1, "badge palier 10 : détail dessiné")
     profil_url = p.url
     p.get_by_role("link", name="Statistiques détaillées").click()
     p.wait_for_url("**/statistiques")
@@ -310,6 +314,11 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.goto(profil_url + "/badges")
     attendre(p)
     b.check(p.get_by_role("heading", name="Cinéma").is_visible() and "2 sur 6" in texte(p), "page des badges : familles et compteurs")
+    b.check(
+        p.locator(".badge-medaille").count() == 24 and p.locator(".badge-medaille .badge-cadre").count() == 8
+        and p.locator(".badge-medaille .badge-ampoules").count() == 4,
+        "badges : 24 dessins, cadre aux paliers 100 et 250, ampoules au 250",
+    )
     p.get_by_role("button", name="Épingler sur le profil").first.click()
     p.get_by_role("status").get_by_text("épinglé sur le profil").wait_for()
     b.check("4 badges épinglés sur 5" in texte(p), "épingler un badge")
@@ -327,6 +336,29 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.goto(URL + "reglages")
     attendre(p)
     b.check(p.get_by_role("heading", name="Classement entre amis").is_visible(), "réglage du classement présent")
+    # Lot T — appliquer le thème assorti, le voir sur le profil, revenir au défaut.
+    p.get_by_role("radio", name="Assorti à ma bannière").check()
+    p.locator("section", has=p.get_by_role("heading", name="Profil")).get_by_role("button", name="Enregistrer").click()
+    p.get_by_role("status").get_by_text("Profil enregistré").wait_for()
+    p.goto(profil_url)
+    attendre(p)
+    b.check(p.locator(".profil-theme[data-theme-profil='banniere']").count() == 1, "thème assorti appliqué au profil")
+    # Effet visible : les titres de section prennent l'encre science-fiction.
+    couleurs = p.evaluate(
+        """() => {
+            const h2 = document.querySelector('.profil-theme h2')
+            const encre = getComputedStyle(document.documentElement).getPropertyValue('--genre-science-fiction-encre').trim()
+            const sonde = document.createElement('span'); sonde.style.color = encre; document.body.append(sonde)
+            const attendu = getComputedStyle(sonde).color; sonde.remove()
+            return [getComputedStyle(h2).color, attendu]
+        }"""
+    )
+    b.check(couleurs[0] == couleurs[1], f"thème : titres à l'encre du genre {couleurs}")
+    p.goto(URL + "reglages")
+    attendre(p)
+    p.get_by_role("radio", name="Personae (par défaut)").check()
+    p.locator("section", has=p.get_by_role("heading", name="Profil")).get_by_role("button", name="Enregistrer").click()
+    p.get_by_role("status").get_by_text("Profil enregistré").wait_for()
     # Retirer « Sur écoute » de la vitrine depuis sa fiche, puis Annuler : l'ordre revient.
     p.goto(URL + "oeuvres/the-wire")
     attendre(p)
