@@ -7,10 +7,14 @@
  * qui laisse le coin bas gauche libre ; un trait en retrait, qui ne dispute pas
  * la lecture au nom posé dessous.
  *
+ * Lot U2 : une image importée peut remplacer le motif (voir `Banniere`).
+ *
  * Un motif par genre coloré (mêmes jetons `--genre-<clé>-fond/-encre` que les
  * jaquettes) ; les autres genres prennent la pellicule (`defaut`). Les tracés
  * sont calculés une fois par genre, dans un repère 1200 × 400.
  */
+
+import { urlApi } from '@/lib/api'
 
 import { cleGenre } from './Jaquette'
 
@@ -149,22 +153,40 @@ function traces(cle: string): Traces {
   return t
 }
 
-/** Bannière décorative : le nom du genre est déjà dit ailleurs (réglages). */
-export function Banniere({ genre }: { genre: string | null | undefined }) {
+/**
+ * Bannière décorative : le nom du genre est déjà dit ailleurs (réglages).
+ * Lot U2 : avec une image importée (`utilisateurId` + `version`), l'image
+ * remplace le motif ; le genre garde ses couleurs (fond sous l'image, thème).
+ */
+export function Banniere({
+  genre,
+  utilisateurId,
+  version,
+}: {
+  genre: string | null | undefined
+  utilisateurId?: string
+  version?: string | null
+}) {
   const cle = cleGenre(genre)
   const { d1, d2, d3 } = traces(cle)
+  const image = utilisateurId && version ? urlApi(`/users/${utilisateurId}/banniere?v=${version}`) : null
   return (
     <div
       className="profil-banniere"
       aria-hidden="true"
       data-genre={cle}
+      data-image={image ? '' : undefined}
       style={{ '--fond': `var(--genre-${cle}-fond)`, '--encre': `var(--genre-${cle}-encre)` } as React.CSSProperties}
     >
-      <svg viewBox="0 0 1200 400" preserveAspectRatio="xMaxYMid slice">
-        <path d={d1} className="banniere-trait" />
-        <path d={d2} className="banniere-trait banniere-fin" />
-        {d3 && <path d={d3} className="banniere-points" />}
-      </svg>
+      {image ? (
+        <img src={image} alt="" />
+      ) : (
+        <svg viewBox="0 0 1200 400" preserveAspectRatio="xMaxYMid slice">
+          <path d={d1} className="banniere-trait" />
+          <path d={d2} className="banniere-trait banniere-fin" />
+          {d3 && <path d={d3} className="banniere-points" />}
+        </svg>
+      )}
     </div>
   )
 }

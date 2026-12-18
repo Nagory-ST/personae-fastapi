@@ -20,6 +20,7 @@ from app.models import (
     AppUser,
     AvatarImage,
     BadgeEpingle,
+    BanniereImage,
     Genre,
     Vitrine,
     Work,
@@ -28,10 +29,10 @@ from app.models import (
 from app.schemas.common import WorkBrefOut
 from app.schemas.social import (
     AvatarChoixIn,
-    AvatarImageIn,
     BadgeOut,
     ClassementOut,
     Gouts,
+    ImageImportIn,
     ProfilModifIn,
     Reglages,
     SuggestionOut,
@@ -300,7 +301,7 @@ async def choisir_motif(
 
 @router.put("/avatar/image", response_model=UtilisateurOut)
 async def importer_image(
-    donnees: AvatarImageIn,
+    donnees: ImageImportIn,
     session: AsyncSession = Depends(get_session),
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
@@ -332,5 +333,46 @@ async def retirer_avatar(
     await session.execute(delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id))
     utilisateur.avatar = None
     utilisateur.avatar_version = None
+    await session.commit()
+    return utilisateur
+
+
+# --- Bannière importée (lot U2) ------------------------------------------------
+
+
+@router.put("/banniere/image", response_model=UtilisateurOut)
+async def importer_banniere(
+    donnees: ImageImportIn,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> AppUser:
+    """Même chaîne que la photo : réencodée en WebP 1500 × 500, sans
+    métadonnées. Même compteur d'imports que la photo."""
+    if not avatar_service.import_permis(utilisateur.id):
+        raise HTTPException(status_code=429, detail="Trop d'imports d'image. Réessayez dans une heure.")
+    try:
+        webp, empreinte = await avatar_service.normaliser_async(donnees.donnees, avatar_service.BANNIERE)
+    except avatar_service.ImageRefusee as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    image = await session.get(BanniereImage, utilisateur.id)
+    if image is None:
+        session.add(BanniereImage(user_id=utilisateur.id, webp=webp, empreinte=empreinte))
+    else:
+        image.webp = webp
+        image.empreinte = empreinte
+        image.updated_at = func.now()
+    utilisateur.banniere_version = empreinte
+    await session.commit()
+    return utilisateur
+
+
+@router.delete("/banniere/image", response_model=UtilisateurOut)
+async def retirer_banniere(
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> AppUser:
+    """Revenir à la bannière dessinée du genre ; l'image est supprimée."""
+    await session.execute(delete(BanniereImage).where(BanniereImage.user_id == utilisateur.id))
+    utilisateur.banniere_version = None
     await session.commit()
     return utilisateur

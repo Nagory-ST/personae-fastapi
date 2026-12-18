@@ -46,7 +46,7 @@ MOTIFS = (
 )
 
 TAILLE = 256
-# Le front n'envoie jamais plus de 512 px : les bornes visent ce qu'il envoie
+# Le front envoie au plus 512 px (photo) ou 1500 × 500 (bannière) : les bornes visent ce qu'il envoie
 # vraiment, pas la limite de Pillow (audit U : 6300² = +450 Mo de mémoire).
 OCTETS_MAX = 2 * 1024 * 1024  # fichier décodé
 PIXELS_MAX = 2048 * 2048  # au-delà, refus avant décodage
@@ -92,8 +92,13 @@ def import_permis(user_id: uuid.UUID, maintenant: float | None = None) -> bool:
     return True
 
 
-def normaliser(data_url: str) -> tuple[bytes, str]:
-    """Image reçue (data URL) → (WebP 256 × 256 sans métadonnées, empreinte)."""
+# Lot U2 : bannière importée, 3:1, même chaîne de réencodage.
+BANNIERE = (1500, 500)
+
+
+def normaliser(data_url: str, sortie_px: tuple[int, int] = (TAILLE, TAILLE)) -> tuple[bytes, str]:
+    """Image reçue (data URL) → (WebP aux dimensions `sortie_px`, recadré au
+    centre à leur proportion, sans métadonnées ; empreinte)."""
     m = _DATA_URL.fullmatch(data_url.strip())
     if not m:
         raise ImageRefusee("Format refusé : importez une image PNG, JPEG ou WebP.")
@@ -121,11 +126,16 @@ def normaliser(data_url: str) -> tuple[bytes, str]:
                     fond = Image.new("RGBA", im.size, (*FOND, 255))
                     im = Image.alpha_composite(fond, im)
                 im = im.convert("RGB")
-                cote = min(im.size)
-                gauche = (im.width - cote) // 2
-                haut = (im.height - cote) // 2
-                im = im.crop((gauche, haut, gauche + cote, haut + cote))
-                im = im.resize((TAILLE, TAILLE), Image.Resampling.LANCZOS)
+                # Plus grand rectangle centré à la proportion voulue.
+                ratio = sortie_px[0] / sortie_px[1]
+                larg = min(im.width, round(im.height * ratio))
+                haut_px = min(im.height, round(larg / ratio))
+                if larg < 3 or haut_px < 1:
+                    raise ImageRefusee("Image trop petite.")
+                gauche = (im.width - larg) // 2
+                haut = (im.height - haut_px) // 2
+                im = im.crop((gauche, haut, gauche + larg, haut + haut_px))
+                im = im.resize(sortie_px, Image.Resampling.LANCZOS)
                 sortie = io.BytesIO()
                 # Aucun `exif=` ni `icc_profile=` passé : le WebP produit n'en a pas.
                 im.save(sortie, format="WEBP", quality=82, method=6)
@@ -144,6 +154,11 @@ def normaliser(data_url: str) -> tuple[bytes, str]:
 _un_a_la_fois = asyncio.Semaphore(1)
 
 
-async def normaliser_async(data_url: str) -> tuple[bytes, str]:
+async def normaliser_async(
+    data_url: str, sortie_px: tuple[int, int] = (TAILLE, TAILLE)
+) -> tuple[bytes, str]:
     async with _un_a_la_fois:
-        return await run_in_threadpool(normaliser, data_url)
+        return await run_in_threadpool(normaliser, data_url, sortie_px)
+
+
+

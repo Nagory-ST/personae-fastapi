@@ -17,6 +17,7 @@ from app.models import (
     AdminActionLog,
     AppUser,
     AvatarImage,
+    BanniereImage,
     CollectionEntry,
     Follow,
     Review,
@@ -322,6 +323,7 @@ async def profil(
         banniere_genre=utilisateur.banniere_genre,
         theme_profil=Reglages.model_validate(utilisateur.reglages or {}).theme_profil,
         avatar=avatar_service.vue_avatar(utilisateur, visible=True),
+        banniere_version=utilisateur.banniere_version,  # privé : sorti plus haut
         vitrine=await catalogue.cartes(session, await profil_service.vitrine(session, user_id)),
         gouts=await profil_service.stats_gouts(session, user_id),
         bio=utilisateur.bio,
@@ -413,25 +415,29 @@ async def ne_plus_suivre(
 # --- Avatar (lot U) ----------------------------------------------------------
 
 
-@router.get("/users/{user_id}/avatar", response_class=Response)
-async def avatar_image(
+async def _servir_image(
     user_id: uuid.UUID,
     request: Request,
-    session: AsyncSession = Depends(get_session),
-    visiteur: AppUser | None = Depends(utilisateur_optionnel),
+    session: AsyncSession,
+    visiteur: AppUser | None,
+    modele: type[AvatarImage] | type[BanniereImage],
 ) -> Response:
-    """La photo d'un compte, si elle existe et si son profil est lisible par
-    qui la demande. 404 dans tous les autres cas, sans dire lequel."""
+    """Une image importée d'un compte (photo ou bannière), si elle existe et si
+    son profil est lisible par qui la demande. 404 dans tous les autres cas,
+    sans dire lequel."""
     introuvable = HTTPException(status_code=404, detail="Image introuvable.")
     utilisateur = await session.get(AppUser, user_id)
     if (
         utilisateur is None
         or not utilisateur.is_active
-        or utilisateur.avatar != "image"
         or not profil_service.visible_par(utilisateur, visiteur)
     ):
         raise introuvable
-    image = await session.get(AvatarImage, user_id)
+    if modele is AvatarImage and utilisateur.avatar != "image":
+        raise introuvable
+    if modele is BanniereImage and not utilisateur.banniere_version:
+        raise introuvable
+    image = await session.get(modele, user_id)
     if image is None:
         raise introuvable
     etag = f'"{image.empreinte}"'
@@ -443,6 +449,26 @@ async def avatar_image(
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=entetes)
     return Response(content=image.webp, media_type="image/webp", headers=entetes)
+
+
+@router.get("/users/{user_id}/avatar", response_class=Response)
+async def avatar_image(
+    user_id: uuid.UUID,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    visiteur: AppUser | None = Depends(utilisateur_optionnel),
+) -> Response:
+    return await _servir_image(user_id, request, session, visiteur, AvatarImage)
+
+
+@router.get("/users/{user_id}/banniere", response_class=Response)
+async def banniere_image(
+    user_id: uuid.UUID,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    visiteur: AppUser | None = Depends(utilisateur_optionnel),
+) -> Response:
+    return await _servir_image(user_id, request, session, visiteur, BanniereImage)
 
 
 @router.delete("/admin/users/{user_id}/avatar", response_model=MessageOut)
@@ -473,3 +499,30 @@ async def moderer_avatar(
     )
     await session.commit()
     return MessageOut(message="Photo retirée.")
+
+
+@router.delete("/admin/users/{user_id}/banniere", response_model=MessageOut)
+async def moderer_banniere(
+    user_id: uuid.UUID,
+    donnees: MotifModerationIn,
+    session: AsyncSession = Depends(get_session),
+    admin: AppUser = Depends(super_admin),
+) -> MessageOut:
+    """Modération (U2) : retirer la bannière importée d'un compte ; motivée et
+    journalisée. Le compte revient à la bannière dessinée de son genre."""
+    utilisateur = await session.get(AppUser, user_id)
+    if utilisateur is None or not utilisateur.banniere_version:
+        raise HTTPException(status_code=404, detail="Aucune bannière à retirer.")
+    await session.execute(delete(BanniereImage).where(BanniereImage.user_id == user_id))
+    utilisateur.banniere_version = None
+    session.add(
+        AdminActionLog(
+            actor_id=admin.id,
+            action_code="banniere_retiree",
+            target_type="app_user",
+            target_id=user_id,
+            motive=donnees.motif,
+        )
+    )
+    await session.commit()
+    return MessageOut(message="Bannière retirée.")

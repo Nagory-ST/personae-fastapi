@@ -73,6 +73,7 @@ INSTANT = datetime(2026, 8, 30, 0, 0, 0, tzinfo=UTC)
 # du schéma, il ne charge que des données.
 TABLES_A_VIDER = [
     "avatar_image",
+    "banniere_image",
     "vitrine",
     "badge_epingle",
     "qualification",
@@ -488,11 +489,12 @@ async def empreinte(session: AsyncSession) -> str:
             # Lot P : réglages, goûts et visibilité font partie de l'état. Un test
             # qui les modifie sans les remettre change l'empreinte — c'est voulu.
             "SELECT id, email, pseudo, password_hash, display_name, bio, visibilite,"
-            " banniere_genre, reglages::text, gouts::text, avatar, avatar_version"
+            " banniere_genre, reglages::text, gouts::text, avatar, avatar_version, banniere_version"
             " FROM app_user ORDER BY id",
         ),
         # Lot U : une photo importée par un test et non retirée change l'empreinte.
         ("avatar_image", "SELECT user_id, empreinte FROM avatar_image ORDER BY user_id"),
+        ("banniere_image", "SELECT user_id, empreinte FROM banniere_image ORDER BY user_id"),
         (
             "review",
             "SELECT id, user_id, work_id, rating, body, created_at FROM review ORDER BY id",

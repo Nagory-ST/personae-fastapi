@@ -50,7 +50,7 @@ export default function PageProfil() {
   // par les motifs pour lui.
   const bandeau = (
     <div className="profil-tete">
-      <Banniere genre={profil.banniere_genre} />
+      <Banniere genre={profil.banniere_genre} utilisateurId={profil.id} version={profil.banniere_version} />
       <Avatar utilisateurId={profil.id} avatar={profil.avatar} taille={96} className="profil-avatar" />
     </div>
   )

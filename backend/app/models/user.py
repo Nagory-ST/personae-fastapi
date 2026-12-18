@@ -87,6 +87,9 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
     # (empreinte du fichier) entre dans l'URL de l'image pour casser le cache.
     avatar: Mapped[str | None] = mapped_column(String(30))
     avatar_version: Mapped[str | None] = mapped_column(String(16))
+    # Lot U2 : bannière importée (None = bannière dessinée du genre). Le genre
+    # garde son rôle : couleurs du thème assorti et du halo.
+    banniere_version: Mapped[str | None] = mapped_column(String(16))
 
     reviews: Mapped[list["Review"]] = relationship(  # noqa: F821
         back_populates="user", cascade="all, delete-orphan"
@@ -228,6 +231,22 @@ class AvatarImage(Base):
     sans métadonnées. Une par compte ; effacée avec lui (cascade)."""
 
     __tablename__ = "avatar_image"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    webp: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    empreinte: Mapped[str] = mapped_column(String(16), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class BanniereImage(Base):
+    """Bannière importée (lot U2) : WebP 1500 × 500 réencodé, sans métadonnées.
+    Une par compte ; effacée avec lui (cascade)."""
+
+    __tablename__ = "banniere_image"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True

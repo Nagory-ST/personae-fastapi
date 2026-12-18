@@ -10,16 +10,18 @@
 }
 
 :8080 {
-	# Lot U (audit) : corps bornés au proxy, avant l'API. L'import d'avatar
-	# d'abord (3 Mo), puis tout le reste de l'API (64 Ko, doc 02).
-	handle /api/moi/avatar/image {
+	# Lot U (audit) : corps bornés au proxy, avant l'API. Les imports d'image
+	# (photo, bannière) d'abord (3 Mo), puis tout le reste de l'API (64 Ko, doc 02).
+	@imports_image path /api/moi/avatar/image /api/moi/banniere/image
+	handle @imports_image {
 		request_body {
 			max_size 3MB
 		}
 		reverse_proxy api:8000
 	}
 
-	# L'API ensuite : la règle la plus spécifique gagne.
+	# L'API ensuite. Avec un matcher nommé, c'est l'ORDRE D'ÉCRITURE qui
+	# compte (Caddy 2.8, audit U2) : garder @imports_image avant /api/*.
 	handle /api/* {
 		request_body {
 			max_size 64KB

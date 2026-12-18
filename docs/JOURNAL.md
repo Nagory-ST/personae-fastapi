@@ -181,3 +181,15 @@
 - AUDIT : la limite de corps de 64 Ko du doc 02 n'avait jamais été posée → Caddy + middleware API.
 - AUDIT : les flèches du clavier supprimaient la photo (enregistrement au `onChange` des radios) → choix puis bouton explicite.
 - Ruff reformate les fichiers après écriture : un remplacement de texte fait ensuite peut ne rien trouver sans erreur (migration restée sans la contrainte) → relire le fichier après chaque remplacement scripté.
+
+## 18/12/2026 — lot U2 (bannière importée)
+- Demande de Kévin : permettre d'importer une image pour la bannière.
+- Livré : `normaliser(data_url, sortie_px)` (recadrage centré à la proportion voulue ; refus d'une image trop petite), colonne `banniere_version`, table `banniere_image` (cascade), routes `/moi/banniere/image`, `/users/{id}/banniere` (helper `_servir_image` commun avec la photo), `/admin/users/{id}/banniere` ; matcher Caddy `@imports_image` ; front : `Banniere` accepte une image, réglages (import 3:1, aperçu, suppression), profil.
+- Preuves [PROUVÉ 18/12] : pytest vert (9 du lot) ; E2E 125/125, 3 passages ; migration up/down/up + alembic check ; **empreinte `7882e28a…`** ; capture du profil avec une bannière importée. Caddyfile NON TESTÉ (pas de Caddy au banc).
+- Registre CDC §6bis : la ligne des images importées couvre désormais photo ET bannière (mêmes conditions BLOQUANT avant toute personne réelle).
+
+## Erreurs → cause → solution (lot U2)
+- AUDIT : repli PNG quand le navigateur n'encode pas le WebP (Safari) → une bannière photo de 1500 px dépassait 2 Mo → repli JPEG 0,9.
+- E2E : vérifier l'en-tête juste après l'annonce lisait l'ancien avatar (l'en-tête se recharge après l'événement) → attendre le détachement de l'image.
+- **Piège transverse (Caddy 2.8) : un `handle` sur matcher nommé ou à plusieurs chemins n'est pas trié par spécificité, il garde l'ordre d'écriture.**
+- Dette notée : encodage WebP `method=6` derrière un sémaphore global à 1 → imports en file ; envisager `method=4` en production.

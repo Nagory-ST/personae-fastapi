@@ -10,6 +10,7 @@
 
 import { useEffect, useState } from 'react'
 import { Avatar, MOTIFS, MotifAvatarSvg, ORDRE_MOTIFS } from '@/components/Avatar'
+import { Banniere } from '@/components/Banniere'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { couleursGenre } from '@/components/Jaquette'
 import { useTitrePage } from '@/components/Navigation'
@@ -92,9 +93,9 @@ export default function PageReglages() {
     }
   }
 
-  /** La photo est réduite ici (512 px, recadrée au centre) avant l'envoi ; le
-   * serveur la réencode de toute façon à 256 px, sans métadonnées. */
-  async function importerPhoto(fichier: File) {
+  /** L'image est recadrée et réduite ici avant l'envoi (photo 512 px, bannière
+   * 1500 × 500) ; le serveur la réencode de toute façon, sans métadonnées. */
+  async function importerPhoto(fichier: File, sorte: 'avatar' | 'banniere' = 'avatar') {
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(fichier.type)) {
       annoncer('Format refusé : choisissez une image PNG, JPEG ou WebP.')
       return
@@ -106,17 +107,21 @@ export default function PageReglages() {
     let donnees: string
     try {
       const image = await createImageBitmap(fichier)
-      const cote = Math.min(image.width, image.height)
+      // Photo : carré, 512 px au plus. Bannière (U2) : 3:1, 1500 px de large au plus.
+      const ratio = sorte === 'avatar' ? 1 : 3
+      const larg = Math.min(image.width, Math.round(image.height * ratio))
+      const haut = Math.min(image.height, Math.round(larg / ratio))
       const toile = document.createElement('canvas')
-      toile.width = toile.height = Math.min(512, cote)
+      toile.width = Math.min(sorte === 'avatar' ? 512 : 1500, larg)
+      toile.height = Math.round(toile.width / ratio)
       toile
         .getContext('2d')!
         .drawImage(
           image,
-          (image.width - cote) / 2,
-          (image.height - cote) / 2,
-          cote,
-          cote,
+          (image.width - larg) / 2,
+          (image.height - haut) / 2,
+          larg,
+          haut,
           0,
           0,
           toile.width,
@@ -124,14 +129,16 @@ export default function PageReglages() {
         )
       image.close()
       donnees = toile.toDataURL('image/webp', 0.9)
-      if (!donnees.startsWith('data:image/webp')) donnees = toile.toDataURL('image/png')
+      // Safari n'encode pas le WebP : repli en JPEG (léger), pas en PNG qui
+      // dépasserait la limite pour une bannière (audit U2).
+      if (!donnees.startsWith('data:image/webp')) donnees = toile.toDataURL('image/jpeg', 0.9)
     } catch {
       annoncer('Image illisible.')
       return
     }
     await changerAvatar(
-      () => api.put<Utilisateur>('/moi/avatar/image', { donnees }),
-      'Photo de profil importée.',
+      () => api.put<Utilisateur>(`/moi/${sorte}/image`, { donnees }),
+      sorte === 'avatar' ? 'Photo de profil importée.' : 'Image de bannière importée.',
     )
   }
 
@@ -301,6 +308,55 @@ export default function PageReglages() {
                 </label>
               )
             })}
+          </div>
+        </fieldset>
+
+        {/* Lot U2 : image de bannière importée ; le genre ci-dessus garde ses
+            couleurs (fond sous l'image, thème assorti). Enregistrée tout de suite. */}
+        <fieldset aria-busy={enCours === 'avatar'}>
+          <legend className="reglage-legende">Image de bannière</legend>
+          <div className="flex flex-col" style={{ gap: 'var(--space-3)', maxWidth: 560 }}>
+            <Banniere genre={banniere} utilisateurId={moi.id} version={moi.banniere_version} />
+            <div className="flex flex-wrap items-center" style={{ gap: 'var(--space-3)' }}>
+              <label
+                className="entete-connexion bouton-fichier self-start"
+                data-occupe={enCours === 'avatar' || undefined}
+              >
+                {moi.banniere_version ? 'Changer l’image' : 'Importer une image'}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  disabled={enCours === 'avatar'}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    e.target.value = ''
+                    if (f) void importerPhoto(f, 'banniere')
+                  }}
+                />
+              </label>
+              {moi.banniere_version && (
+                <button
+                  type="button"
+                  className="badge-epingler"
+                  disabled={enCours === 'avatar'}
+                  onClick={() =>
+                    changerAvatar(
+                      () => api.delete<Utilisateur>('/moi/banniere/image'),
+                      'Image supprimée : bannière dessinée du genre.',
+                    )
+                  }
+                >
+                  Supprimer l’image de bannière
+                </button>
+              )}
+            </div>
+            <p className="reglage-note" style={{ marginTop: 0 }}>
+              PNG, JPEG ou WebP, recadrée au centre en 3:1. N’importez qu’une image que vous avez le droit
+              d’utiliser. Le lieu, l’appareil et la date qu’elle contient sont effacés. Elle est enregistrée
+              tout de suite et visible là où votre profil l’est. Avec une image, la couleur choisie au-dessus
+              sert au thème assorti.
+            </p>
           </div>
         </fieldset>
 

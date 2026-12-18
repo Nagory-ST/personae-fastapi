@@ -77,13 +77,15 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def limite_corps(request: Request, call_next):
         """Taille de corps bornée AVANT lecture (audit du lot U, doc 02 §… :
-        64 Ko partout, 3 Mo pour l'import d'avatar). Le proxy Caddy pose la
+        64 Ko partout, 3 Mo pour l'import d'une photo ou d'une bannière). Le proxy Caddy pose la
         même limite ; celle-ci tient si l'API est jointe sans lui. Une écriture
         sans Content-Length (envoi par morceaux) est refusée : les navigateurs
         en envoient toujours un pour un corps JSON."""
         if request.method in ("POST", "PUT", "PATCH", "DELETE"):
             plafond = (
-                CORPS_MAX_AVATAR if request.url.path.endswith("/moi/avatar/image") else CORPS_MAX
+                CORPS_MAX_AVATAR
+                if request.url.path.endswith(("/moi/avatar/image", "/moi/banniere/image"))
+                else CORPS_MAX
             )
             longueur = request.headers.get("content-length")
             if longueur is None or not longueur.isdigit():

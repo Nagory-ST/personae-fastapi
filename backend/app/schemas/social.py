@@ -79,8 +79,9 @@ class MotifModerationIn(Base):
     motif: str = Field(min_length=3, max_length=500)
 
 
-class AvatarImageIn(Base):
-    # Data URL d'une image déjà réduite par le navigateur (512 px) ; le
+class ImageImportIn(Base):
+    # Data URL d'une image déjà réduite par le navigateur (photo 512 px,
+    # bannière 1500 × 500) ; le
     # serveur la réencode quoi qu'il arrive. 3 Mo de texte ≈ 2 Mo d'image.
     donnees: str = Field(max_length=3_000_000)
 
@@ -98,6 +99,8 @@ class UtilisateurOut(Base):
     reglages: Reglages = Field(default_factory=Reglages)
     gouts: Gouts = Field(default_factory=Gouts)
     avatar: AvatarOut = Field(validation_alias="avatar_vue")
+    # Lot U2 : version de la bannière importée (None = bannière dessinée).
+    banniere_version: str | None = None
 
 
 class ProfilModifIn(Base):
@@ -191,6 +194,7 @@ class ProfilOut(Base):
     banniere_genre: str | None = None
     theme_profil: Literal["personae", "banniere"] = "personae"
     avatar: AvatarOut
+    banniere_version: str | None = None
     bio: str | None = None
     nb_avis: int = 0
     nb_collection: int = 0

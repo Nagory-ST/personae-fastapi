@@ -393,7 +393,33 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.locator(".avatar-choix label", has_text="Masque de théâtre").click()
     p.get_by_role("button", name="Remplacer ma photo par ce motif").click()
     p.get_by_role("status").get_by_text("la photo a été supprimée").wait_for()
-    b.check(p.locator("a.entete-compte .avatar img").count() == 0, "avatar : retour au motif, photo supprimée")
+    try:
+        p.locator("a.entete-compte .avatar img").wait_for(state="detached", timeout=5000)
+    except Exception:
+        pass
+    session_motif = p.evaluate("fetch('/api/auth/session').then((r) => r.json()).then((u) => u.avatar)")
+    b.check(
+        p.locator("a.entete-compte .avatar img").count() == 0,
+        f"avatar : retour au motif, photo supprimée {session_motif}",
+    )
+    # Lot U2 — bannière importée : réencodée en 1500 × 500, vue sur le profil, retirée.
+    champ = p.locator("fieldset", has=p.locator("legend", has_text="Image de bannière")).locator("input[type=file]")
+    champ.set_input_files(files=[{"name": "banniere.png", "mimeType": "image/png", "buffer": png(900, 600)}])
+    p.get_by_role("status").get_by_text("Image de bannière importée").wait_for()
+    apercu = p.locator("fieldset", has=p.locator("legend", has_text="Image de bannière")).locator(".profil-banniere img")
+    apercu.wait_for()
+    b.check(
+        p.evaluate("(i) => i.complete && i.naturalWidth === 1500 && i.naturalHeight === 500", apercu.element_handle()),
+        "bannière : image réencodée en 1500 × 500",
+    )
+    p.goto(profil_url)
+    attendre(p)
+    b.check(p.locator(".profil-banniere[data-image] img").count() == 1, "bannière : image sur le profil")
+    p.goto(URL + "reglages")
+    attendre(p)
+    p.get_by_role("button", name="Supprimer l’image de bannière").click()
+    p.get_by_role("status").get_by_text("bannière dessinée du genre").wait_for()
+    b.check(p.locator(".profil-banniere img").count() == 0, "bannière : retour au motif dessiné")
     # Lot T — appliquer le thème assorti, le voir sur le profil, revenir au défaut.
     p.get_by_role("radio", name="Assorti à ma bannière").check()
     p.locator("section", has=p.get_by_role("heading", name="Profil")).get_by_role("button", name="Enregistrer").click()

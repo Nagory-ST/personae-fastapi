@@ -119,6 +119,8 @@ export type Utilisateur = {
   reglages: Reglages
   gouts: Gouts
   avatar: Avatar
+  /** Lot U2 : bannière importée (null = bannière dessinée du genre). */
+  banniere_version: string | null
 }
 
 export type StatsGouts = {
@@ -141,6 +143,7 @@ export type Profil = {
   banniere_genre: string | null
   theme_profil: 'personae' | 'banniere'
   avatar: Avatar
+  banniere_version: string | null
   bio: string | null
   nb_avis: number
   nb_collection: number
