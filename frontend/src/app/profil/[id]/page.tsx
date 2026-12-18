@@ -32,6 +32,7 @@ export default function PageProfil() {
   const [erreur, setErreur] = useState<string | null>(null)
   useTitrePage(profil ? (profil.display_name ?? profil.pseudo) : null)
   useHalo(profil?.banniere_genre)
+  useFonduTheme(profil?.prive === false && profil.theme_profil === 'banniere' ? profil.banniere_genre : undefined)
 
   useEffect(() => {
     api
@@ -48,10 +49,8 @@ export default function PageProfil() {
   // Lot T : thème assorti à la bannière, choisi par le titulaire. Les accents
   // (chiffres, titres de section, liens, filets) prennent l'encre du genre ;
   // le fond, le texte et le métal des badges ne changent pas.
+  // L'encre (--encre-theme) est posée sur <html> par useFonduTheme.
   const theme = profil.theme_profil === 'banniere'
-  const styleTheme = theme
-    ? ({ '--encre-theme': couleursGenre(profil.banniere_genre).encre } as React.CSSProperties)
-    : undefined
 
   if (profil.prive) {
     return (
@@ -74,7 +73,7 @@ export default function PageProfil() {
     <div
       className="flex flex-col profil-theme"
       data-theme-profil={theme ? 'banniere' : undefined}
-      style={{ gap: 'var(--space-12)', ...styleTheme }}
+      style={{ gap: 'var(--space-12)' }}
     >
       <div className="flex flex-col" style={{ gap: 'var(--space-5)' }}>
         {bandeau}
@@ -193,4 +192,22 @@ export default function PageProfil() {
       </section>
     </div>
   )
+}
+
+/**
+ * Lot T : fond du thème assorti. Pose l'attribut et l'encre sur <html>, où
+ * vivent l'arrière-plan et la pellicule du haut ; les retire en quittant la page.
+ * `undefined` = pas de thème ; `null` = thème sans couleur de bannière (défaut).
+ */
+function useFonduTheme(genre: string | null | undefined): void {
+  useEffect(() => {
+    if (genre === undefined) return
+    const racine = document.documentElement
+    racine.dataset.themeProfil = 'banniere'
+    racine.style.setProperty('--encre-theme', couleursGenre(genre).encre)
+    return () => {
+      delete racine.dataset.themeProfil
+      racine.style.removeProperty('--encre-theme')
+    }
+  }, [genre])
 }

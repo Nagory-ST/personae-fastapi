@@ -108,6 +108,8 @@
    * au point le plus lumineux. check_contrast.py calcule ce mélange et vérifie
    * que texte, métadonnées et accent y tiennent 4,5:1 pour CHAQUE genre. */
   --halo-force: 70%;
+  /* Lot T : fondu de la bannière sous l'en-tête d'un profil en thème assorti. */
+  --fondu-force: 55%;
   /* Grain de pellicule : opacité du bruit posé sur tout le fond. */
   --grain-opacite: 0.05;
 

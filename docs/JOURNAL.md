@@ -157,3 +157,13 @@
 - AUDIT : viewBox passé de 64 à 132 sans agrandir l'affichage → chiffres à 7–9 px → médaille à 88 px.
 - **Piège transverse : redéfinir `--color-accent` sur un conteneur ne fait pas suivre les jetons déclarés `var(--color-accent)` sur `:root` (`--btn-bg-primary`, `--rating-color`) : ils sont résolus à la racine.**
 - Hors périmètre, signalé : `ruff` a retrié un import dans `seed.py` et `collection.py`.
+
+## 18/12/2026 — lot T2 (fond du thème assorti)
+- Demande de Kévin : des touches de couleur ou un dégradé de fond selon la bannière. Planche « Fond du profil » au canevas (A fondu, B teinte à plat, C petites touches) ; références (§7 bis, non republiées) : profil Steam, album Apple Music, artiste Bandcamp, album et artiste Spotify, Letterboxd ; Deezer et YouTube Music n'ont rien affiché. Choix de Kévin : **A + C**.
+- Livré : `useFonduTheme` pose `data-theme-profil` et `--encre-theme` sur `<html>` (retirés en quittant la page) ; arrière-plan avec fondu borné par `--fondu-force: 55%` ; pellicule du haut à l'encre ; filet inset sous la bannière. `check_contrast.py` : textes sur le haut du fondu + assertion `--fondu-force ≤ --halo-force`.
+- Preuves [PROUVÉ 18/12] : pytest 129 verts ; E2E 117/117 aux 4 largeurs (attribut posé, puis attribut et encre retirés après navigation interne) ; contrastes 149 paires ; empreinte `b091f4ea…` inchangée ; captures du profil de Théo à 1440 et 375.
+
+## Erreurs → cause → solution (lot T2)
+- AUDIT : `border-bottom` sur un bloc arrondi suit l'arrondi → filet en `box-shadow: inset`.
+- AUDIT : `--encre-theme` posé deux fois (conteneur et `<html>`) → seul le hook le pose.
+- **Piège transverse : une règle qui doit battre une règle en `@layer` doit rester hors couche ; la ranger dans une couche la désactive sans erreur. Le dire en commentaire.**

@@ -301,7 +301,11 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     b.check(p.get_by_role("heading", name="Notes données").count() == 0, "profil allégé : plus d'histogramme des notes")
     # Lot T — bannière dessinée et thème (Alexandre : science-fiction, thème Personae).
     b.check(p.locator(".profil-banniere[data-genre='science-fiction'] path").count() >= 2, "bannière dessinée du genre")
-    b.check(p.locator(".profil-theme[data-theme-profil]").count() == 0, "thème Personae par défaut")
+    b.check(
+        p.locator(".profil-theme[data-theme-profil]").count() == 0
+        and p.evaluate("document.documentElement.dataset.themeProfil") is None,
+        "thème Personae par défaut (ni accents ni fondu)",
+    )
     b.check(p.locator(".badges-epingles .badge-detail-trait").count() == 1, "badge palier 10 : détail dessiné")
     profil_url = p.url
     p.get_by_role("link", name="Statistiques détaillées").click()
@@ -354,6 +358,17 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
         }"""
     )
     b.check(couleurs[0] == couleurs[1], f"thème : titres à l'encre du genre {couleurs}")
+    # Fond du thème (A + C) : posé sur <html> le temps du profil, retiré en le quittant.
+    b.check(p.evaluate("document.documentElement.dataset.themeProfil") == "banniere", "thème : fondu et pellicule actifs")
+    # Navigation interne (sans rechargement) : l'effet doit se nettoyer.
+    p.get_by_role("link", name="Explorer").first.click()
+    p.wait_for_url("**/explorer**")
+    attendre(p)
+    b.check(
+        p.evaluate("document.documentElement.dataset.themeProfil") is None
+        and p.evaluate("document.documentElement.style.getPropertyValue('--encre-theme')") == "",
+        "thème : attribut et encre retirés hors du profil",
+    )
     p.goto(URL + "reglages")
     attendre(p)
     p.get_by_role("radio", name="Personae (par défaut)").check()

@@ -156,9 +156,15 @@ def paires_theme(tokens: dict[str, str]) -> list[tuple[str, str, str, float]]:
     la couleur d'accent (chiffres, titres, liens) : elle doit se lire sur le
     fond, sur la surface et sur le halo le plus clair de son genre."""
     force = float(tokens["--halo-force"].rstrip("%")) / 100
+    fondu = float(tokens["--fondu-force"].rstrip("%")) / 100
+    # Invariant promis dans globals.css : le fondu reste sous le halo.
+    assert fondu <= force, "--fondu-force doit rester ≤ --halo-force"
     paires = []
     for genre in GENRES:
         encre = tokens[f"--genre-{genre}-encre"]
+        haut = melange(tokens[f"--genre-{genre}-fond"], tokens["--color-bg"], fondu)
+        for texte, nom in TEXTES_SUR_HALO + [(f"--genre-{genre}-encre", "encre")]:
+            paires.append((tokens[texte], haut, f"{nom} sur fondu {genre}", 4.5))
         halo = melange(tokens[f"--genre-{genre}-fond"], tokens["--color-bg"], force)
         for fond, nom in ((tokens["--color-bg"], "fond"), (tokens["--color-surface"], "surface"), (halo, "halo")):
             paires.append((encre, fond, f"thème {genre} sur {nom}", 4.5))
