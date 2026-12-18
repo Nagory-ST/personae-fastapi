@@ -34,6 +34,11 @@ export class ErreurApi extends Error {
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api'
 
+/** Adresse complète d'une ressource de l'API servie telle quelle (image). */
+export function urlApi(chemin: string): string {
+  return `${BASE}${chemin}`
+}
+
 async function requete<T>(
   chemin: string,
   options: RequestInit = {},

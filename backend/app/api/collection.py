@@ -5,23 +5,34 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
 from app.core import annulation
-from app.core.deps import utilisateur_courant, utilisateur_optionnel
+from app.core.deps import super_admin, utilisateur_courant, utilisateur_optionnel
 from app.db import get_session
-from app.models import AppUser, CollectionEntry, Follow, Review, Work, WorkType
+from app.models import (
+    AdminActionLog,
+    AppUser,
+    AvatarImage,
+    CollectionEntry,
+    Follow,
+    Review,
+    Work,
+    WorkType,
+)
 from app.schemas.common import MessageOut
 from app.schemas.social import (
     ActionAnnulableOut,
     BadgesOut,
     CollectionIn,
+    MotifModerationIn,
     ProfilOut,
     Reglages,
 )
+from app.services import avatar as avatar_service
 from app.services import badges as badges_service
 from app.services import catalogue, notation
 from app.services import profil as profil_service
@@ -209,6 +220,7 @@ async def profil(
             display_name=utilisateur.display_name,
             prive=True,
             visibilite="prive",
+            avatar=avatar_service.vue_avatar(utilisateur, visible=False),
         )
 
     nb_avis = (
@@ -309,6 +321,7 @@ async def profil(
         visibilite=utilisateur.visibilite,
         banniere_genre=utilisateur.banniere_genre,
         theme_profil=Reglages.model_validate(utilisateur.reglages or {}).theme_profil,
+        avatar=avatar_service.vue_avatar(utilisateur, visible=True),
         vitrine=await catalogue.cartes(session, await profil_service.vitrine(session, user_id)),
         gouts=await profil_service.stats_gouts(session, user_id),
         bio=utilisateur.bio,
@@ -395,3 +408,68 @@ async def ne_plus_suivre(
         await session.delete(lien)
         await session.commit()
     return {"message": "Abonnement retiré."}
+
+
+# --- Avatar (lot U) ----------------------------------------------------------
+
+
+@router.get("/users/{user_id}/avatar", response_class=Response)
+async def avatar_image(
+    user_id: uuid.UUID,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    visiteur: AppUser | None = Depends(utilisateur_optionnel),
+) -> Response:
+    """La photo d'un compte, si elle existe et si son profil est lisible par
+    qui la demande. 404 dans tous les autres cas, sans dire lequel."""
+    introuvable = HTTPException(status_code=404, detail="Image introuvable.")
+    utilisateur = await session.get(AppUser, user_id)
+    if (
+        utilisateur is None
+        or not utilisateur.is_active
+        or utilisateur.avatar != "image"
+        or not profil_service.visible_par(utilisateur, visiteur)
+    ):
+        raise introuvable
+    image = await session.get(AvatarImage, user_id)
+    if image is None:
+        raise introuvable
+    etag = f'"{image.empreinte}"'
+    # Jamais dans un cache partagé, et revalidée à chaque affichage : un profil
+    # repassé en privé cesse aussitôt de la montrer. Profil privé (vu par son
+    # seul titulaire) : pas même dans le cache disque (poste partagé).
+    cache = "private, no-store" if utilisateur.visibilite == "prive" else "private, no-cache"
+    entetes = {"ETag": etag, "Cache-Control": cache, "X-Content-Type-Options": "nosniff"}
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers=entetes)
+    return Response(content=image.webp, media_type="image/webp", headers=entetes)
+
+
+@router.delete("/admin/users/{user_id}/avatar", response_model=MessageOut)
+async def moderer_avatar(
+    user_id: uuid.UUID,
+    donnees: MotifModerationIn,
+    session: AsyncSession = Depends(get_session),
+    admin: AppUser = Depends(super_admin),
+) -> MessageOut:
+    """Modération : retirer la photo d'un compte (contenu signalé). Toujours
+    motivée et journalisée ; le compte revient à son motif par défaut."""
+    # Le motif voyage dans le corps, pas dans l'URL : il ne finit pas dans
+    # les journaux d'accès du proxy.
+    utilisateur = await session.get(AppUser, user_id)
+    if utilisateur is None or utilisateur.avatar != "image":
+        raise HTTPException(status_code=404, detail="Aucune photo à retirer.")
+    await session.execute(delete(AvatarImage).where(AvatarImage.user_id == user_id))
+    utilisateur.avatar = None
+    utilisateur.avatar_version = None
+    session.add(
+        AdminActionLog(
+            actor_id=admin.id,
+            action_code="avatar_retire",
+            target_type="app_user",
+            target_id=user_id,
+            motive=donnees.motif,
+        )
+    )
+    await session.commit()
+    return MessageOut(message="Photo retirée.")

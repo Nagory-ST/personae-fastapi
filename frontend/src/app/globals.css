@@ -1058,6 +1058,84 @@
     color: var(--encre-theme);
   }
 
+  /* --- Avatar (lot U) ---------------------------------------------------- */
+  .avatar {
+    display: inline-flex;
+    flex-shrink: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+  .avatar img,
+  .avatar svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .avatar-fond {
+    fill: var(--fond);
+  }
+  .avatar-trait {
+    fill: none;
+    stroke: var(--encre);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .profil-tete {
+    display: flex;
+    flex-direction: column;
+  }
+  /* Le liseré à la couleur du fond détache le rond de la bannière. */
+  .profil-avatar {
+    position: relative;
+    z-index: 1;
+    margin-top: -48px;
+    margin-left: var(--space-6);
+    border: 4px solid var(--color-bg);
+    box-sizing: content-box;
+  }
+  /* Deux rangées de cinq : max-width fixe le nombre par rangée. */
+  .avatar-choix {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    gap: var(--space-3);
+    max-width: 380px;
+  }
+  .avatar-choix label {
+    display: grid;
+    place-items: center;
+    min-height: 64px;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .avatar-choix input:checked + .avatar-pastille {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  .avatar-choix input:focus-visible + .avatar-pastille {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 3px;
+  }
+  /* Le vrai <input type=file> est masqué dans son <label> : le focus se voit
+     sur le label (WCAG 2.4.7, audit U). */
+  .bouton-fichier {
+    cursor: pointer;
+  }
+  .bouton-fichier:focus-within {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  .bouton-fichier[data-occupe] {
+    opacity: 0.5;
+    cursor: progress;
+  }
+  .avatar-pastille {
+    display: inline-flex;
+    border-radius: 50%;
+  }
+
   /* --- Badges (lot K) ------------------------------------------------------ */
   .badge-medaille {
     flex-shrink: 0;

@@ -44,10 +44,21 @@ export default function PageClassement() {
   useEffect(() => {
     if (!connecte) return
     setDonnees(null)
+    // Une réponse arrivée après un changement de période est ignorée : sans ce
+    // garde, le mois pouvait s'afficher sous le bouton « Depuis le début »
+    // (course trouvée par le banc au lot U).
+    let perimee = false
     api
       .get<Classement>(`/moi/classement?periode=${periode}`)
-      .then(setDonnees)
-      .catch((e: ErreurApi) => setErreur(e.message))
+      .then((d) => {
+        if (!perimee) setDonnees(d)
+      })
+      .catch((e: ErreurApi) => {
+        if (!perimee) setErreur(e.message)
+      })
+    return () => {
+      perimee = true
+    }
   }, [periode, connecte])
 
   if (erreur) return <EtatErreur message={erreur} />

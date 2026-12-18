@@ -9,13 +9,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { Avatar, MOTIFS, MotifAvatarSvg, ORDRE_MOTIFS } from '@/components/Avatar'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { couleursGenre } from '@/components/Jaquette'
 import { useTitrePage } from '@/components/Navigation'
 import { useAnnonce } from '@/components/Toast'
 import { api, ErreurApi } from '@/lib/api'
 import { EVENEMENT_COMPTE } from '@/lib/reglages'
-import type { Genre, Gouts, Reglages, Utilisateur, Visibilite } from '@/lib/types'
+import type { Genre, Gouts, MotifAvatar, Reglages, Utilisateur, Visibilite } from '@/lib/types'
 
 type TypeOeuvre = { code: string; label: string }
 
@@ -35,6 +36,9 @@ export default function PageReglages() {
   const [nom, setNom] = useState('')
   const [bio, setBio] = useState('')
   const [banniere, setBanniere] = useState<string | null>(null)
+  // Lot U : motif sélectionné mais pas encore appliqué (les flèches du clavier
+  // parcourent les choix sans rien enregistrer ; audit U).
+  const [motifChoisi, setMotifChoisi] = useState<MotifAvatar | null>(null)
   const [themeProfil, setThemeProfil] = useState<'personae' | 'banniere'>('personae')
   const [visibilite, setVisibilite] = useState<Visibilite>('prive')
   const [gouts, setGouts] = useState<Gouts>({ types: [], genres: [] })
@@ -74,6 +78,63 @@ export default function PageReglages() {
     }
   }
 
+  /** Lot U : appel immédiat (pas de bouton « Enregistrer ») pour l'avatar. */
+  async function changerAvatar(appel: () => Promise<Utilisateur>, message: string) {
+    setEnCours('avatar')
+    try {
+      setMoi(await appel())
+      window.dispatchEvent(new Event(EVENEMENT_COMPTE))
+      annoncer(message)
+    } catch (e) {
+      annoncer((e as ErreurApi).message)
+    } finally {
+      setEnCours(null)
+    }
+  }
+
+  /** La photo est réduite ici (512 px, recadrée au centre) avant l'envoi ; le
+   * serveur la réencode de toute façon à 256 px, sans métadonnées. */
+  async function importerPhoto(fichier: File) {
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(fichier.type)) {
+      annoncer('Format refusé : choisissez une image PNG, JPEG ou WebP.')
+      return
+    }
+    if (fichier.size > 20 * 1024 * 1024) {
+      annoncer('Image trop lourde (20 Mo au plus avant réduction).')
+      return
+    }
+    let donnees: string
+    try {
+      const image = await createImageBitmap(fichier)
+      const cote = Math.min(image.width, image.height)
+      const toile = document.createElement('canvas')
+      toile.width = toile.height = Math.min(512, cote)
+      toile
+        .getContext('2d')!
+        .drawImage(
+          image,
+          (image.width - cote) / 2,
+          (image.height - cote) / 2,
+          cote,
+          cote,
+          0,
+          0,
+          toile.width,
+          toile.height,
+        )
+      image.close()
+      donnees = toile.toDataURL('image/webp', 0.9)
+      if (!donnees.startsWith('data:image/webp')) donnees = toile.toDataURL('image/png')
+    } catch {
+      annoncer('Image illisible.')
+      return
+    }
+    await changerAvatar(
+      () => api.put<Utilisateur>('/moi/avatar/image', { donnees }),
+      'Photo de profil importée.',
+    )
+  }
+
   if (nonConnecte) {
     return (
       <EtatVide
@@ -101,6 +162,97 @@ export default function PageReglages() {
           Enregistrés sur votre compte : ils vous suivent sur tous vos appareils.
         </p>
       </header>
+
+      {/* --- Photo de profil (lot U) ---------------------------------------- */}
+      <Section
+        titre="Photo de profil"
+        id="avatar"
+        description="Elle est visible là où votre profil l'est : par tout le monde s'il est public, par vous seul s'il est privé (les autres voient alors un motif par défaut)."
+      >
+        <div className="flex flex-wrap items-center" style={{ gap: 'var(--space-5)' }}>
+          <Avatar utilisateurId={moi.id} avatar={moi.avatar} taille={96} />
+          <div className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
+            <label
+              className="entete-connexion bouton-fichier self-start"
+              data-occupe={enCours === 'avatar' || undefined}
+            >
+              Importer une image
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                disabled={enCours === 'avatar'}
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (f) void importerPhoto(f)
+                }}
+              />
+            </label>
+            {moi.avatar.image_version && (
+              <button
+                type="button"
+                className="badge-epingler self-start"
+                disabled={enCours === 'avatar'}
+                onClick={() =>
+                  changerAvatar(() => api.delete<Utilisateur>('/moi/avatar'), 'Photo supprimée : motif par défaut.')
+                }
+              >
+                Supprimer la photo
+              </button>
+            )}
+            <p className="reglage-note" style={{ marginTop: 0, maxWidth: 420 }}>
+              PNG, JPEG ou WebP. N'importez que votre propre photo ou une image que vous avez le droit
+              d'utiliser. Elle est recadrée au centre et réduite à 256 px ; le lieu, l'appareil et la date
+              qu'elle contient sont effacés.
+            </p>
+          </div>
+        </div>
+        <fieldset aria-busy={enCours === 'avatar'}>
+          <legend className="reglage-legende">Ou un motif Personae</legend>
+          <div className="avatar-choix">
+            {ORDRE_MOTIFS.map((m: MotifAvatar) => (
+              <label key={m}>
+                <input
+                  type="radio"
+                  name="avatar_motif"
+                  className="sr-only"
+                  checked={(motifChoisi ?? (moi.avatar.image_version ? null : moi.avatar.motif)) === m}
+                  onChange={() => setMotifChoisi(m)}
+                />
+                <span className="avatar-pastille">
+                  <MotifAvatarSvg motif={m} taille={56} />
+                </span>
+                <span className="sr-only">{MOTIFS[m].nom}</span>
+              </label>
+            ))}
+          </div>
+          {motifChoisi && (moi.avatar.image_version || motifChoisi !== moi.avatar.motif) && (
+            <div className="flex flex-wrap items-center" style={{ gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+              <button
+                type="button"
+                className="entete-connexion"
+                disabled={enCours === 'avatar'}
+                onClick={() =>
+                  changerAvatar(
+                    () => api.put<Utilisateur>('/moi/avatar', { motif: motifChoisi }),
+                    moi.avatar.image_version
+                      ? `Motif « ${MOTIFS[motifChoisi].nom} » choisi ; la photo a été supprimée.`
+                      : `Motif « ${MOTIFS[motifChoisi].nom} » choisi.`,
+                  ).then(() => setMotifChoisi(null))
+                }
+              >
+                {moi.avatar.image_version ? 'Remplacer ma photo par ce motif' : 'Utiliser ce motif'}
+              </button>
+              {moi.avatar.image_version && (
+                <span className="reglage-note" style={{ marginTop: 0 }}>
+                  Votre photo sera supprimée.
+                </span>
+              )}
+            </div>
+          )}
+        </fieldset>
+      </Section>
 
       {/* --- Profil et visibilité ------------------------------------------ */}
       <Section titre="Profil" id="profil">

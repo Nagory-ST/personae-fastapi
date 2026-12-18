@@ -7,7 +7,7 @@
   "users": [
     { "slug": "alexandre", "pseudo": "Alexandre", "email": "alexandre@example.org",
       "display_name": "Alexandre", "is_superadmin": true,
-      "visibilite": "public", "banniere_genre": "science-fiction",
+      "visibilite": "public", "banniere_genre": "science-fiction", "avatar": "masque",
       "gouts": { "types": ["film", "book"], "genres": ["science-fiction", "drame"] },
       "bio": "Je note surtout pour me souvenir de ce que j'ai pensé sur le moment. Films et romans, à parts égales." },
     { "slug": "margaux", "pseudo": "Margaux", "email": "margaux@example.org",

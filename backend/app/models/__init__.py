@@ -30,11 +30,20 @@ from app.models.sourcing import (
     Report,
     WorkFieldOverride,
 )
-from app.models.user import AppUser, BadgeEpingle, ErasureLog, Qualification, UserConsent, Vitrine
+from app.models.user import (
+    AppUser,
+    AvatarImage,
+    BadgeEpingle,
+    ErasureLog,
+    Qualification,
+    UserConsent,
+    Vitrine,
+)
 
 __all__ = [
     "AdminActionLog",
     "AppUser",
+    "AvatarImage",
     "BadgeEpingle",
     "CollectionEntry",
     "Credit",

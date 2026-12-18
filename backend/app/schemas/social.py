@@ -58,6 +58,33 @@ class Gouts(Base):
     genres: list[Annotated[str, Field(max_length=50)]] = Field(default_factory=list, max_length=10)
 
 
+MotifAvatar = Literal[
+    "masque", "bobine", "plume", "vinyle", "clap", "loupe", "lune", "coeur", "casque", "camera"
+]
+
+
+class AvatarOut(Base):
+    """Lot U. `motif` est toujours rempli (repli quand il n'y a pas de photo) ;
+    `image_version` n'est rempli que si une photo est visible par qui regarde."""
+
+    motif: MotifAvatar
+    image_version: str | None = None
+
+
+class AvatarChoixIn(Base):
+    motif: MotifAvatar
+
+
+class MotifModerationIn(Base):
+    motif: str = Field(min_length=3, max_length=500)
+
+
+class AvatarImageIn(Base):
+    # Data URL d'une image déjà réduite par le navigateur (512 px) ; le
+    # serveur la réencode quoi qu'il arrive. 3 Mo de texte ≈ 2 Mo d'image.
+    donnees: str = Field(max_length=3_000_000)
+
+
 class UtilisateurOut(Base):
     """Le compte connecté, pour LUI-MÊME (session) : jamais servi à un tiers."""
 
@@ -70,6 +97,7 @@ class UtilisateurOut(Base):
     banniere_genre: str | None = None
     reglages: Reglages = Field(default_factory=Reglages)
     gouts: Gouts = Field(default_factory=Gouts)
+    avatar: AvatarOut = Field(validation_alias="avatar_vue")
 
 
 class ProfilModifIn(Base):
@@ -162,6 +190,7 @@ class ProfilOut(Base):
     visibilite: Literal["prive", "public"] = "prive"
     banniere_genre: str | None = None
     theme_profil: Literal["personae", "banniere"] = "personae"
+    avatar: AvatarOut
     bio: str | None = None
     nb_avis: int = 0
     nb_collection: int = 0

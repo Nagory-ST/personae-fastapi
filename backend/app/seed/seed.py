@@ -72,6 +72,7 @@ INSTANT = datetime(2026, 8, 30, 0, 0, 0, tzinfo=UTC)
 # `alembic_version` n'y figure pas : le seed ne touche pas au versionnement
 # du schéma, il ne charge que des données.
 TABLES_A_VIDER = [
+    "avatar_image",
     "vitrine",
     "badge_epingle",
     "qualification",
@@ -346,6 +347,7 @@ async def charger_communaute(
                 # tout compte sans mention explicite reste privé (défaut).
                 visibilite=u.get("visibilite", "prive"),
                 banniere_genre=u.get("banniere_genre"),
+                avatar=u.get("avatar"),
                 gouts=u.get("gouts", {}),
                 # Valeurs par défaut écrites en entier : un test (ou une démo) qui
                 # change l'affichage puis revient aux défauts retrouve l'état exact.
@@ -486,8 +488,11 @@ async def empreinte(session: AsyncSession) -> str:
             # Lot P : réglages, goûts et visibilité font partie de l'état. Un test
             # qui les modifie sans les remettre change l'empreinte — c'est voulu.
             "SELECT id, email, pseudo, password_hash, display_name, bio, visibilite,"
-            " banniere_genre, reglages::text, gouts::text FROM app_user ORDER BY id",
+            " banniere_genre, reglages::text, gouts::text, avatar, avatar_version"
+            " FROM app_user ORDER BY id",
         ),
+        # Lot U : une photo importée par un test et non retirée change l'empreinte.
+        ("avatar_image", "SELECT user_id, empreinte FROM avatar_image ORDER BY user_id"),
         (
             "review",
             "SELECT id, user_id, work_id, rating, body, created_at FROM review ORDER BY id",

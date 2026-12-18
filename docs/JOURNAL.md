@@ -167,3 +167,17 @@
 - AUDIT : `border-bottom` sur un bloc arrondi suit l'arrondi → filet en `box-shadow: inset`.
 - AUDIT : `--encre-theme` posé deux fois (conteneur et `<html>`) → seul le hook le pose.
 - **Piège transverse : une règle qui doit battre une règle en `@layer` doit rester hors couche ; la ranger dans une couche la désactive sans erreur. Le dire en commentaire.**
+
+## 18/12/2026 — lot U (avatar du compte)
+- Demande de Kévin : un rond pour une image sur le profil, des images par défaut proposées, l'import d'une image, et l'image en haut de l'application. **Renverse la décision du lot P « aucune image téléversée »** : consigné au CDC (RG-27 révisée, registre §6bis) et dans RELECTURE-FACTUELLE.
+- Références (§7 bis, non republiées) : membres Letterboxd (rond, aplat par défaut), identicon GitHub (motif tiré de l'identifiant), profils Mastodon, Bluesky, Steam, Behance (avatar qui chevauche la bannière).
+- Livré : colonnes `avatar` / `avatar_version` (contrainte), table `avatar_image` (cascade), suppression de `avatar_path` (jamais utilisée) ; service `avatar.py` (data URL → Pillow sur les seuls décodeurs PNG/JPEG/WebP, refus au-delà de 2048² px avant décodage, `exif_transpose`, recadrage, WebP 256 px sans EXIF/ICC/XMP, un décodage à la fois hors boucle) ; routes `/moi/avatar`, `/moi/avatar/image`, `/users/{id}/avatar` (visibilité du profil, ETag, `no-cache`, `no-store` si privé), `/admin/users/{id}/avatar` (motif dans le corps, journal) ; middleware de taille de corps + `request_body` dans Caddy ; front : `Avatar.tsx` (10 motifs), en-tête, profil, réglages (import réduit à 512 px dans le navigateur, motif appliqué par un bouton).
+- Preuves [PROUVÉ 18/12] : pytest vert (13 du lot) ; défauts injectés détectés ; E2E 122/122 aux 4 largeurs, 3 passages de suite ; migration up/down/up + alembic check ; contrastes 149 paires ; **nouvelle empreinte `549968e4…`**. Captures profil, en-tête, réglages à 1440 et 375.
+- **Conditions d'ouverture (BLOQUANT, registre CDC §6bis)** : signalement d'une photo + file de modération, information du titulaire, clause CGU sur les droits de l'image, registre RGPD + politique de confidentialité, photo dans l'export, rétention des sauvegardes, compteur d'imports partagé si plusieurs workers.
+
+## Erreurs → cause → solution (lot U)
+- Le classement échouait une fois sur trois au banc → la réponse du mois arrivait après celle de « Depuis le début » et l'écrasait (course dans la page, lot K) → réponse périmée ignorée dans l'effet ; test qui attend le bouton pressé puis la bonne liste. **Piège transverse : tout `useEffect` qui charge selon un paramètre doit ignorer la réponse périmée (garde dans le nettoyage).** Même motif encore présent dans Explorer et Collection (filtres) : à vérifier.
+- AUDIT : Pillow appelé dans un `async def` bloquait toute l'API (6300² px = +450 Mo) → `run_in_threadpool` sous sémaphore, bornes calées sur ce que le front envoie. **Piège transverse.**
+- AUDIT : la limite de corps de 64 Ko du doc 02 n'avait jamais été posée → Caddy + middleware API.
+- AUDIT : les flèches du clavier supprimaient la photo (enregistrement au `onChange` des radios) → choix puis bouton explicite.
+- Ruff reformate les fichiers après écriture : un remplacement de texte fait ensuite peut ne rien trouver sans erreur (migration restée sans la contrainte) → relire le fichier après chaque remplacement scripté.

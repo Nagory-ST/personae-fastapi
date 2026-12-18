@@ -19,6 +19,7 @@ import { critere, MedailleBadge } from '@/components/Badge'
 import { Etagere, Generique } from '@/components/Gouts'
 import { useHalo } from '@/components/Halo'
 import { Icon } from '@/components/Icon'
+import { Avatar } from '@/components/Avatar'
 import { Banniere } from '@/components/Banniere'
 import { couleursGenre } from '@/components/Jaquette'
 import { useTitrePage } from '@/components/Navigation'
@@ -45,7 +46,14 @@ export default function PageProfil() {
   if (!profil) return <EtatChargement lignes={3} />
 
   const nom = profil.display_name ?? profil.pseudo
-  const bandeau = <Banniere genre={profil.banniere_genre} />
+  // Lot U : l'avatar chevauche le coin bas gauche de la bannière, laissé vide
+  // par les motifs pour lui.
+  const bandeau = (
+    <div className="profil-tete">
+      <Banniere genre={profil.banniere_genre} />
+      <Avatar utilisateurId={profil.id} avatar={profil.avatar} taille={96} className="profil-avatar" />
+    </div>
+  )
   // Lot T : thème assorti à la bannière, choisi par le titulaire. Les accents
   // (chiffres, titres de section, liens, filets) prennent l'encre du genre ;
   // le fond, le texte et le métal des badges ne changent pas.

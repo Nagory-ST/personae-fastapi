@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import utilisateur_optionnel
 from app.db import get_session
 from app.models import (
-    Vitrine,
     AppUser,
     CollectionEntry,
     Credit,
@@ -20,14 +19,15 @@ from app.models import (
     Genre,
     Person,
     Review,
+    Vitrine,
     Work,
     WorkGenre,
     WorkType,
 )
 from app.schemas.catalog import RelationOut, WorkDetailOut
 from app.schemas.common import GenreOut, PersonBrefOut, SourceOut, WorkBrefOut
-from app.services import profil as profil_service
 from app.services import catalogue, notation
+from app.services import profil as profil_service
 
 router = APIRouter(tags=["catalogue"])
 

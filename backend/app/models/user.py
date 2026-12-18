@@ -16,6 +16,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     PrimaryKeyConstraint,
     SmallInteger,
     String,
@@ -29,6 +30,10 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 from app.models.base import Timestamps, UUIDPrimaryKey
+
+# Valeurs permises de `app_user.avatar` (lot U) : les motifs du service, et « image ».
+AVATARS = ("masque", "bobine", "plume", "vinyle", "clap", "loupe", "lune", "coeur", "casque", "camera", "image")
+AVATARS_SQL = ", ".join(f"'{a}'" for a in AVATARS)
 
 
 class AppUser(UUIDPrimaryKey, Timestamps, Base):
@@ -46,9 +51,6 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     display_name: Mapped[str | None] = mapped_column(String(100))
     bio: Mapped[str | None] = mapped_column(Text)
-    # Chemin local uniquement : jamais une URL externe, qui ferait fuiter
-    # l'IP des visiteurs vers un tiers (même logique que D-19 révisée).
-    avatar_path: Mapped[str | None] = mapped_column(String(255))
     # `server_default` et pas seulement `default` : `default` n'est appliqué
     # que par l'ORM. Sans valeur côté base, tout INSERT direct échoue — donc
     # le seed du jeu de démo, les migrations de données et le SQL d'exploitation.
@@ -65,8 +67,9 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
     visibilite: Mapped[str] = mapped_column(
         String(10), nullable=False, server_default=text("'prive'"), default="prive"
     )
-    # Genre dont le profil emprunte la couleur et le motif. Aucune image
-    # téléversée : pas de modération d'images ni de droit à l'image à gérer.
+    # Genre dont le profil emprunte la couleur et le motif. (Lot P : « aucune
+    # image téléversée » ; décision renversée par Kévin le 18/12 pour l'avatar,
+    # lot U — voir `avatar` ci-dessous et le GATE PRODUCTION.)
     banniere_genre: Mapped[str | None] = mapped_column(String(50))
     # Réglages d'affichage (échelle, mouvement, densité) et goûts déclarés
     # (domaines, genres). Côté serveur : ils suivent le compte d'un appareil
@@ -78,12 +81,27 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
         JSONB, nullable=False, server_default=text("'{}'::jsonb"), default=dict
     )
 
+    # --- Avatar (lot U, 18/12/2026, demande de Kévin) -------------------------
+    # None = motif par défaut (tiré de l'identifiant) ; un code de motif dessiné ;
+    # ou « image » = photo importée, rangée dans `avatar_image`. La version
+    # (empreinte du fichier) entre dans l'URL de l'image pour casser le cache.
+    avatar: Mapped[str | None] = mapped_column(String(30))
+    avatar_version: Mapped[str | None] = mapped_column(String(16))
+
     reviews: Mapped[list["Review"]] = relationship(  # noqa: F821
         back_populates="user", cascade="all, delete-orphan"
     )
 
+    @property
+    def avatar_vue(self) -> dict:
+        """Ce que voit le titulaire (session) : son choix, ou le motif par défaut."""
+        from app.services.avatar import vue_avatar
+
+        return vue_avatar(self, visible=True)
+
     __table_args__ = (
         CheckConstraint("visibilite IN ('prive', 'public')", name="ck_app_user_visibilite"),
+        CheckConstraint(f"avatar IS NULL OR avatar IN ({AVATARS_SQL})", name="ck_app_user_avatar"),
         # Unicité insensible à la casse : « Kevin » et « kevin » sont le même
         # pseudo. Un index fonctionnel unique, pas une contrainte de colonne.
         Index("uq_app_user_email_lower", func.lower(email), unique=True),
@@ -203,3 +221,19 @@ class Qualification(Base):
     premiere_fois: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     __table_args__ = (PrimaryKeyConstraint("user_id", "work_id", name="pk_qualification"),)
+
+
+class AvatarImage(Base):
+    """Photo de profil importée (lot U) : WebP 256 × 256 réencodé par le serveur,
+    sans métadonnées. Une par compte ; effacée avec lui (cascade)."""
+
+    __tablename__ = "avatar_image"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True
+    )
+    webp: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    empreinte: Mapped[str] = mapped_column(String(16), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -333,13 +333,67 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     b.check("3 badges épinglés sur 5" in texte(p), "retirer un badge")
     p.goto(URL + "classement")
     attendre(p)
+    # Attendre la liste chargée APRÈS le changement de période (bouton pressé,
+    # puis lignes) : sans ça, le test lisait parfois la liste du mois en cours
+    # de remplacement (instable, lot U).
+    p.locator(".classement-ligne").first.wait_for()
     p.get_by_role("button", name="Depuis le début").click()
-    p.locator(".classement-ligne").nth(1).wait_for()
+    p.locator("button[aria-pressed='true']", has_text="Depuis le début").wait_for()
+    try:
+        p.wait_for_function(
+            "() => { const l = [...document.querySelectorAll('.classement-ligne')].map((e) => e.innerText);"
+            " return l.length === 2 && l[0].includes('Alexandre (vous)') && l[1].includes('Margaux') }",
+            timeout=5000,
+        )
+    except Exception:
+        pass
     lignes = p.locator(".classement-ligne").all_inner_texts()
-    b.check(len(lignes) == 2 and "Alexandre (vous)" in lignes[0] and "Margaux" in lignes[1], "classement : soi + amis mutuels")
+    b.check(
+        len(lignes) == 2 and "Alexandre (vous)" in lignes[0] and "Margaux" in lignes[1],
+        f"classement : soi + amis mutuels {lignes}",
+    )
     p.goto(URL + "reglages")
     attendre(p)
     b.check(p.get_by_role("heading", name="Classement entre amis").is_visible(), "réglage du classement présent")
+    # Lot U — avatar : motif choisi, photo importée (réencodée), retour au motif du jeu.
+    import struct
+    import zlib
+
+    def png(l: int, h: int) -> bytes:
+        ligne = b"\x00" + b"\xc8\x78\x3c" * l
+        corps = zlib.compress(ligne * h)
+        bloc = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+        return b"\x89PNG\r\n\x1a\n" + bloc(b"IHDR", struct.pack(">IIBBBBB", l, h, 8, 2, 0, 0, 0)) + bloc(b"IDAT", corps) + bloc(b"IEND", b"")
+
+    # Au clavier, les flèches parcourent les motifs sans rien enregistrer (audit U).
+    p.locator(".avatar-choix label", has_text="Bobine de film").click()
+    p.keyboard.press("ArrowRight")
+    p.wait_for_timeout(400)
+    motif = p.evaluate("fetch('/api/auth/session').then((r) => r.json()).then((u) => u.avatar.motif)")
+    b.check(motif == "masque", f"avatar : parcourir les motifs n'enregistre rien ({motif})")
+    p.locator(".avatar-choix label", has_text="Disque vinyle").click()
+    p.get_by_role("button", name="Utiliser ce motif").click()
+    p.get_by_role("status").get_by_text("Disque vinyle").wait_for()
+    b.check(p.locator("a.entete-compte .avatar svg").count() == 1, "avatar : motif dans l'en-tête")
+    p.locator("section[aria-labelledby='titre-avatar'] input[type=file]").set_input_files(
+        files=[{"name": "photo.png", "mimeType": "image/png", "buffer": png(300, 200)}]
+    )
+    p.get_by_role("status").get_by_text("Photo de profil importée").wait_for()
+    entete_img = p.locator("a.entete-compte .avatar img")
+    entete_img.wait_for()
+    b.check(
+        p.evaluate("(i) => i.complete && i.naturalWidth === 256", entete_img.element_handle()),
+        "avatar : photo réencodée à 256 px, affichée dans l'en-tête",
+    )
+    p.goto(profil_url)
+    attendre(p)
+    b.check(p.locator(".profil-avatar img").count() == 1, "avatar : photo sur le profil")
+    p.goto(URL + "reglages")
+    attendre(p)
+    p.locator(".avatar-choix label", has_text="Masque de théâtre").click()
+    p.get_by_role("button", name="Remplacer ma photo par ce motif").click()
+    p.get_by_role("status").get_by_text("la photo a été supprimée").wait_for()
+    b.check(p.locator("a.entete-compte .avatar img").count() == 0, "avatar : retour au motif, photo supprimée")
     # Lot T — appliquer le thème assorti, le voir sur le profil, revenir au défaut.
     p.get_by_role("radio", name="Assorti à ma bannière").check()
     p.locator("section", has=p.get_by_role("heading", name="Profil")).get_by_role("button", name="Enregistrer").click()

@@ -10,8 +10,20 @@
 }
 
 :8080 {
-	# L'API d'abord : la règle la plus spécifique gagne.
+	# Lot U (audit) : corps bornés au proxy, avant l'API. L'import d'avatar
+	# d'abord (3 Mo), puis tout le reste de l'API (64 Ko, doc 02).
+	handle /api/moi/avatar/image {
+		request_body {
+			max_size 3MB
+		}
+		reverse_proxy api:8000
+	}
+
+	# L'API ensuite : la règle la plus spécifique gagne.
 	handle /api/* {
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy api:8000
 	}
 

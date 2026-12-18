@@ -16,9 +16,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import utilisateur_courant
 from app.db import get_session
-from app.models import AppUser, BadgeEpingle, Genre, Vitrine, Work, WorkType
+from app.models import (
+    AppUser,
+    AvatarImage,
+    BadgeEpingle,
+    Genre,
+    Vitrine,
+    Work,
+    WorkType,
+)
 from app.schemas.common import WorkBrefOut
 from app.schemas.social import (
+    AvatarChoixIn,
+    AvatarImageIn,
     BadgeOut,
     ClassementOut,
     Gouts,
@@ -27,6 +37,7 @@ from app.schemas.social import (
     SuggestionOut,
     UtilisateurOut,
 )
+from app.services import avatar as avatar_service
 from app.services import badges, catalogue, profil
 
 router = APIRouter(prefix="/moi", tags=["moi"])
@@ -267,3 +278,59 @@ async def mon_classement(
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> ClassementOut:
     return ClassementOut(**await badges.classement(session, utilisateur, periode))
+
+
+# --- Avatar (lot U) ----------------------------------------------------------
+
+
+@router.put("/avatar", response_model=UtilisateurOut)
+async def choisir_motif(
+    donnees: AvatarChoixIn,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> AppUser:
+    """Choisir un motif dessiné. Une photo importée est alors SUPPRIMÉE, pas
+    seulement masquée : on ne garde pas une image qui ne sert plus."""
+    await session.execute(delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id))
+    utilisateur.avatar = donnees.motif
+    utilisateur.avatar_version = None
+    await session.commit()
+    return utilisateur
+
+
+@router.put("/avatar/image", response_model=UtilisateurOut)
+async def importer_image(
+    donnees: AvatarImageIn,
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> AppUser:
+    if not avatar_service.import_permis(utilisateur.id):
+        raise HTTPException(status_code=429, detail="Trop d'imports d'image. Réessayez dans une heure.")
+    try:
+        webp, empreinte = await avatar_service.normaliser_async(donnees.donnees)
+    except avatar_service.ImageRefusee as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    image = await session.get(AvatarImage, utilisateur.id)
+    if image is None:
+        session.add(AvatarImage(user_id=utilisateur.id, webp=webp, empreinte=empreinte))
+    else:
+        image.webp = webp
+        image.empreinte = empreinte
+        image.updated_at = func.now()
+    utilisateur.avatar = "image"
+    utilisateur.avatar_version = empreinte
+    await session.commit()
+    return utilisateur
+
+
+@router.delete("/avatar", response_model=UtilisateurOut)
+async def retirer_avatar(
+    session: AsyncSession = Depends(get_session),
+    utilisateur: AppUser = Depends(utilisateur_courant),
+) -> AppUser:
+    """Revenir au motif par défaut ; la photo éventuelle est supprimée."""
+    await session.execute(delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id))
+    utilisateur.avatar = None
+    utilisateur.avatar_version = None
+    await session.commit()
+    return utilisateur

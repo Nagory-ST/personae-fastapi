@@ -91,6 +91,21 @@ export type Reglages = {
 
 export type Gouts = { types: string[]; genres: string[] }
 
+export type MotifAvatar =
+  | 'masque'
+  | 'bobine'
+  | 'plume'
+  | 'vinyle'
+  | 'clap'
+  | 'loupe'
+  | 'lune'
+  | 'coeur'
+  | 'casque'
+  | 'camera'
+
+/** Lot U : `motif` toujours rempli ; `image_version` si une photo est visible. */
+export type Avatar = { motif: MotifAvatar; image_version: string | null }
+
 export type Visibilite = 'prive' | 'public'
 
 export type Utilisateur = {
@@ -103,6 +118,7 @@ export type Utilisateur = {
   banniere_genre: string | null
   reglages: Reglages
   gouts: Gouts
+  avatar: Avatar
 }
 
 export type StatsGouts = {
@@ -124,6 +140,7 @@ export type Profil = {
   visibilite: Visibilite
   banniere_genre: string | null
   theme_profil: 'personae' | 'banniere'
+  avatar: Avatar
   bio: string | null
   nb_avis: number
   nb_collection: number

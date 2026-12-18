@@ -666,7 +666,7 @@ erDiagram
         string password_hash "bcrypt, jamais expose"
         string display_name
         text bio "max 500 car, texte brut"
-        string avatar_path "chemin local, jamais URL externe"
+        string avatar "motif dessiné ou image (lot U ; avatar_path supprimée)"
         bool is_active "false = desactive par admin"
         bool is_superadmin
         datetime created_at
@@ -1287,7 +1287,7 @@ Trois points de conception visibles dans ce payload :
   "status": "publie",
   "like_count": 0,
   "liked_by_me": false,
-  "author": { "id": "9f0e...", "pseudo": "kevin", "avatar_path": "/media/avatars/9f0e.webp" },
+  "author": { "id": "9f0e...", "pseudo": "kevin", "avatar": { "motif": "masque", "image_version": null } },
   "created_at": "2026-08-19T14:05:00Z",
   "updated_at": "2026-08-19T14:05:00Z"
 }

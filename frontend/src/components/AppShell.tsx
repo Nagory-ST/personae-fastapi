@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { appliquerReglages, EVENEMENT_COMPTE, signature } from '@/lib/reglages'
 import type { Source, Utilisateur } from '@/lib/types'
+import { Avatar } from './Avatar'
 import { Icon, type NomIcone } from './Icon'
 import { LogoAvecNom } from './Logo'
 import { FournisseurAnnonces } from './Toast'
@@ -168,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="entete-compte"
                     aria-current={chemin.startsWith(`/profil/${utilisateur.id}`) ? 'page' : undefined}
                   >
-                    <Icon nom="profile" taille={18} />
+                    <Avatar utilisateurId={utilisateur.id} avatar={utilisateur.avatar} taille={28} />
                     <span className="hidden sm:inline">
                       {utilisateur.display_name ?? utilisateur.pseudo}
                     </span>

@@ -150,4 +150,4 @@
 - **Les synopsis et les biographies** sont rédigés pour Personae (RG-27), jamais copiés.
   Leur exactitude relève du même contrôle : ils décrivent des œuvres réelles.
 - **Les avis et les comptes sont fictifs** : rien à vérifier, ils n'engagent personne.
-- **Aucune photo de personne** n'est stockée (droit à l'image) — contrôlé automatiquement.
+- **Aucune photo de personne dans le jeu de démo** (droit à l'image). Depuis le lot U (18/12/2026), un compte peut importer sa propre photo d'avatar : ce n'est plus vrai de l'application, seulement des données de démonstration (aucune photo n'y est fournie). Conditions avant ouverture : registre du CDC §6bis.
