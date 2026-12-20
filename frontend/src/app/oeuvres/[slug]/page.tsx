@@ -76,7 +76,9 @@ export default function PageFicheOeuvre() {
       // reconstituée côté navigateur qui pourrait diverger.
       recharger()
     } catch (e) {
-      setErreur((e as ErreurApi).message)
+      // Annoncé : `erreur` ne s'affiche qu'avant le chargement de la fiche
+      // (audit du lot W : le refus 429 « trop d'avis par heure » restait muet).
+      annoncer((e as ErreurApi).message)
     } finally {
       setEnregistrement(false)
     }
@@ -113,12 +115,12 @@ export default function PageFicheOeuvre() {
             else await api.delete(`/works/${slug}/collection`)
             await recharger()
           } catch (e) {
-            setErreur((e as ErreurApi).message)
+            annoncer((e as ErreurApi).message)
           }
         },
       )
     } catch (e) {
-      setErreur((e as ErreurApi).message)
+      annoncer((e as ErreurApi).message)
     } finally {
       setOccupe(false)
     }
@@ -140,7 +142,7 @@ export default function PageFicheOeuvre() {
             else await api.delete(`/moi/vitrine/${slug}`)
             await recharger()
           } catch (e) {
-            setErreur((e as ErreurApi).message)
+            annoncer((e as ErreurApi).message)
           }
         },
       )
@@ -164,7 +166,7 @@ export default function PageFicheOeuvre() {
             await api.post('/annulations', { jeton })
             await recharger()
           } catch (e) {
-            setErreur((e as ErreurApi).message)
+            annoncer((e as ErreurApi).message)
           }
         })
       }
@@ -172,7 +174,7 @@ export default function PageFicheOeuvre() {
       // affichée est celle que la base recalcule sans cet avis.
       recharger()
     } catch (e) {
-      setErreur((e as ErreurApi).message)
+      annoncer((e as ErreurApi).message)
     } finally {
       setEnregistrement(false)
     }

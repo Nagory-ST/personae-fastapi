@@ -296,18 +296,22 @@ export function EnTeteSection({
   titre,
   description,
   lien,
+  niveau = 2,
 }: {
   titre: string
   description?: string | null
   lien?: { href: string; libelle: string }
+  /** 3 : section placée sous un titre de groupe (page des badges, lot W). */
+  niveau?: 2 | 3
 }) {
+  const Titre = niveau === 3 ? 'h3' : 'h2'
   return (
     <div
       className="flex items-baseline justify-between"
       style={{ marginBottom: 'var(--space-4)' }}
     >
       <div>
-        <h2 style={{ fontSize: 'var(--text-title)', fontWeight: 700 }}>{titre}</h2>
+        <Titre style={{ fontSize: 'var(--text-title)', fontWeight: 700 }}>{titre}</Titre>
         {description && (
           <p
             style={{

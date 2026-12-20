@@ -40,6 +40,8 @@ PAIRES = [
     ("--badge-bronze", "--color-surface", "badge bronze sur surface", 4.5),
     ("--badge-argent", "--color-surface", "badge argent sur surface", 4.5),
     ("--badge-or", "--color-surface", "badge or sur surface", 4.5),
+    ("--badge-platine", "--color-bg", "badge platine sur fond", 4.5),
+    ("--badge-platine", "--color-surface", "badge platine sur surface", 4.5),
     ("--genre-science-fiction-encre", "--genre-science-fiction-fond", "encre science-fiction sur couverture", 4.5),
     ("--color-text", "--genre-science-fiction-fond", "titre sur couverture science-fiction", 4.5),
     ("--genre-fantasy-encre", "--genre-fantasy-fond", "encre fantasy sur couverture", 4.5),

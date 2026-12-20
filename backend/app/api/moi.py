@@ -169,14 +169,17 @@ async def desepingler(
     # heurterait l'unicité (user, position) au passage.
     restantes = (
         await session.execute(
-            select(Vitrine.work_id)
+            select(Vitrine.work_id, Vitrine.created_at)
             .where(Vitrine.user_id == utilisateur.id)
             .order_by(Vitrine.position)
         )
-    ).scalars().all()
+    ).all()
     await session.execute(delete(Vitrine).where(Vitrine.user_id == utilisateur.id))
-    for i, work_id in enumerate(restantes, start=1):
-        session.add(Vitrine(user_id=utilisateur.id, work_id=work_id, position=i))
+    # La date d'épinglage suit l'œuvre (elle date le badge « Vitrine complète »).
+    for i, (work_id, depuis) in enumerate(restantes, start=1):
+        session.add(
+            Vitrine(user_id=utilisateur.id, work_id=work_id, position=i, created_at=depuis)
+        )
     await session.commit()
     return await _vitrine_out(session, utilisateur)
 

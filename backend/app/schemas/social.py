@@ -145,12 +145,20 @@ class BadgeOut(Base):
     palier: int
     nom: str
     obtenu_le: date | None = None
+    # Lot W : dessin (forme), niveau visuel 0 à 7 (rang), texte du critère,
+    # et chiffre affiché ou non (badges ponctuels).
+    forme: str
+    rang: int
+    critere: str
+    chiffre: bool
 
 
 class FamilleBadgesOut(Base):
-    domaine: str
+    domaine: str  # clé de la famille
     famille: str
-    compte: int  # œuvres terminées ET notées dans ce domaine
+    groupe: str
+    etat: bool  # badge d'état : se perd si la situation change
+    compte: int  # valeur actuelle du compteur de la famille
     badges: list[BadgeOut]
 
 

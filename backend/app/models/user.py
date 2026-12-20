@@ -169,6 +169,11 @@ class Vitrine(Base):
         UUID(as_uuid=True), ForeignKey("work.id", ondelete="CASCADE"), nullable=False
     )
     position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Lot W : date du badge « Vitrine complète ». Conservée quand les places
+    # sont renumérotées après un retrait.
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
     __table_args__ = (
         PrimaryKeyConstraint("user_id", "work_id", name="pk_vitrine"),

@@ -1152,6 +1152,9 @@
   .badge-medaille[data-metal='or'] {
     --metal: var(--badge-or);
   }
+  .badge-medaille[data-metal='platine'] {
+    --metal: var(--badge-platine);
+  }
   .badge-medaille:not([data-obtenu]) {
     --metal: var(--color-decor-muted);
   }
@@ -1174,6 +1177,13 @@
   }
   .badge-detail-trait {
     stroke-width: 2.1;
+  }
+  .badge-trait-fin {
+    stroke-width: 1.3;
+  }
+  .badge-cadre .badge-etoile {
+    fill: var(--metal);
+    stroke: none;
   }
   .badge-cadre path {
     stroke-width: 2;
@@ -1206,6 +1216,27 @@
   }
   .badge-medaille[data-obtenu] .badge-chiffre {
     fill: var(--metal);
+  }
+
+  /* Lot W : titres de groupe et sommaire de la page des badges. */
+  .badges-groupe {
+    font-family: var(--font-display);
+    font-size: calc(var(--text-title) * 1.3);
+    font-weight: 700;
+    color: var(--color-text-accent);
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: var(--space-2);
+    /* L'en-tête est collant : l'ancre du sommaire ne cache pas le titre dessous. */
+    scroll-margin-top: 96px;
+  }
+  .badges-sommaire {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    font-size: var(--text-meta);
+  }
+  .badges-sommaire-compte {
+    color: var(--color-text-secondary);
   }
 
   /* Grille des familles : pas de cartes, une ligne fine entre les badges. */

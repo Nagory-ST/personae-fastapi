@@ -204,17 +204,26 @@ export type Domaine = 'film' | 'serie' | 'book' | 'album'
 
 export type Badge = {
   code: string
-  domaine: Domaine
+  /** Clé de la famille : un domaine (« film »…) ou une famille du lot W (« explorateur »…). */
+  domaine: string
   famille: string
   palier: number
   nom: string
-  /** Jour (heure de Paris) de la N-ième première qualification ; null tant que non obtenu. */
+  /** Jour (heure de Paris) où le seuil a été atteint ; null tant que non obtenu. */
   obtenu_le: string | null
+  /** Lot W : dessin, niveau visuel 0 à 7, critère écrit, chiffre affiché ou non. */
+  forme: string
+  rang: number
+  critere: string
+  chiffre: boolean
 }
 
 export type FamilleBadges = {
-  domaine: Domaine
+  domaine: string
   famille: string
+  groupe: string
+  /** Badge d'état : suit la situation actuelle (amis, vitrine) et se perd si elle change. */
+  etat: boolean
   compte: number
   badges: Badge[]
 }

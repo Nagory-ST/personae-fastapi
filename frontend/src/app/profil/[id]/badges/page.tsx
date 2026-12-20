@@ -12,13 +12,18 @@
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { CarteBadge, critere } from '@/components/Badge'
+import { CarteBadge, resumeFamille } from '@/components/Badge'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { useTitrePage } from '@/components/Navigation'
 import { useAnnonce } from '@/components/Toast'
 import { api, type ErreurApi } from '@/lib/api'
-import type { Badge, Badges, Profil } from '@/lib/types'
+import type { Badge, Badges, FamilleBadges, Profil } from '@/lib/types'
+
+function ancre(groupe: string): string {
+  const sansAccents = groupe.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  return 'groupe-' + sansAccents.replace(/[^a-zA-Z]+/g, '-').replace(/-$/, '').toLowerCase()
+}
 
 export default function PageBadges() {
   const { id } = useParams<{ id: string }>()
@@ -69,6 +74,13 @@ export default function PageBadges() {
   if (!badges) return <EtatChargement lignes={3} />
 
   const codesEpingles = new Set(badges.epingles.map((b) => b.code))
+  // Lot W : familles rangées par groupe, dans l'ordre du catalogue.
+  const groupes: [string, FamilleBadges[]][] = []
+  for (const f of badges.familles) {
+    const dernier = groupes[groupes.length - 1]
+    if (dernier && dernier[0] === f.groupe) dernier[1].push(f)
+    else groupes.push([f.groupe, [f]])
+  }
   const plein = badges.epingles.length >= badges.epingles_max
 
   async function basculer(b: Badge) {
@@ -99,44 +111,68 @@ export default function PageBadges() {
           <Link href="/classement">Classement entre amis</Link>
         </p>
       )}
-      {badges.familles.map((f) => {
-        const nbObtenus = f.badges.filter((b) => b.obtenu_le).length
-        return (
-          <section key={f.domaine}>
-            <EnTeteSection
-              titre={f.famille}
-              description={`${nbObtenus} sur ${f.badges.length} · ${critere(f.domaine, f.compte)}`}
-            />
-            <ul className="badges-grille">
-              {f.badges.map((b) => {
-                const epingle = codesEpingles.has(b.code)
-                return (
-                  <CarteBadge
-                    key={b.code}
-                    badge={b}
-                    progression={f.compte}
-                    action={
-                      profil.est_moi && b.obtenu_le ? (
-                        <button
-                          type="button"
-                          className="badge-epingler"
-                          onClick={() => basculer(b)}
-                          // Plein : le bouton le dit, aucune requête ne part.
-                          disabled={occupe || (plein && !epingle)}
-                        >
-                          {epingle ? 'Retirer du profil' : plein ? 'Profil complet (5)' : 'Épingler sur le profil'}
-                          {/* Le nom du badge distingue les boutons pour un lecteur d'écran. */}
-                          <span className="sr-only"> : {b.nom}</span>
-                        </button>
-                      ) : null
-                    }
-                  />
-                )
-              })}
-            </ul>
-          </section>
-        )
-      })}
+      {groupes.length > 1 && (
+        <nav aria-label="Groupes de badges" className="badges-sommaire">
+          {groupes.map(([groupe, fams]) => (
+            <a key={groupe} href={`#${ancre(groupe)}`}>
+              {groupe}
+              <span className="badges-sommaire-compte">
+                {' '}
+                {fams.reduce((n, f) => n + f.badges.filter((b) => b.obtenu_le).length, 0)} sur{' '}
+                {fams.reduce((n, f) => n + f.badges.length, 0)}
+              </span>
+            </a>
+          ))}
+        </nav>
+      )}
+      {groupes.map(([groupe, fams]) => (
+        <section key={groupe} aria-labelledby={ancre(groupe)} className="flex flex-col" style={{ gap: 'var(--space-10)' }}>
+          <h2 id={ancre(groupe)} className="badges-groupe">
+            {groupe}
+          </h2>
+          {fams.map((f) => {
+            const nbObtenus = f.badges.filter((b) => b.obtenu_le).length
+            return (
+              <section key={f.domaine}>
+                <EnTeteSection
+                  niveau={3}
+                  titre={f.famille}
+                  description={`${nbObtenus} sur ${f.badges.length} · ${resumeFamille(f.domaine, f.compte)}${
+                    f.etat ? ' · suit la situation actuelle : se perd si elle change' : ''
+                  }`}
+                />
+                <ul className="badges-grille">
+                  {f.badges.map((b) => {
+                    const epingle = codesEpingles.has(b.code)
+                    return (
+                      <CarteBadge
+                        key={b.code}
+                        badge={b}
+                        progression={b.palier > 1 || b.chiffre ? f.compte : undefined}
+                        action={
+                          profil.est_moi && b.obtenu_le ? (
+                            <button
+                              type="button"
+                              className="badge-epingler"
+                              onClick={() => basculer(b)}
+                              // Plein : le bouton le dit, aucune requête ne part.
+                              disabled={occupe || (plein && !epingle)}
+                            >
+                              {epingle ? 'Retirer du profil' : plein ? 'Profil complet (5)' : 'Épingler sur le profil'}
+                              {/* Le nom du badge distingue les boutons pour un lecteur d'écran. */}
+                              <span className="sr-only"> : {b.nom}</span>
+                            </button>
+                          ) : null
+                        }
+                      />
+                    )
+                  })}
+                </ul>
+              </section>
+            )
+          })}
+        </section>
+      ))}
     </div>
   )
 }

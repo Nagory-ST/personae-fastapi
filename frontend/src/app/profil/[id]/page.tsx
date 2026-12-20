@@ -15,7 +15,7 @@ import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
-import { critere, MedailleBadge } from '@/components/Badge'
+import { MedailleBadge } from '@/components/Badge'
 import { Etagere, Generique } from '@/components/Gouts'
 import { useHalo } from '@/components/Halo'
 import { Icon } from '@/components/Icon'
@@ -144,7 +144,7 @@ export default function PageProfil() {
               <li key={b.code}>
                 <MedailleBadge badge={b} taille={88} />
                 <span>{b.nom}</span>
-                <span className="sr-only">{critere(b.domaine, b.palier)}</span>
+                <span className="sr-only">{b.critere}</span>
               </li>
             ))}
           </ul>

@@ -63,6 +63,12 @@ async def enregistrer(
     ).scalar_one_or_none()
 
     if avis is None:
+        # Lot W : un nombre borné d'avis CRÉÉS par heure (garde-fou des badges).
+        if not badges.avis_permis(utilisateur.id):
+            raise HTTPException(
+                status_code=429,
+                detail="Trop d'avis publiés en une heure. Réessayez un peu plus tard.",
+            )
         avis = Review(
             work_id=oeuvre.id,
             user_id=utilisateur.id,

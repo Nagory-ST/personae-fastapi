@@ -297,7 +297,7 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     # Lot K — badges épinglés, statistiques déplacées, page des badges, classement.
     epingles = p.locator(".badges-epingles li > span:not(.sr-only)").all_inner_texts()
     b.check(epingles == ["Carte d'abonnement", "Premier chapitre", "Épisode pilote"], f"badges épinglés : {epingles}")
-    b.check("4 obtenus sur 24" in texte(p), "profil : « 4 obtenus sur 24 »")
+    b.check("15 obtenus sur 56" in texte(p), "profil : « 15 obtenus sur 56 »")
     b.check(p.get_by_role("heading", name="Notes données").count() == 0, "profil allégé : plus d'histogramme des notes")
     # Lot T — bannière dessinée et thème (Alexandre : science-fiction, thème Personae).
     b.check(p.locator(".profil-banniere[data-genre='science-fiction'] path").count() >= 2, "bannière dessinée du genre")
@@ -317,11 +317,37 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     )
     p.goto(profil_url + "/badges")
     attendre(p)
-    b.check(p.get_by_role("heading", name="Cinéma").is_visible() and "2 sur 6" in texte(p), "page des badges : familles et compteurs")
     b.check(
-        p.locator(".badge-medaille").count() == 24 and p.locator(".badge-medaille .badge-cadre").count() == 8
-        and p.locator(".badge-medaille .badge-ampoules").count() == 4,
-        "badges : 24 dessins, cadre aux paliers 100 et 250, ampoules au 250",
+        p.get_by_role("heading", name="Cinéma").is_visible()
+        and "2 sur 8 · 11 films terminés et notés" in texte(p),
+        "page des badges : familles et compteurs",
+    )
+    b.check(
+        p.locator(".badge-medaille").count() == 56 and p.locator(".badge-medaille .badge-cadre").count() == 27
+        and p.locator(".badge-medaille .badge-ampoules").count() == 19,
+        "badges : 56 dessins, cadre dès le rang 4, ampoules dès le rang 5",
+    )
+    # Lot W : quatre groupes, paliers 500 (étoile) et 1000 (platine), familles d'état signalées.
+    groupes = p.get_by_role("heading", level=2).all_inner_texts()
+    b.check(
+        [g for g in groupes if g in ("Par domaine", "Diversité", "Créateurs et sagas", "Social et ponctuels")]
+        == ["Par domaine", "Diversité", "Créateurs et sagas", "Social et ponctuels"],
+        f"badges : groupes {groupes}",
+    )
+    b.check(
+        p.locator(".badge-etoile").count() == 8 and p.locator(".badge-medaille[data-metal='platine']").count() == 4,
+        "badges : étoile aux paliers 500, platine aux paliers 1000",
+    )
+    b.check(
+        p.get_by_text("se perd si elle change").count() == 2
+        and p.locator(".badge-carte", has_text="Avant-première").locator(".badge-chiffre").count() == 0,
+        "badges : familles d'état signalées, badge ponctuel sans chiffre",
+    )
+    p.get_by_role("navigation", name="Groupes de badges").get_by_role("link", name="Diversité").click()
+    p.wait_for_timeout(400)  # ancre dans la page : pas de chargement à attendre
+    b.check(
+        p.url.endswith("#groupe-diversite") and p.get_by_role("heading", name="Explorateur").is_visible(),
+        "badges : le sommaire mène au groupe",
     )
     p.get_by_role("button", name="Épingler sur le profil").first.click()
     p.get_by_role("status").get_by_text("épinglé sur le profil").wait_for()

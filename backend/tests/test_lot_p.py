@@ -178,6 +178,15 @@ async def _vitrine(client: AsyncClient, session: AsyncSession) -> list[str]:
 async def test_vitrine_quatre_places_sans_trou(client_connecte: AsyncClient, session: AsyncSession) -> None:
     origine = await _vitrine(client_connecte, session)
     assert len(origine) == 4, "témoin : la vitrine d'Alexandre est pleine dans le jeu"
+    # Lot W : la date d'épinglage date le badge « Vitrine complète » ; remise à la fin.
+    dates = (
+        await session.execute(
+            text(
+                "SELECT v.work_id, v.created_at FROM vitrine v JOIN app_user u ON u.id = v.user_id"
+                " WHERE u.pseudo = 'Alexandre'"
+            )
+        )
+    ).all()
     r = await client_connecte.put("/moi/vitrine/parasite")
     assert r.status_code == 409 and "pleine" in r.json()["detail"]
     # Retirer la 2e place : les suivantes remontent, aucune place vide.
@@ -202,6 +211,15 @@ async def test_vitrine_quatre_places_sans_trou(client_connecte: AsyncClient, ses
         await client_connecte.delete(f"/moi/vitrine/{slug}")
         await client_connecte.put(f"/moi/vitrine/{slug}")
     assert await _vitrine(client_connecte, session) == origine
+    for work_id, depuis in dates:
+        await session.execute(
+            text(
+                "UPDATE vitrine SET created_at = :d WHERE work_id = :w"
+                " AND user_id = (SELECT id FROM app_user WHERE pseudo = 'Alexandre')"
+            ),
+            {"d": depuis, "w": work_id},
+        )
+    await session.commit()
     fiche = (await client_connecte.get(f"/works/{origine[0]}")).json()
     assert fiche["dans_ma_vitrine"] is True
     parasite = (await client_connecte.get("/works/parasite")).json()

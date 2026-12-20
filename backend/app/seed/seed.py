@@ -427,7 +427,12 @@ async def charger_communaute(
     for v in data.get("vitrines", []):
         for position, slug_oeuvre in enumerate(v["works"], start=1):
             session.add(
-                Vitrine(user_id=utilisateurs[v["user"]], work_id=oeuvres[slug_oeuvre], position=position)
+                Vitrine(
+                    user_id=utilisateurs[v["user"]],
+                    work_id=oeuvres[slug_oeuvre],
+                    position=position,
+                    created_at=INSTANT,
+                )
             )
 
     for e in data.get("badges_epingles", []):

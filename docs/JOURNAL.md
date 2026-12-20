@@ -193,3 +193,17 @@
 - E2E : vérifier l'en-tête juste après l'annonce lisait l'ancien avatar (l'en-tête se recharge après l'événement) → attendre le détachement de l'image.
 - **Piège transverse (Caddy 2.8) : un `handle` sur matcher nommé ou à plusieurs chemins n'est pas trié par spécificité, il garde l'ordre d'écriture.**
 - Dette notée : encodage WebP `method=6` derrière un sémaphore global à 1 → imports en file ; envisager `method=4` en production.
+
+## 20/12/2026 — lot W (badges étendus)
+- Demande de Kévin : « plus de badges, pour une grande possibilité et évolutivité ». Choix (questions) : familles Diversité, Créateurs et sagas, Social et ponctuels (pas « Critique ») ; paliers 500 et 1000 ; anti-abus dans ce lot ; canevas d'abord. Planche « Nouveaux badges » validée (« ok ajoute les dans l'application »).
+- Livré : `CATALOGUE` déclaratif (56 badges), `etaler()` (quota du jour), `_progressions()` (une liste de dates par famille ; compteur = longueur), `avis_permis()` (429), migration `a3f19c6e7b42` (`vitrine.created_at`), schéma `BadgeOut` + forme/rang/critere/chiffre, `FamilleBadgesOut` + groupe/etat ; front : 8 formes dessinées en plus, rangs 0–7, jeton `--badge-platine`, page groupée (h2 groupe, h3 famille, sommaire d'ancres).
+- Preuves [PROUVÉ 20/12] : pytest vert (21 du lot) ; E2E 129/129, 3 passages ; contrastes 151 ; migration up/down/up + alembic check ; empreinte `7882e28a…` avant et après ; captures de la page des badges à 1280 et 390 px.
+- Lettre : « V » était déjà pris (couleurs par genre, 17/12) → ce lot est W.
+
+## Erreurs → cause → solution (lot W)
+- Test du quota qui réécrivait l'avis d'Alexandre sur « parasite » (déjà noté) → toujours écrire sur `OEUVRES_SANS_AVIS_DU_COMPTE_DEMO` ou sur des œuvres sans avis NI collection.
+- `ruff format` a reformaté des fichiers entiers (moi.py, user.py, seed.py, tests) → diff illisible ; fichiers remis depuis HEAD et modifications réappliquées. **Ne lancer `ruff format` que sur les fichiers neufs ou entièrement réécrits.**
+- Ancre `groupe-diversite-` : `normalize('NFD')` laisse l'accent combinant, remplacé par un tiret → retirer `\u0300-\u036f` d'abord.
+- E2E : `wait_for_function` refusé par la CSP (pas d'`unsafe-eval`), `wait_for_url` attend un `load` qu'une ancre ne déclenche pas → lire `p.url` après un court délai.
+- **Piège transverse : `str.isdigit()` accepte « ² » ; `int()` lève alors → `isascii() and isdigit()`.**
+- **Piège transverse : l'empreinte du seed ne lit pas `follow.created_at` ni `vitrine.created_at` ; un test qui les modifie passe inaperçu → les tests remettent ces dates et VÉRIFIENT la date du badge après remise.**

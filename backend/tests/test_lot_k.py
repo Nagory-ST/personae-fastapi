@@ -76,6 +76,8 @@ async def test_badges_comptent_seulement_termine_et_note(
     attendu = await _qualifiants_sql(session, alex)
     d = (await client.get(f"/users/{alex}/badges")).json()
     for f in d["familles"]:
+        if f["domaine"] not in badges.DOMAINES:
+            continue  # familles du lot W : test_lot_w.py
         dates = attendu.get(f["domaine"], [])
         assert f["compte"] == len(dates), f["famille"]
         for b in f["badges"]:
@@ -89,7 +91,7 @@ async def test_badges_comptent_seulement_termine_et_note(
                 assert b["obtenu_le"] is None
     # Témoin : Alexandre a plus d'avis que de titres qualifiants. Compter les
     # avis seuls (ou la collection seule) donnerait un autre total.
-    total = sum(f["compte"] for f in d["familles"])
+    total = sum(f["compte"] for f in d["familles"] if f["domaine"] in badges.DOMAINES)
     nb_avis = (await client.get(f"/users/{alex}/profil")).json()["nb_avis"]
     assert 0 < total < nb_avis
 
@@ -98,8 +100,8 @@ async def test_familles_et_paliers_complets(
     client: AsyncClient, session: AsyncSession
 ) -> None:
     d = (await client.get(f"/users/{await _id(session, 'Alexandre')}/badges")).json()
-    assert [f["domaine"] for f in d["familles"]] == list(badges.DOMAINES)
-    for f in d["familles"]:
+    assert [f["domaine"] for f in d["familles"]][:4] == list(badges.DOMAINES)
+    for f in d["familles"][:4]:
         assert [b["palier"] for b in f["badges"]] == list(badges.PALIERS)
         assert len({b["nom"] for b in f["badges"]}) == len(badges.PALIERS)
     assert d["epingles_max"] == 5
@@ -109,8 +111,9 @@ async def test_profil_resume_les_badges(
     client: AsyncClient, session: AsyncSession
 ) -> None:
     p = (await client.get(f"/users/{await _id(session, 'Alexandre')}/profil")).json()
-    assert p["nb_badges_total"] == 24
-    assert p["nb_badges"] == 4
+    assert p["nb_badges_total"] == badges.NB_BADGES == 56
+    d = (await client.get(f"/users/{p['id']}/badges")).json()
+    assert p["nb_badges"] == sum(1 for f in d["familles"] for b in f["badges"] if b["obtenu_le"])
     assert [b["code"] for b in p["badges_epingles"]] == ["film-10", "book-1", "serie-1"]
 
 
@@ -278,8 +281,13 @@ async def test_classement_du_mois_repart_a_zero(session: AsyncSession) -> None:
         maintenant=datetime.fromisoformat("2026-03-15T12:00:00+01:00"),
     )
     attendu = await _qualifiants_sql(session, str(moi.id))
+    # Interrogé le 15 : ce qui qualifie après le 15 ne compte pas encore (lot W).
+    limite = datetime.fromisoformat("2026-03-15T12:00:00+01:00")
     mars = sum(
-        1 for v in attendu.values() for q in v if q.year == 2026 and q.month == 3
+        1
+        for v in attendu.values()
+        for q in v
+        if q.year == 2026 and q.month == 3 and q <= limite
     )
     ligne = next(x for x in d["lignes"] if x["moi"])
     assert ligne["score"] == mars and 0 < mars < sum(len(v) for v in attendu.values())

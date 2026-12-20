@@ -45,6 +45,8 @@
   --p-bronze: #c79a6b;
   --p-argent: #c3c9d4;
   --p-or: #e6c35c;
+  /* Lot W : platine du palier 1000 (avec l'étoile de 500 et le laurier). */
+  --p-platine: #b8e2ea;
 
   /* ---------------------------------------------------------------------
    * NIVEAU 2 — SÉMANTIQUE : le rôle. C'est ce que lisent les composants.
@@ -72,6 +74,7 @@
   --badge-bronze: var(--p-bronze);
   --badge-argent: var(--p-argent);
   --badge-or: var(--p-or);
+  --badge-platine: var(--p-platine);
 
   /* ---------------------------------------------------------------------
    * GENRES (lot V, 17/12) — retour de Kévin : « trop uniforme, fait
