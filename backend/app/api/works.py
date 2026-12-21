@@ -74,6 +74,30 @@ async def genres(
     return list((await session.execute(requete)).scalars().all())
 
 
+def _filtres(
+    requete,
+    type_oeuvre: str | None,
+    genre: str | None,
+    decennie: int | None,
+):
+    """Mêmes filtres que ``/works`` ; chacun est optionnel."""
+    if type_oeuvre:
+        requete = requete.where(Work.work_type_code == type_oeuvre)
+    if genre:
+        requete = requete.where(
+            Work.id.in_(
+                select(WorkGenre.work_id)
+                .join(Genre, Genre.id == WorkGenre.genre_id)
+                .where(Genre.slug == genre)
+            )
+        )
+    if decennie is not None:
+        requete = requete.where(
+            (Work.release_date >= date(decennie, 1, 1)) & (Work.release_date < date(decennie + 10, 1, 1))
+        )
+    return requete
+
+
 @router.get("/works", response_model=dict)
 async def lister(
     type_oeuvre: str | None = Query(default=None, alias="type"),
@@ -84,28 +108,10 @@ async def lister(
     decalage: int = Query(default=0, ge=0),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    requete = select(Work)
-    compte = select(func.count(Work.id))
-
-    if type_oeuvre:
-        requete = requete.where(Work.work_type_code == type_oeuvre)
-        compte = compte.where(Work.work_type_code == type_oeuvre)
-    if genre:
-        jointure = (
-            select(WorkGenre.work_id)
-            .join(Genre, Genre.id == WorkGenre.genre_id)
-            .where(Genre.slug == genre)
-        )
-        requete = requete.where(Work.id.in_(jointure))
-        compte = compte.where(Work.id.in_(jointure))
-    if decennie is not None:
-        if decennie % 10:
-            raise HTTPException(status_code=422, detail="Une décennie s'écrit 1950, 1960…")
-        periode = (Work.release_date >= date(decennie, 1, 1)) & (
-            Work.release_date < date(decennie + 10, 1, 1)
-        )
-        requete = requete.where(periode)
-        compte = compte.where(periode)
+    if decennie is not None and decennie % 10:
+        raise HTTPException(status_code=422, detail="Une décennie s'écrit 1950, 1960…")
+    requete = _filtres(select(Work), type_oeuvre, genre, decennie)
+    compte = _filtres(select(func.count(Work.id)), type_oeuvre, genre, decennie)
 
     if tri == "recent":
         requete = requete.order_by(Work.release_date.desc().nulls_last())
@@ -145,34 +151,61 @@ async def lister(
     }
 
 
-@router.get("/decennies", response_model=list[dict])
-async def decennies(
+@router.get("/facettes", response_model=dict)
+async def facettes(
     type_oeuvre: str | None = Query(default=None, alias="type"),
     genre: str | None = None,
+    decennie: int | None = Query(default=None, ge=1800, le=2100),
     session: AsyncSession = Depends(get_session),
-) -> list[dict]:
-    """Décennies réellement présentes (avec les filtres en cours), de la plus récente.
+) -> dict:
+    """Lot Y — comptes de la colonne de filtres d'Explorer, en un appel.
 
-    Comme pour les genres : on ne propose jamais un filtre qui mène à une
-    liste vide.
+    Chaque facette est comptée avec les AUTRES filtres en cours, pas le sien :
+    les domaines disent combien d'œuvres on aurait en changeant de domaine,
+    les genres combien en changeant de genre. Rien n'est proposé à zéro.
     """
-    decennie = (func.floor(func.extract("year", Work.release_date) / 10) * 10).label("d")
-    requete = select(decennie, func.count(Work.id)).where(Work.release_date.is_not(None))
-    if type_oeuvre:
-        requete = requete.where(Work.work_type_code == type_oeuvre)
-    if genre:
-        requete = requete.where(
-            Work.id.in_(
-                select(WorkGenre.work_id)
-                .join(Genre, Genre.id == WorkGenre.genre_id)
-                .where(Genre.slug == genre)
-            )
-        )
-    # Mêmes bornes que le filtre de /works : on ne propose pas une décennie
-    # que la liste refuserait ensuite (422).
-    requete = requete.group_by(decennie).having(decennie >= 1800).having(decennie <= 2100)
-    lignes = (await session.execute(requete.order_by(decennie.desc()))).all()
-    return [{"decennie": int(d), "nombre": n} for d, n in lignes]
+    if decennie is not None and decennie % 10:
+        raise HTTPException(status_code=422, detail="Une décennie s'écrit 1950, 1960…")
+
+    t = _filtres(
+        select(WorkType.code, WorkType.label, func.count(Work.id))
+        .join(Work, Work.work_type_code == WorkType.code)
+        .where(WorkType.is_enabled)
+        .group_by(WorkType.code, WorkType.label, WorkType.sort_order)
+        .order_by(WorkType.sort_order),
+        None,
+        genre,
+        decennie,
+    )
+    g = _filtres(
+        select(Genre.slug, Genre.label, func.count(Work.id))
+        .join(WorkGenre, WorkGenre.genre_id == Genre.id)
+        .join(Work, Work.id == WorkGenre.work_id)
+        .group_by(Genre.slug, Genre.label, Genre.sort_order)
+        .order_by(func.count(Work.id).desc(), Genre.sort_order),
+        type_oeuvre,
+        None,
+        decennie,
+    )
+    d_expr = (func.floor(func.extract("year", Work.release_date) / 10) * 10).label("d")
+    d = _filtres(
+        select(d_expr, func.count(Work.id))
+        .where(Work.release_date.is_not(None))
+        .group_by(d_expr)
+        .having(d_expr >= 1800)
+        .having(d_expr <= 2100)
+        .order_by(d_expr),
+        type_oeuvre,
+        genre,
+        None,
+    )
+    total = select(func.count(Work.id))
+    return {
+        "total": (await session.execute(total)).scalar_one(),
+        "types": [{"code": c, "label": lab, "nombre": n} for c, lab, n in await session.execute(t)],
+        "genres": [{"slug": s, "label": lab, "nombre": n} for s, lab, n in await session.execute(g)],
+        "decennies": [{"decennie": int(x), "nombre": n} for x, n in await session.execute(d)],
+    }
 
 
 @router.get("/works/{slug}", response_model=WorkDetailOut)

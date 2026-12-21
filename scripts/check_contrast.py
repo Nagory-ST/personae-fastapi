@@ -45,6 +45,10 @@ PAIRES = [
     ("--color-text-secondary", "--bande-fond", "lien de la bande", 4.5),
     ("--color-accent", "--bande-fond", "lien actif de la bande", 4.5),
     ("--color-text", "--bande-fond", "lien survolé de la bande", 4.5),
+    # Lot Y : domaine choisi dans Explorer (texte nuit sur cuivre).
+    ("--color-bg", "--color-accent", "domaine choisi (Explorer)", 4.5),
+    ("--graphique-barre", "--color-bg", "barre de l'histogramme des décennies", 3.0),
+    ("--color-accent", "--color-bg", "barre choisie de l'histogramme", 3.0),
     # Thème de profil : le lien actif prend l'encre du genre de la bannière.
     ("--genre-bande-originale-encre", "--bande-fond", "lien actif de la bande, thème bande-originale", 4.5),
     ("--genre-defaut-encre", "--bande-fond", "lien actif de la bande, thème defaut", 4.5),

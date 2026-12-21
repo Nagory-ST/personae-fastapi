@@ -2204,6 +2204,691 @@
 }
 
 /* =============================================================================
+ * Pages (lot Y, 21/12/2026) — planches « Pages », « Accueil réagencé » et
+ * « Explorer réagencé » validées par Kévin (« les pages sont un peu vides »).
+ * Références : MUBI et Apple TV (une œuvre à la une, mosaïque inclinée),
+ * SensCritique (cartes de tailles différentes), Bandcamp, Discogs, Letterboxd
+ * (filtres compacts et comptés), A24 (colonnes tracées).
+ * ========================================================================== */
+@layer components {
+
+  /* ---- Fond d'ambiance (lot Y, planche « Pages » validée le 21/12) --------
+   * Couche fixe derrière la page : le motif de l'ambiance, à peine visible
+   * (7 %, 6 % pour la lecture). Il se lit dans les marges et s'efface aux
+   * deux tiers sous la colonne de contenu. Dessins en masques SVG (data:,
+   * autorisés par la CSP), déclarés une fois en variables ; la couleur vient
+   * des jetons. Immobile : rien à couper en mouvement réduit. */
+  .fond-ambiance {
+    --m-film: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='96' fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M0.5 0v96M71.5 0v96'/%3E%3Crect x='5' y='4' width='7' height='10' rx='1.5'/%3E%3Crect x='60' y='4' width='7' height='10' rx='1.5'/%3E%3Crect x='5' y='20' width='7' height='10' rx='1.5'/%3E%3Crect x='60' y='20' width='7' height='10' rx='1.5'/%3E%3Crect x='5' y='36' width='7' height='10' rx='1.5'/%3E%3Crect x='60' y='36' width='7' height='10' rx='1.5'/%3E%3Crect x='5' y='52' width='7' height='10' rx='1.5'/%3E%3Crect x='60' y='52' width='7' height='10' rx='1.5'/%3E%3Crect x='5' y='68' width='7' height='10' rx='1.5'/%3E%3Crect x='60' y='68' width='7' height='10' rx='1.5'/%3E%3Crect x='5' y='84' width='7' height='10' rx='1.5'/%3E%3Crect x='60' y='84' width='7' height='10' rx='1.5'/%3E%3Crect x='18.5' y='6.5' width='35' height='83' rx='2'/%3E%3C/svg%3E");
+    --m-portee: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='300' fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M0 0.5h1440'/%3E%3Cpath d='M0 9.5h1440'/%3E%3Cpath d='M0 18.5h1440'/%3E%3Cpath d='M0 27.5h1440'/%3E%3Cpath d='M0 36.5h1440'/%3E%3C/svg%3E");
+    --m-sillons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='1400' fill='none' stroke='black' stroke-width='1'%3E%3Ccircle cx='700' cy='700' r='150'/%3E%3Ccircle cx='700' cy='700' r='161'/%3E%3Ccircle cx='700' cy='700' r='172'/%3E%3Ccircle cx='700' cy='700' r='183'/%3E%3Ccircle cx='700' cy='700' r='194'/%3E%3Ccircle cx='700' cy='700' r='205'/%3E%3Ccircle cx='700' cy='700' r='216'/%3E%3Ccircle cx='700' cy='700' r='227'/%3E%3Ccircle cx='700' cy='700' r='238'/%3E%3Ccircle cx='700' cy='700' r='249'/%3E%3Ccircle cx='700' cy='700' r='260'/%3E%3Ccircle cx='700' cy='700' r='271'/%3E%3Ccircle cx='700' cy='700' r='282'/%3E%3Ccircle cx='700' cy='700' r='293'/%3E%3Ccircle cx='700' cy='700' r='304'/%3E%3Ccircle cx='700' cy='700' r='315'/%3E%3Ccircle cx='700' cy='700' r='326'/%3E%3Ccircle cx='700' cy='700' r='337'/%3E%3Ccircle cx='700' cy='700' r='348'/%3E%3Ccircle cx='700' cy='700' r='359'/%3E%3Ccircle cx='700' cy='700' r='370'/%3E%3Ccircle cx='700' cy='700' r='381'/%3E%3Ccircle cx='700' cy='700' r='392'/%3E%3Ccircle cx='700' cy='700' r='403'/%3E%3Ccircle cx='700' cy='700' r='414'/%3E%3Ccircle cx='700' cy='700' r='425'/%3E%3Ccircle cx='700' cy='700' r='436'/%3E%3Ccircle cx='700' cy='700' r='447'/%3E%3Ccircle cx='700' cy='700' r='458'/%3E%3Ccircle cx='700' cy='700' r='469'/%3E%3Ccircle cx='700' cy='700' r='480'/%3E%3Ccircle cx='700' cy='700' r='491'/%3E%3Ccircle cx='700' cy='700' r='502'/%3E%3Ccircle cx='700' cy='700' r='513'/%3E%3Ccircle cx='700' cy='700' r='524'/%3E%3Ccircle cx='700' cy='700' r='535'/%3E%3Ccircle cx='700' cy='700' r='546'/%3E%3Ccircle cx='700' cy='700' r='557'/%3E%3Ccircle cx='700' cy='700' r='568'/%3E%3Ccircle cx='700' cy='700' r='579'/%3E%3Ccircle cx='700' cy='700' r='590'/%3E%3Ccircle cx='700' cy='700' r='601'/%3E%3Ccircle cx='700' cy='700' r='612'/%3E%3Ccircle cx='700' cy='700' r='623'/%3E%3Ccircle cx='700' cy='700' r='634'/%3E%3Ccircle cx='700' cy='700' r='645'/%3E%3Ccircle cx='700' cy='700' r='656'/%3E%3Ccircle cx='700' cy='700' r='667'/%3E%3Ccircle cx='700' cy='700' r='678'/%3E%3Ccircle cx='700' cy='700' r='689'/%3E%3Ccircle cx='700' cy='700' r='60'/%3E%3C/svg%3E");
+    --m-cahier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M0 31.5h40'/%3E%3C/svg%3E");
+    --m-marge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='40' fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M1.5 0v40M5.5 0v40'/%3E%3C/svg%3E");
+    --m-balayage: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='1'/%3E%3C/svg%3E");
+    --m-mire: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='800' fill='none' stroke='black' stroke-width='1'%3E%3Crect x='40' y='160' width='60' height='60'/%3E%3Crect x='40' y='220' width='60' height='60'/%3E%3Crect x='40' y='280' width='60' height='60'/%3E%3Crect x='40' y='340' width='60' height='60'/%3E%3Crect x='40' y='400' width='60' height='60'/%3E%3Crect x='40' y='460' width='60' height='60'/%3E%3Crect x='40' y='520' width='60' height='60'/%3E%3Crect x='40' y='580' width='60' height='60'/%3E%3Crect x='100' y='160' width='60' height='60'/%3E%3Crect x='100' y='220' width='60' height='60'/%3E%3Crect x='100' y='280' width='60' height='60'/%3E%3Crect x='100' y='340' width='60' height='60'/%3E%3Crect x='100' y='400' width='60' height='60'/%3E%3Crect x='100' y='460' width='60' height='60'/%3E%3Crect x='100' y='520' width='60' height='60'/%3E%3Crect x='100' y='580' width='60' height='60'/%3E%3Crect x='160' y='160' width='60' height='60'/%3E%3Crect x='160' y='220' width='60' height='60'/%3E%3Crect x='160' y='280' width='60' height='60'/%3E%3Crect x='160' y='340' width='60' height='60'/%3E%3Crect x='160' y='400' width='60' height='60'/%3E%3Crect x='160' y='460' width='60' height='60'/%3E%3Crect x='160' y='520' width='60' height='60'/%3E%3Crect x='160' y='580' width='60' height='60'/%3E%3Crect x='220' y='160' width='60' height='60'/%3E%3Crect x='220' y='220' width='60' height='60'/%3E%3Crect x='220' y='280' width='60' height='60'/%3E%3Crect x='220' y='340' width='60' height='60'/%3E%3Crect x='220' y='400' width='60' height='60'/%3E%3Crect x='220' y='460' width='60' height='60'/%3E%3Crect x='220' y='520' width='60' height='60'/%3E%3Crect x='220' y='580' width='60' height='60'/%3E%3Crect x='280' y='160' width='60' height='60'/%3E%3Crect x='280' y='220' width='60' height='60'/%3E%3Crect x='280' y='280' width='60' height='60'/%3E%3Crect x='280' y='340' width='60' height='60'/%3E%3Crect x='280' y='400' width='60' height='60'/%3E%3Crect x='280' y='460' width='60' height='60'/%3E%3Crect x='280' y='520' width='60' height='60'/%3E%3Crect x='280' y='580' width='60' height='60'/%3E%3Crect x='340' y='160' width='60' height='60'/%3E%3Crect x='340' y='220' width='60' height='60'/%3E%3Crect x='340' y='280' width='60' height='60'/%3E%3Crect x='340' y='340' width='60' height='60'/%3E%3Crect x='340' y='400' width='60' height='60'/%3E%3Crect x='340' y='460' width='60' height='60'/%3E%3Crect x='340' y='520' width='60' height='60'/%3E%3Crect x='340' y='580' width='60' height='60'/%3E%3Crect x='400' y='160' width='60' height='60'/%3E%3Crect x='400' y='220' width='60' height='60'/%3E%3Crect x='400' y='280' width='60' height='60'/%3E%3Crect x='400' y='340' width='60' height='60'/%3E%3Crect x='400' y='400' width='60' height='60'/%3E%3Crect x='400' y='460' width='60' height='60'/%3E%3Crect x='400' y='520' width='60' height='60'/%3E%3Crect x='400' y='580' width='60' height='60'/%3E%3Crect x='460' y='160' width='60' height='60'/%3E%3Crect x='460' y='220' width='60' height='60'/%3E%3Crect x='460' y='280' width='60' height='60'/%3E%3Crect x='460' y='340' width='60' height='60'/%3E%3Crect x='460' y='400' width='60' height='60'/%3E%3Crect x='460' y='460' width='60' height='60'/%3E%3Crect x='460' y='520' width='60' height='60'/%3E%3Crect x='460' y='580' width='60' height='60'/%3E%3Crect x='520' y='160' width='60' height='60'/%3E%3Crect x='520' y='220' width='60' height='60'/%3E%3Crect x='520' y='280' width='60' height='60'/%3E%3Crect x='520' y='340' width='60' height='60'/%3E%3Crect x='520' y='400' width='60' height='60'/%3E%3Crect x='520' y='460' width='60' height='60'/%3E%3Crect x='520' y='520' width='60' height='60'/%3E%3Crect x='520' y='580' width='60' height='60'/%3E%3Crect x='580' y='160' width='60' height='60'/%3E%3Crect x='580' y='220' width='60' height='60'/%3E%3Crect x='580' y='280' width='60' height='60'/%3E%3Crect x='580' y='340' width='60' height='60'/%3E%3Crect x='580' y='400' width='60' height='60'/%3E%3Crect x='580' y='460' width='60' height='60'/%3E%3Crect x='580' y='520' width='60' height='60'/%3E%3Crect x='580' y='580' width='60' height='60'/%3E%3Crect x='640' y='160' width='60' height='60'/%3E%3Crect x='640' y='220' width='60' height='60'/%3E%3Crect x='640' y='280' width='60' height='60'/%3E%3Crect x='640' y='340' width='60' height='60'/%3E%3Crect x='640' y='400' width='60' height='60'/%3E%3Crect x='640' y='460' width='60' height='60'/%3E%3Crect x='640' y='520' width='60' height='60'/%3E%3Crect x='640' y='580' width='60' height='60'/%3E%3Crect x='700' y='160' width='60' height='60'/%3E%3Crect x='700' y='220' width='60' height='60'/%3E%3Crect x='700' y='280' width='60' height='60'/%3E%3Crect x='700' y='340' width='60' height='60'/%3E%3Crect x='700' y='400' width='60' height='60'/%3E%3Crect x='700' y='460' width='60' height='60'/%3E%3Crect x='700' y='520' width='60' height='60'/%3E%3Crect x='700' y='580' width='60' height='60'/%3E%3Ccircle cx='400' cy='400' r='300'/%3E%3Ccircle cx='400' cy='400' r='120'/%3E%3Cpath d='M400 70v660M70 400h660'/%3E%3C/svg%3E");
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.07;
+    -webkit-mask-image: linear-gradient(90deg, #000 0 7%, rgb(0 0 0 / 0.3) 14% 86%, #000 93% 100%);
+    mask-image: linear-gradient(90deg, #000 0 7%, rgb(0 0 0 / 0.3) 14% 86%, #000 93% 100%);
+  }
+  .fond-ambiance[data-ambiance='lecture'] {
+    opacity: 0.06;
+  }
+  /* Téléphone et tablette : pas de marges latérales ; le motif ne garde que
+   * le haut de l'écran, au-dessus du contenu. */
+  @media (max-width: 1023px) {
+    .fond-ambiance {
+      -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 220px);
+      mask-image: linear-gradient(180deg, #000 0, transparent 220px);
+    }
+  }
+  .fond-ambiance > span {
+    position: absolute;
+    inset: 0;
+    background: var(--motif-trait);
+    -webkit-mask: var(--masque);
+    mask: var(--masque);
+  }
+  .fond-ambiance[data-ambiance='cinema'] > .fond-a {
+    --masque: var(--m-film) left 20px top 0 / 72px 96px repeat-y, var(--m-film) right 20px top 0 / 72px 96px repeat-y;
+  }
+  .fond-ambiance[data-ambiance='musique'] > .fond-a {
+    --masque: var(--m-sillons) right -560px top -520px / 1400px 1400px no-repeat, var(--m-portee) 0 120px / 1440px 300px repeat;
+  }
+  .fond-ambiance[data-ambiance='lecture'] > .fond-a {
+    --masque: var(--m-cahier) 0 0 / 40px 32px repeat;
+  }
+  /* Le second calque ne sert qu'à la marge du cahier : sans masque, ce serait
+   * un voile uni sur toute la page. */
+  .fond-ambiance:not([data-ambiance='lecture']) > .fond-b {
+    display: none;
+  }
+  .fond-ambiance[data-ambiance='lecture'] > .fond-b {
+    background: var(--motif-marge);
+    --masque: var(--m-marge) left 64px top 0 / 8px 40px repeat-y;
+  }
+  .fond-ambiance[data-ambiance='series'] > .fond-a {
+    --masque: var(--m-mire) right -260px top 60px / 800px 800px no-repeat, var(--m-balayage) 0 0 / 4px 4px repeat;
+  }
+
+  /* Accueil et Explorer : colonne plus large, pour occuper l'écran. */
+  .contenu[data-large] {
+    max-width: 1240px;
+  }
+
+  .note-cuivre {
+    color: var(--color-text-accent);
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+  .bouton-plein {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--btn-padding);
+    border-radius: var(--btn-radius);
+    background: var(--btn-bg-primary);
+    color: var(--btn-fg-primary);
+    font-size: var(--text-ui);
+    font-weight: 600;
+  }
+  .bouton-trait {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--btn-padding);
+    border-radius: var(--btn-radius);
+    border: 1px solid var(--color-border);
+    font-size: var(--text-ui);
+    font-weight: 600;
+  }
+  .bouton-trait:hover {
+    border-color: var(--color-text-secondary);
+  }
+
+  /* ---- À la une -------------------------------------------------------- */
+  .une {
+    position: relative;
+    display: grid;
+    min-height: 420px;
+    align-items: center;
+  }
+  .une-texte {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: 540px;
+    padding: var(--space-8) 0;
+  }
+  .une-chapeau {
+    font-size: var(--text-ui);
+    color: var(--color-text-accent);
+  }
+  .une-titre {
+    font-family: var(--font-display);
+    font-size: clamp(40px, 6vw, 68px);
+    line-height: 1.02;
+    font-weight: 700;
+    letter-spacing: var(--tracking-title);
+  }
+  .une-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+  }
+  .une-raison {
+    max-width: 470px;
+    font-size: var(--text-body);
+    line-height: 1.55;
+    border-left: 2px solid var(--color-accent);
+    padding-left: var(--space-3);
+  }
+  .une-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+  .une-ajoutee {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: var(--text-ui);
+    color: var(--color-text-accent);
+  }
+  /* La mosaïque : les jaquettes du catalogue, inclinées, qui s'effacent vers
+   * le texte et vers le bas. Décor : rien n'y est cliquable. */
+  .une-mosaique {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: min(62%, 780px);
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 32%), linear-gradient(0deg, transparent 0, #000 22%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0, #000 32%), linear-gradient(0deg, transparent 0, #000 22%);
+    mask-composite: intersect;
+  }
+  .une-mosaique-int {
+    display: flex;
+    gap: var(--space-4);
+    transform: rotate(-8deg) translate(30px, -70px);
+  }
+  .une-colonne {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    opacity: 0.8;
+  }
+  .une-colonne:nth-child(even) {
+    margin-top: -90px;
+  }
+  .une-vedette {
+    border-radius: var(--radius-md);
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+  }
+  @media (max-width: 767px) {
+    .une {
+      min-height: 0;
+    }
+    .une-mosaique {
+      opacity: 0.2;
+      width: 70%;
+    }
+  }
+
+  /* ---- Sélections en cartes ------------------------------------------- */
+  .selections {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-6);
+  }
+  @media (min-width: 1024px) {
+    .selections {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .selection-large {
+      grid-column: span 2;
+    }
+  }
+  .selection {
+    /* Sur téléphone, une pile de cinq pochettes dépasse la carte : elle est
+     * rognée au bord plutôt que d'élargir la page. */
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-glass);
+  }
+  .selection-compte {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .selection-titre {
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: 700;
+  }
+  .selection-texte {
+    font-size: var(--text-ui);
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+  .vignette {
+    display: block;
+    border-radius: var(--radius-md);
+  }
+  .paires {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-top: var(--space-2);
+  }
+  .paires > li {
+    flex: 1 1 0;
+    min-width: 210px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .paire {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .paire-vers {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 44px;
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+  }
+  .paire-vers svg {
+    color: var(--color-accent);
+  }
+  .paire-legende {
+    font-size: var(--text-meta);
+    line-height: 1.45;
+    text-align: center;
+    color: var(--color-text-secondary);
+  }
+  /* Éventail : les jaquettes se chevauchent, inclinées autour du centre ;
+   * celle que l'on survole ou que l'on vise au clavier passe devant. */
+  .eventail,
+  .pile {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    min-height: 190px;
+    margin-top: var(--space-2);
+  }
+  .eventail > li {
+    margin: 0 -18px;
+    transform: rotate(calc((var(--i) - (var(--n) - 1) / 2) * 7deg));
+    transform-origin: 50% 100%;
+    transition: transform var(--motion-base) var(--ease-sortie);
+  }
+  .eventail > li:is(:hover, :focus-within),
+  .pile > li:is(:hover, :focus-within) {
+    z-index: 2;
+    transform: translateY(-8px);
+  }
+  .pile {
+    align-items: center;
+  }
+  .pile > li {
+    margin-right: -34px;
+    transition: transform var(--motion-base) var(--ease-sortie);
+  }
+  .pile > li:nth-child(odd) {
+    margin-top: -18px;
+  }
+  .pile > li:last-child {
+    margin-right: 0;
+  }
+
+  /* ---- Fil et colonne « en bref » -------------------------------------- */
+  .accueil-bas {
+    display: grid;
+    gap: var(--space-12);
+  }
+  @media (min-width: 1024px) {
+    .accueil-bas {
+      grid-template-columns: 1fr 340px;
+      align-items: start;
+    }
+  }
+  .fil-mois {
+    font-size: var(--text-meta);
+    font-weight: 400;
+    color: var(--color-text-secondary);
+    padding: var(--space-5) 0 var(--space-2);
+    margin-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .fil > div:first-child .fil-mois {
+    padding-top: 0;
+  }
+  .en-bref {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  @media (min-width: 1024px) {
+    .en-bref {
+      position: sticky;
+      top: calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-6));
+    }
+  }
+  .bloc {
+    padding: var(--space-5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-glass);
+  }
+  .bloc-titre {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    font-weight: 700;
+    margin-bottom: var(--space-4);
+  }
+  .chiffres {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+  }
+  .chiffres a {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .chiffres b {
+    font-family: var(--font-display);
+    font-size: var(--text-chiffre);
+    line-height: 1.1;
+  }
+  .chiffres span,
+  .ensuite-meta {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .chiffres a:hover b {
+    color: var(--color-text-accent);
+  }
+  .ensuite {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .ensuite a {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: var(--space-3);
+    align-items: center;
+  }
+  .ensuite a > span {
+    display: flex;
+    flex-direction: column;
+  }
+  .ensuite-titre {
+    font-family: var(--font-display);
+    font-size: var(--text-ui);
+  }
+
+  /* ---- Explorer --------------------------------------------------------- */
+  .explorer-tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3) var(--space-6);
+    padding-bottom: var(--space-6);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .explorer-total {
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+    padding-bottom: var(--space-1);
+  }
+  .domaines {
+    display: flex;
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    scrollbar-width: none;
+  }
+  @media (min-width: 1024px) {
+    .domaines {
+      margin-left: auto;
+    }
+  }
+  .domaines button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 100px;
+    padding: var(--space-2) var(--space-4);
+    border-left: 1px solid var(--color-border);
+    font-size: var(--text-ui);
+    color: var(--color-text);
+    text-align: left;
+  }
+  .domaines button:first-child {
+    border-left: 0;
+  }
+  .domaine-nom {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .domaines small {
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+  }
+  .domaines button[aria-pressed='true'] {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+  .domaines button[aria-pressed='true'] small {
+    color: var(--color-bg);
+  }
+  .domaines button:not([aria-pressed='true']):hover {
+    background: var(--color-surface-glass);
+  }
+  .explorer-corps {
+    display: grid;
+    /* minmax(0, …) : la rangée de genres qui défile ne doit pas élargir la page. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-top: var(--space-6);
+  }
+  @media (min-width: 1024px) {
+    .explorer-corps {
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: calc(var(--space-8) + var(--space-2));
+    }
+    .filtres {
+      position: sticky;
+      top: calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-6));
+      align-self: start;
+    }
+  }
+  .filtres {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+  .filtres-titre {
+    font-size: var(--text-ui);
+    font-weight: 600;
+    margin-bottom: var(--space-2);
+  }
+  .filtres-genres button {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 32px;
+    align-items: center;
+    padding: 0 var(--space-2);
+    margin: 0 calc(-1 * var(--space-2));
+    width: calc(100% + 2 * var(--space-2));
+    border-radius: var(--radius-sm);
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+    text-align: left;
+  }
+  .filtres-genres button:hover {
+    color: var(--color-text);
+    background: var(--color-surface-glass);
+  }
+  .filtres-genres button[aria-pressed='true'] {
+    color: var(--color-text);
+    box-shadow: inset 3px 0 0 var(--color-accent);
+    background: var(--color-surface-glass);
+  }
+  .filtre-nombre {
+    font-size: var(--text-meta);
+  }
+  .filtres-plus {
+    margin-top: var(--space-2);
+    font-size: var(--text-meta);
+    color: var(--color-text-accent);
+  }
+  /* Téléphone et tablette : la colonne passe au-dessus, les genres défilent
+   * en ligne plutôt que de repousser les résultats. */
+  @media (max-width: 1023px) {
+    .filtres-genres {
+      display: flex;
+      gap: var(--space-2);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filtres-genres button {
+      margin: 0;
+      width: auto;
+      gap: var(--space-2);
+      white-space: nowrap;
+      border: 1px solid var(--color-border);
+    }
+  }
+  .histogramme {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 72px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .histogramme button {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+  }
+  .histogramme button span {
+    display: block;
+    width: 100%;
+    border-radius: 2px 2px 0 0;
+    background: var(--graphique-barre);
+  }
+  .histogramme button:hover span {
+    background: var(--color-text);
+  }
+  .histogramme button[aria-pressed='true'] span {
+    background: var(--color-accent);
+  }
+  .histogramme-bornes {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--space-1);
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+  }
+  .histogramme-aide {
+    margin-top: var(--space-2);
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+  .puce {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-meta);
+    color: var(--color-text-accent);
+  }
+  .puce:hover {
+    background: var(--color-surface-glass);
+  }
+  .outils-compte {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .outils-tri {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: auto;
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .outils-tri select {
+    min-height: 32px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--text-meta);
+  }
+  .vues {
+    display: flex;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .vues button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 32px;
+    color: var(--color-text-secondary);
+  }
+  /* Groupes rognés (overflow) : l'anneau de focus passe à l'intérieur. */
+  .vues button:focus-visible,
+  .domaines button:focus-visible,
+  .filtres-genres button:focus-visible {
+    outline-offset: -3px;
+  }
+  .vues button[aria-pressed='true'] {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .liste-oeuvres li + li {
+    border-top: 1px solid var(--color-border);
+  }
+  .liste-oeuvres a {
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    grid-template-rows: auto auto;
+    column-gap: var(--space-4);
+    align-items: center;
+    padding: var(--space-3) var(--space-2);
+  }
+  .liste-oeuvres a:hover {
+    background: var(--color-surface-glass);
+  }
+  .liste-oeuvres svg[role='img'] {
+    grid-row: 1 / 3;
+  }
+  .liste-titre {
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    align-self: end;
+  }
+  .liste-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+    align-self: start;
+  }
+  .liste-note {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    color: var(--color-text-accent);
+  }
+}
+
+/* =============================================================================
  * Défilements horizontaux SANS barre visible (retour de Kévin, 17/12) : la
  * barre grise et blanche de Windows casse l'écran. On avance avec les flèches
  * (souris), le glisser (tactile) ou la tabulation (clavier : le navigateur

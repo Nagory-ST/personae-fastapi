@@ -87,6 +87,15 @@
   --papier-survol: var(--p-papier-survol);
   --encre-papier: var(--p-dark);
   --encre-papier-douce: var(--p-encre-papier-douce);
+  /* Lot Y : trait des motifs de fond d'ambiance (posé à 6-7 % d'opacité). */
+  --motif-trait: var(--p-mauve);
+  --motif-marge: var(--p-copper);
+  /* Barres de l'histogramme des décennies (Explorer) : 5,6:1 sur le fond,
+   * au-dessus des 3:1 demandés aux éléments graphiques (WCAG 1.4.11). */
+  --graphique-barre: var(--p-mauve);
+  /* Chiffres de « Ma collection en bref » et puces arrondies (lot Y). */
+  --text-chiffre: 30px;
+  --radius-pill: 999px;
 
   /* ---------------------------------------------------------------------
    * GENRES (lot V, 17/12) — retour de Kévin : « trop uniforme, fait

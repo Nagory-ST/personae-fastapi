@@ -153,6 +153,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <FournisseurAnnonces>
       {/* Halo et grain : couche fixe, derrière tout (globals.css). */}
       <div className="arriere-plan" aria-hidden="true" />
+      {/* Lot Y : motif de l'ambiance, à peine visible, dans les marges. */}
+      <div className="fond-ambiance" data-ambiance={ambiance} hidden={chargement} aria-hidden="true">
+        <span className="fond-a" />
+        <span className="fond-b" />
+      </div>
 
       {/* Lien d'évitement : première tabulation de la page, invisible tant
           qu'il n'a pas le focus. Sans lui, un utilisateur au clavier traverse
@@ -202,7 +207,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Changer l'échelle ou la densité redessine le contenu (remontage). Sauf
             sur la page Réglages : elle n'affiche ni note ni carte, et la remonter
             ferait perdre le focus et les brouillons des autres sections (audit P). */}
-        <main id="contenu" className="contenu" key={chemin === '/reglages' ? 'reglages' : cleReglages}>
+        <main
+          id="contenu"
+          className="contenu"
+          // Accueil et Explorer : colonne plus large (planches « Pages »).
+          data-large={chemin === '/' || chemin.startsWith('/explorer') || undefined}
+          key={chemin === '/reglages' ? 'reglages' : cleReglages}
+        >
           {children}
           <PiedSources />
         </main>

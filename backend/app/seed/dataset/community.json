@@ -246,7 +246,7 @@
   "_note_themes": "Contenu éditorial de l'accueil (« sélection de la semaine »). Seedé pour la démo — la question de savoir qui l'alimente en continu reste ouverte pour la production (Q-09).",
   "themes": [
     { "slug": "du-livre-a-l-ecran", "label": "Du livre à l'écran", "is_published": true, "sort_order": 1,
-      "description": "Neuf œuvres et leurs adaptations, à confronter dans les deux sens.",
+      "description": "Trois livres et leurs adaptations, à confronter dans les deux sens.",
       "works": ["dune-livre", "dune-2021", "androides-moutons-electriques", "blade-runner", "shining-livre", "shining-film"] },
     { "slug": "dystopies", "label": "Dystopies", "is_published": true, "sort_order": 2,
       "description": "Trois manières de rendre une société invivable : par la contrainte, par le confort, par le désert.",

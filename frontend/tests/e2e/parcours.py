@@ -7,6 +7,7 @@ de données doit être identique avant et après (vérifiée par le script appel
 """
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.environ["CHARTE_SCRIPTS"])
@@ -136,7 +137,9 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     # 5. Lot R — retours du 17/12, par navigation réelle (piste de retour)
     p.goto(URL)
     attendre(p)
-    b.check("Livre · 1965" in texte(p), "carte : type écrit en toutes lettres")
+    # Lot Y : la une change à chaque visite ; les cartes « Pour vous » gardent le type en clair.
+    metas = p.locator("section", has=p.get_by_role("heading", name="Pour vous", exact=True)).locator("a.carte-oeuvre").all_inner_texts()
+    b.check(metas and all(re.search(r"(Film|Série|Livre|Musique) · \d{4}", m) for m in metas), "carte : type écrit en toutes lettres")
     b.check("Sources du catalogue" in texte(p) and "Open Library" in texte(p), "pied : sources")
     p.locator("a[href='/oeuvres/dune-livre']").first.click()
     p.wait_for_url("**/oeuvres/dune-livre")
@@ -195,15 +198,16 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.wait_for_timeout(400)
     apres = jaq.evaluate("e => getComputedStyle(e).transform")
     b.check(avant in ("none", "matrix(1, 0, 0, 1, 0, 0)") and apres != avant, f"survol : la couverture se soulève ({apres})")
-    # À 1440 px les rangées de six tiennent : pas de flèche, à raison. À 1024 px
-    # elles débordent, les flèches doivent apparaître.
-    livre_ecran = p.locator("section", has=p.get_by_role("heading", name="Du livre à l'écran"))
-    b.check(livre_ecran.get_by_role("button", name="Œuvres suivantes").count() == 0, "1440 px : rangée de 6 sans débordement, sans flèche")
+    # Lot Y : la seule rangée de l'accueil est « Pour vous » (7 cartes une fois
+    # la une retirée). À 1440 px elle tient : pas de flèche. À 1024 px elle
+    # déborde, les flèches doivent apparaître.
+    pour_vous_r = p.locator("section", has=p.get_by_role("heading", name="Pour vous", exact=True))
+    b.check(pour_vous_r.get_by_role("button", name="Œuvres suivantes").count() == 0, "1440 px : rangée de 7 sans débordement, sans flèche")
     p.set_viewport_size({"width": 1024, "height": 768})
     p.wait_for_timeout(300)
-    zone = livre_ecran.locator(".rangee-zone")
-    livre_ecran.locator(".rangee").hover()
-    suivante = livre_ecran.get_by_role("button", name="Œuvres suivantes")
+    zone = pour_vous_r.locator(".rangee-zone")
+    pour_vous_r.locator(".rangee").hover()
+    suivante = pour_vous_r.get_by_role("button", name="Œuvres suivantes")
     if suivante.count() and suivante.is_enabled():
         suivante.click()
         p.wait_for_timeout(700)
@@ -266,7 +270,7 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     explorer.locator(".bande-lien").hover()
     explorer.get_by_role("link", name="Séries").click()
     p.wait_for_url("**/explorer?type=serie")
-    p.get_by_role("button", name="Série", exact=True).and_(p.locator("[aria-pressed=true]")).wait_for()
+    p.locator(".domaines button[aria-pressed=true]", has_text="Séries").wait_for()
     b.check(True, "sous-menu : changer de type depuis Explorer met le filtre à jour")
     # Clavier : le sous-menu s'ouvre au focus, Échap le referme.
     p.mouse.move(700, 600)
@@ -332,6 +336,7 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     interface("Musique", "En bas", False)
     p.locator(".pied-bande .bande[data-ambiance=musique][data-position=bas]").wait_for()
     b.check(True, "réglages : bande en bas, ambiance musique")
+    b.check(p.locator(".fond-ambiance[data-ambiance=musique]").count() == 1, "réglages : le fond de page passe à la musique")
     an = p.locator(".annonces").bounding_box()
     pb = p.locator(".pied-bande").bounding_box()
     b.check(an["y"] + an["height"] <= pb["y"], "bande en bas : les confirmations se posent au-dessus")
@@ -363,7 +368,7 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     # 5 quinquies. Lot M — musique, documentaire, période, tris
     p.goto(URL + "explorer")
     attendre(p)
-    p.get_by_role("button", name="Musique").click()
+    p.locator(".domaines button", has_text="Musique").click()
     p.get_by_text("5 œuvres correspondant à ces filtres").wait_for()
     b.check("type=album" in p.url, f"domaine Musique dans l'adresse ({p.url})")
     p.get_by_role("button", name="Années 1990").click()
@@ -371,8 +376,9 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.get_by_text("2 œuvres correspondant à ces filtres").wait_for()
     titres = p.locator("main a.carte-oeuvre .carte-titre").all_inner_texts()
     b.check(sorted(titres) == sorted(["Blade Runner (bande originale)", "Homogenic"]), f"musique des années 1990 : {titres}")
-    p.get_by_role("button", name="Toutes").click()
-    p.get_by_role("button", name="Z → A").click()
+    # Lot Y : la période active se retire par sa puce, le tri est une liste.
+    p.get_by_role("button", name="Retirer le filtre Années 1990").click()
+    p.get_by_label("Trier par").select_option("titre_desc")
     p.wait_for_url("**tri=titre_desc**")
     p.get_by_text("5 œuvres correspondant à ces filtres").wait_for()
     p.wait_for_function("() => document.querySelector('main a.carte-oeuvre .carte-titre')?.textContent === 'La La Land (bande originale)'", timeout=5000)
@@ -382,6 +388,31 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     attendre(p)
     p.get_by_text("2 œuvres correspondant à ces filtres").wait_for()
     b.check(True, "genre Documentaire : 2 œuvres")
+    # Lot Y — colonne de filtres comptée, histogramme, puces, vue en liste.
+    p.goto(URL + "explorer?type=film")
+    attendre(p)
+    p.get_by_text("21 œuvres correspondant à ces filtres").wait_for()
+    drame = p.locator(".filtres-genres button", has_text="Drame")
+    n_drame = int(drame.locator(".filtre-nombre").inner_text())
+    drame.click()
+    p.wait_for_url("**genre=drame**")
+    p.get_by_text(f"{n_drame} œuvre{'s' if n_drame > 1 else ''} correspondant à ces filtres").wait_for()
+    b.check(True, f"facettes : le compte du genre annonce la liste ({n_drame})")
+    films = int(p.locator(".domaines button[aria-pressed=true] small").inner_text().split()[0])
+    b.check(films <= 21, f"facettes : le domaine se compte avec le genre en cours ({films})")
+    barre = p.locator(".histogramme button").last
+    n_dec = int(re.search(r": (\d+)", barre.get_attribute("aria-label")).group(1))
+    barre.click()
+    p.wait_for_url("**decennie=**")
+    p.get_by_text(f"{n_dec} œuvre{'s' if n_dec > 1 else ''} correspondant à ces filtres").wait_for()
+    b.check(p.locator(".outils .puce").count() == 2, "puces : genre et période affichés")
+    p.locator(".outils .puce").first.click()
+    p.wait_for_function("() => !location.search.includes('genre=')")
+    b.check(p.locator(".outils .puce").count() == 1, "puce : un clic retire le filtre")
+    p.get_by_role("button", name="En liste").click()
+    p.wait_for_url("**vue=liste**")
+    b.check(p.locator(".liste-oeuvres li").count() >= 1 and p.locator("main a.carte-oeuvre").count() == 0, "vue en liste")
+    p.get_by_role("button", name="En grille").click()
     p.goto(URL + "oeuvres/dune-2021")
     attendre(p)
     p.locator("#liens a[href='/oeuvres/dune-2021-bo']").click()
@@ -404,7 +435,69 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     pour_vous = p.locator("section", has=p.get_by_role("heading", name="Pour vous"))
     pour_vous.wait_for()
     raisons = pour_vous.locator(".suggestion-raison").all_inner_texts()
-    b.check(len(raisons) >= 3 and raisons[0].startswith("Bande originale de"), f"« Pour vous » expliqué : {raisons[:2]}")
+    # Lot Y : l'une des suggestions (tirée au sort) est à la une, les autres ici.
+    b.check(len(raisons) >= 3 and all("noté" in r or "Vous aimez" in r for r in raisons), f"« Pour vous » expliqué : {raisons[:2]}")
+    une = p.locator("#titre-une").inner_text()
+    b.check(une and une not in pour_vous.locator(".carte-titre").all_inner_texts(), f"la une ({une}) n'est pas répétée dans « Pour vous »")
+    vues = {une}
+    for _ in range(4):
+        p.get_by_role("link", name="Explorer", exact=True).first.click()
+        p.wait_for_url("**/explorer**")
+        p.get_by_role("link", name="Accueil", exact=True).first.click()
+        p.wait_for_url(URL)
+        nouvelle = p.locator("#titre-une").inner_text()
+        b.check(nouvelle != une, f"retour sur l'accueil : la une change ({une} → {nouvelle})")
+        une = nouvelle
+        vues.add(une)
+    b.check(len(vues) >= 3, f"la une tourne sur plusieurs œuvres : {sorted(vues)}")
+    livre = p.locator(".selection", has=p.get_by_role("heading", name="Du livre à l'écran"))
+    b.check(livre.locator(".paires > li").count() == 3 and "livre 1965 → film 2021" in livre.inner_text(), "sélection : paires d'adaptation")
+    b.check(p.locator(".fond-ambiance").get_attribute("data-ambiance") == "cinema", "fond : motif de l'ambiance du compte")
+    # Ajouter la une à « À découvrir », puis Annuler : la collection revient à l'identique.
+    slug_une = p.locator("#titre-une a").get_attribute("href").split("/")[-1]
+    avant = p.request.get(URL + "api/collection").json()["total"]
+    b.check(all(e["work"]["slug"] != slug_une for e in p.request.get(URL + "api/collection").json()["items"]), "une : suggestion hors collection")
+    p.get_by_role("button", name="Ajouter à « À découvrir »").click()
+    p.get_by_role("status").get_by_text("ajouté à ma collection : À découvrir").wait_for()
+    ajout = [e for e in p.request.get(URL + "api/collection").json()["items"] if e["work"]["slug"] == slug_une]
+    b.check(len(ajout) == 1 and ajout[0]["statut"] == "to_consume", f"une : ajoutée à « À découvrir » ({ajout})")
+    p.get_by_role("link", name="Dans ma collection").wait_for()
+    b.check(p.get_by_role("button", name="Ajouter à « À découvrir »").count() == 0, "une : plus de bouton une fois en collection")
+    p.get_by_role("status").get_by_role("button", name="Annuler").click()
+    p.get_by_role("button", name="Ajouter à « À découvrir »").wait_for()
+    b.check(p.request.get(URL + "api/collection").json()["total"] == avant, "une : Annuler retire l'ajout")
+    # Compte sans suggestion : la une vient des sélections et peut être déjà en
+    # collection (même terminée). Jamais de bouton qui la repasserait « À découvrir ».
+    en_coll = {e["work"]["slug"] for e in p.request.get(URL + "api/collection").json()["items"]}
+    s2 = b.page()
+    s2.route("**/api/moi/suggestions", lambda r: r.fulfill(status=200, content_type="application/json", body="[]"))
+    vu = False
+    for _ in range(12):
+        s2.goto(URL)
+        attendre(s2)
+        slug = s2.locator("#titre-une a").get_attribute("href").split("/")[-1]
+        if slug in en_coll:
+            vu = True
+            b.check(
+                s2.get_by_role("button", name="Ajouter à « À découvrir »").count() == 0
+                and s2.get_by_role("link", name="Dans ma collection").count() == 1,
+                f"une déjà en collection ({slug}) : pas de bouton d'ajout",
+            )
+            break
+    b.check(vu, "une déjà en collection rencontrée en 12 tirages")
+    s2.close()
+    # Visiteur (le mode démo connecte Alexandre d'office : session simulée vide).
+    v = b.page()
+    v.route("**/api/auth/session", lambda r: r.fulfill(status=200, content_type="application/json", body="null"))
+    v.goto(URL)
+    attendre(v)
+    b.check(
+        v.locator(".une-chapeau").inner_text().startswith("Dans la sélection")
+        and v.get_by_role("button", name="Ajouter à « À découvrir »").count() == 0
+        and v.locator(".en-bref").count() == 0,
+        "visiteur : une tirée des sélections, sans ajout ni collection",
+    )
+    v.close()
     p.get_by_role("button", name="Alexandre").click()
     p.get_by_role("menuitem", name="Mon profil").click()
     p.wait_for_url("**/profil/**")

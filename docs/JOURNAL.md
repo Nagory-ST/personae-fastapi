@@ -222,3 +222,17 @@
 - Défauts de réglages écrits en dur dans `test_lot_p.py` → mis à jour à chaque nouvelle clé (ici 3 fois : ambiance, position, raccourci).
 - E2E : la case « / » est `sr-only` derrière une pastille → cliquer la pastille, pas `uncheck()` ; une `Section` des réglages n'a pas d'`id` (seulement `aria-labelledby`).
 
+## 21/12/2026 — lot Y (pages : fonds d'ambiance, Accueil, Explorer)
+- Demande de Kévin : « les pages un peu vides », motifs discrets dans le fond, réagencer. Choix (questions) : Accueil et Explorer d'abord, motif selon l'ambiance, à peine visible, canevas puis code. Références capturées : MUBI, Apple TV, A24, SensCritique, Bandcamp, Discogs, Letterboxd (Criterion bloqué par un contrôle anti-robot, non touché).
+- Retour sur les planches : « mettre l'image du film, une scène publique, qui change à chaque retour sur l'accueil ; sinon parfait, lance le code ». La rotation est faite ; les images de films sont **écartées** (CDC, politique visuels : V-A refusé, « libres de droit » ; une photo de plateau publicitaire reste protégée). Décision renvoyée à Kévin et au GATE PRODUCTION.
+- Livré : `/facettes`, `_filtres` partagé par `/works` et `/facettes`, suppression de `/decennies`, `ThemeOut.paires`, texte de la sélection corrigé (« Neuf œuvres » alors qu'elle en compte six) ; Accueil et Explorer réécrits ; `.fond-ambiance` dans AppShell ; `main[data-large]` à 1240 px.
+- Preuves [PROUVÉ 21/12] : voir PLAN-BETA ligne Y.
+
+## Erreurs → cause → solution (lot Y)
+- Planche : motifs invisibles → `url("data:…")` avec guillemets doubles DANS un attribut `style="…"` coupait l'attribut → guillemets simples dans `url('…')`.
+- Débordement horizontal à 375 px (Accueil) : une pile de cinq pochettes plus large que sa carte → `overflow: hidden` sur la carte de sélection. (Explorer) : la rangée de genres qui défile élargissait la grille → `grid-template-columns: minmax(0, 1fr)`. **Piège transverse : une colonne de grille `1fr` prend la largeur min de son contenu ; un défilement horizontal dedans élargit la page → `minmax(0, 1fr)`.**
+- Le banc en mode démo connecte Alexandre d'office, même sans cookie : le cas « visiteur » ne se teste pas en ouvrant un navigateur neuf → simuler `/api/auth/session` à `null` avec `page.route`.
+- E2E dépendant d'un ordre fixe (« la première raison commence par… », « Livre · 1965 » sur l'accueil) cassés par la une tirée au sort → vérifier des propriétés (toutes les raisons expliquées, la une absente de « Pour vous », elle change au retour).
+- `fill: var(--…)` impossible dans un SVG en `data:` → motif en `mask` et couleur en `background: var(--motif-trait)` (les jetons restent la source).- Audit : un tirage écrit dans une variable de module PENDANT le rendu (useMemo) est faussé par le double rendu du mode strict → tirer dans un effet, écrire la variable après. **Piège transverse : une région `role=status` montée au moment où son texte apparaît n'est pas annoncée → la laisser montée, ne changer que le texte.**
+- Audit : un bouton d'action posé sur une œuvre « mise en avant » doit tenir compte de son état réel (ici une œuvre déjà terminée aurait été repassée « À découvrir » par le PUT).
+

@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import utilisateur_optionnel
 from app.db import get_session
-from app.models import AppUser, Follow, Review, Theme, Work, WorkTheme
+from app.models import AppUser, Follow, Review, Theme, Work, WorkRelation, WorkTheme
 from app.models.sourcing import ExternalRef, ExternalSource
 from app.schemas.common import SourceUtiliseeOut
 from app.schemas.social import AccueilOut, ActiviteOut, ThemeOut
@@ -46,7 +46,7 @@ async def accueil(
         .all()
     )
 
-    selections = []
+    par_theme: list[tuple[Theme, list[Work]]] = []
     for theme in themes:
         oeuvres = list(
             (
@@ -60,14 +60,18 @@ async def accueil(
             .scalars()
             .all()
         )
-        selections.append(
-            ThemeOut(
-                slug=theme.slug,
-                label=theme.label,
-                description=theme.description,
-                oeuvres=await catalogue.cartes(session, oeuvres, libelles),
-            )
+        par_theme.append((theme, oeuvres))
+    liens = await _liens_adaptation(session, [w for _, ws in par_theme for w in ws])
+    selections = [
+        ThemeOut(
+            slug=theme.slug,
+            label=theme.label,
+            description=theme.description,
+            oeuvres=await catalogue.cartes(session, oeuvres, libelles),
+            paires=_paires(oeuvres, liens),
         )
+        for theme, oeuvres in par_theme
+    ]
 
     activite: list[ActiviteOut] = []
     decouverte = []
@@ -134,6 +138,46 @@ async def accueil(
         decouverte = await catalogue.cartes(session, oeuvres, libelles)
 
     return AccueilOut(selections=selections, activite=activite, decouverte=decouverte)
+
+
+async def _liens_adaptation(session: AsyncSession, oeuvres: list[Work]) -> set[tuple]:
+    """Liens [origine, adaptation] entre ces œuvres, en UNE requête pour toutes
+    les sélections.
+
+    Le lien est stocké dans un seul sens (« adapte_de » : l'adaptation pointe
+    vers l'origine ; « adapte_en » : l'inverse) ; on le remet à l'endroit.
+    """
+    ids = {w.id for w in oeuvres}
+    if len(ids) < 2:
+        return set()
+    liens = (
+        await session.execute(
+            select(WorkRelation).where(
+                WorkRelation.from_work_id.in_(ids),
+                WorkRelation.to_work_id.in_(ids),
+                WorkRelation.relation_type_code.in_(("adapte_de", "adapte_en")),
+            )
+        )
+    ).scalars()
+    return {
+        (lien.to_work_id, lien.from_work_id)
+        if lien.relation_type_code == "adapte_de"
+        else (lien.from_work_id, lien.to_work_id)
+        for lien in liens
+    }
+
+
+def _paires(oeuvres: list[Work], liens: set[tuple]) -> list[tuple[str, str]]:
+    """Paires dont les deux œuvres sont dans cette sélection, dans son ordre."""
+    rang = {w.id: i for i, w in enumerate(oeuvres)}
+    par_id = {w.id: w for w in oeuvres}
+    dedans = sorted((p for p in liens if p[0] in rang and p[1] in rang), key=lambda p: (rang[p[0]], rang[p[1]]))
+    return [(_slug(par_id[o]), _slug(par_id[a])) for o, a in dedans]
+
+
+def _slug(oeuvre: Work) -> str:
+    # Le slug n'est pas une colonne : il vient des attributs, comme pour les cartes.
+    return oeuvre.attributes.get("slug", str(oeuvre.id))
 
 
 @router.get("/sources", response_model=list[SourceUtiliseeOut])

@@ -1,23 +1,37 @@
 /**
  * Explorer — écran 2 du scénario.
  *
- * Navigation par domaine et par genre, avec des tris de facettes légers.
- * Arborescence **plate**, conformément au brief qui demande explicitement de
- * ne pas l'alourdir : les facettes remplacent les sous-catégories.
+ * Lot Y (21/12/2026, planche « Explorer réagencé » validée par Kévin) : le
+ * domaine en grand sélecteur avec son nombre d'œuvres, une colonne de filtres
+ * à gauche (genres comptés, période en histogramme des décennies), les
+ * filtres actifs en puces au-dessus de la grille, tri et vue grille ou liste.
+ * Références : Bandcamp et Discogs (filtres compacts et comptés), Letterboxd.
+ *
+ * Arborescence **plate**, comme le demande le brief : les facettes remplacent
+ * les sous-catégories. Les comptes viennent de `/facettes` : chacun annonce ce
+ * que la liste renverra (jamais un filtre qui mène à une liste vide).
  */
 
 'use client'
 
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { useHalo } from '@/components/Halo'
+import { IconeType } from '@/components/Icon'
+import { Jaquette } from '@/components/Jaquette'
 import { majHrefCourant, useTitrePage } from '@/components/Navigation'
 import { GrilleOeuvres } from '@/components/WorkCard'
-import { api } from '@/lib/api'
-import type { Genre, Liste, WorkBref } from '@/lib/types'
+import { api, formaterNote } from '@/lib/api'
+import type { Liste, WorkBref } from '@/lib/types'
 
-type TypeOeuvre = { code: string; label: string }
+type Facettes = {
+  total: number
+  types: { code: string; label: string; nombre: number }[]
+  genres: { slug: string; label: string; nombre: number }[]
+  decennies: { decennie: number; nombre: number }[]
+}
 
 const TRIS = [
   { code: 'recent', libelle: 'Plus récent' },
@@ -27,41 +41,40 @@ const TRIS = [
   { code: 'titre_desc', libelle: 'Z → A' },
 ] as const
 
+// Libellés des domaines au pluriel, dans le sélecteur.
+const PLURIELS: Record<string, string> = { film: 'Films', serie: 'Séries', book: 'Livres', album: 'Musique' }
+const GENRES_VISIBLES = 8
+
 export default function PageExplorer() {
-  const [types, setTypes] = useState<TypeOeuvre[]>([])
-  const [genres, setGenres] = useState<Genre[]>([])
   const [typeActif, setTypeActif] = useState<string | null>(null)
   const [genreActif, setGenreActif] = useState<string | null>(null)
-  const [decennies, setDecennies] = useState<{ decennie: number; nombre: number }[]>([])
   const [decennieActive, setDecennieActive] = useState<number | null>(null)
   const [tri, setTri] = useState<string>('recent')
+  const [vue, setVue] = useState<'grille' | 'liste'>('grille')
+  const [facettes, setFacettes] = useState<Facettes | null>(null)
+  const [tousGenres, setTousGenres] = useState(false)
   const [resultat, setResultat] = useState<Liste<WorkBref> | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [pret, setPret] = useState(false)
 
-  const libelleGenre = genres.find((g) => g.slug === genreActif)?.label
+  const libelleGenre = facettes?.genres.find((g) => g.slug === genreActif)?.label
   useTitrePage(libelleGenre ? `Explorer · ${libelleGenre}` : 'Explorer')
   // Filtrer par genre teinte la lumière de la page à sa couleur.
   useHalo(genreActif)
 
-  useEffect(() => {
-    api.get<TypeOeuvre[]>('/types').then(setTypes).catch(() => setTypes([]))
-  }, [])
-
-  // Les filtres vivent dans l'adresse : le lien « Science-fiction » d'une
-  // fiche ouvre l'exploration DÉJÀ filtrée (il ne filtrait rien avant le
-  // 17/12), et un retour arrière retrouve la sélection. Lot X : relue à chaque
-  // changement d'adresse, pour les raccourcis de la bande (Films, Séries…)
-  // suivis depuis cette page même.
+  // Les filtres vivent dans l'adresse : un lien « Science-fiction » d'une
+  // fiche ouvre l'exploration déjà filtrée, un retour arrière retrouve la
+  // sélection, et les raccourcis de la bande (lot X) suivis depuis cette page
+  // même la mettent à jour.
   const adresse = useSearchParams().toString()
   useEffect(() => {
     const q = new URLSearchParams(adresse)
     setTypeActif(q.get('type'))
     setGenreActif(q.get('genre'))
     const d = Number(q.get('decennie'))
-    if (Number.isInteger(d) && d % 10 === 0 && d >= 1800 && d <= 2100) setDecennieActive(d)
-    else setDecennieActive(null)
+    setDecennieActive(Number.isInteger(d) && d % 10 === 0 && d >= 1800 && d <= 2100 ? d : null)
     setTri(TRIS.some((t) => t.code === q.get('tri')) ? (q.get('tri') as string) : 'recent')
+    setVue(q.get('vue') === 'liste' ? 'liste' : 'grille')
     setPret(true)
   }, [adresse])
 
@@ -72,53 +85,39 @@ export default function PageExplorer() {
     if (genreActif) q.set('genre', genreActif)
     if (decennieActive) q.set('decennie', String(decennieActive))
     if (tri !== 'recent') q.set('tri', tri)
+    if (vue === 'liste') q.set('vue', 'liste')
     const cible = q.toString() ? `?${q}` : window.location.pathname
     window.history.replaceState(null, '', cible)
     majHrefCourant()
-  }, [pret, typeActif, genreActif, decennieActive, tri, libelleGenre])
+  }, [pret, typeActif, genreActif, decennieActive, tri, vue, libelleGenre])
 
-  // Périodes réellement présentes pour le domaine et le genre choisis : on ne
-  // propose jamais une décennie qui mènerait à une liste vide.
+  // Comptes de la colonne de filtres. Un filtre qui n'existe plus avec les
+  // autres (genre absent du domaine choisi…) est relâché, sinon la liste
+  // resterait vide sans que l'on comprenne pourquoi.
   useEffect(() => {
     if (!pret) return
     const q = new URLSearchParams()
     if (typeActif) q.set('type', typeActif)
     if (genreActif) q.set('genre', genreActif)
+    if (decennieActive) q.set('decennie', String(decennieActive))
     let perime = false
     api
-      .get<{ decennie: number; nombre: number }[]>(`/decennies?${q}`)
-      .then((liste) => {
+      .get<Facettes>(`/facettes?${q}`)
+      .then((f) => {
         if (perime) return
-        setDecennies(liste)
-        setDecennieActive((actuelle) =>
-          actuelle && liste.some((d) => d.decennie === actuelle) ? actuelle : null,
-        )
+        setFacettes(f)
+        if (typeActif && !f.types.some((t) => t.code === typeActif)) setTypeActif(null)
+        if (genreActif && !f.genres.some((g) => g.slug === genreActif)) setGenreActif(null)
+        if (decennieActive && !f.decennies.some((d) => d.decennie === decennieActive)) setDecennieActive(null)
       })
-      .catch(() => setDecennies([]))
+      // Sans les comptes, la liste reste utilisable : la colonne attend.
+      .catch(() => {
+        if (!perime) setFacettes(null)
+      })
     return () => {
       perime = true
     }
-  }, [pret, typeActif, genreActif])
-
-  useEffect(() => {
-    if (!pret) return
-    // Paramètre venu de l'adresse : encodé, jamais recopié tel quel.
-    const requete = typeActif ? `/genres?type=${encodeURIComponent(typeActif)}` : '/genres'
-    let perime = false
-    api.get<Genre[]>(requete).then((liste) => {
-      // Une réponse plus lente d'un type précédent ne doit pas écraser la bonne.
-      if (perime) return
-      setGenres(liste)
-      // Un genre qui n'existe plus dans le domaine choisi doit être relâché,
-      // sinon la liste reste vide sans que l'utilisateur comprenne pourquoi.
-      setGenreActif((actuel) =>
-        actuel && liste.some((g) => g.slug === actuel) ? actuel : null,
-      )
-    })
-    return () => {
-      perime = true
-    }
-  }, [pret, typeActif])
+  }, [pret, typeActif, genreActif, decennieActive])
 
   useEffect(() => {
     if (!pret) return
@@ -126,132 +125,190 @@ export default function PageExplorer() {
     if (typeActif) parametres.set('type', typeActif)
     if (genreActif) parametres.set('genre', genreActif)
     if (decennieActive) parametres.set('decennie', String(decennieActive))
+    let perime = false
     setResultat(null)
     api
       .get<Liste<WorkBref>>(`/works?${parametres}`)
-      .then(setResultat)
+      .then((r) => {
+        if (!perime) setResultat(r)
+      })
       .catch((e) => setErreur(e.message))
+    return () => {
+      perime = true
+    }
   }, [pret, typeActif, genreActif, decennieActive, tri])
 
   if (erreur) return <EtatErreur message={erreur} />
 
+  // « Tout » se compte comme les autres domaines, avec le genre et la période
+  // en cours : la somme des domaines (une œuvre n'a qu'un domaine).
+  const domaines = facettes
+    ? [{ code: '', label: 'Tout', nombre: facettes.types.reduce((n, t) => n + t.nombre, 0) }, ...facettes.types]
+    : []
+  const genres = facettes?.genres ?? []
+  const genresMontres = tousGenres || genres.length <= GENRES_VISIBLES + 1 ? [...genres] : genres.slice(0, GENRES_VISIBLES)
+  // Le genre choisi reste visible même s'il est au-delà des huit premiers.
+  if (genreActif && !genresMontres.some((g) => g.slug === genreActif)) {
+    const g = genres.find((x) => x.slug === genreActif)
+    if (g) genresMontres.push(g)
+  }
+  const decennies = facettes?.decennies ?? []
+  const plusHaute = Math.max(1, ...decennies.map((d) => d.nombre))
+  const puces = [
+    genreActif && { cle: 'genre', libelle: libelleGenre ?? genreActif, retirer: () => setGenreActif(null) },
+    decennieActive && { cle: 'periode', libelle: `Années ${decennieActive}`, retirer: () => setDecennieActive(null) },
+  ].filter(Boolean) as { cle: string; libelle: string; retirer: () => void }[]
+
   return (
-    <div className="flex flex-col" style={{ gap: 'var(--space-6)' }}>
-      <h1 className="titre-page">Explorer</h1>
+    <div>
+      <header className="explorer-tete">
+        <h1 className="titre-page">Explorer</h1>
+        {facettes && <span className="explorer-total">{facettes.total} œuvres au catalogue</span>}
+        <div className="domaines" role="group" aria-label="Domaine">
+          {domaines.map((d) => {
+            const choisi = (typeActif ?? '') === d.code
+            return (
+              <button key={d.code || 'tout'} type="button" aria-pressed={choisi} onClick={() => setTypeActif(d.code || null)}>
+                <span className="domaine-nom">
+                  {d.code && <IconeType type={d.code} />}
+                  {d.code ? (PLURIELS[d.code] ?? d.label) : d.label}
+                </span>
+                <small>
+                  {d.nombre} œuvre{d.nombre > 1 ? 's' : ''}
+                </small>
+              </button>
+            )
+          })}
+        </div>
+      </header>
 
-      <div className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
-        <Facettes
-          libelle="Domaine"
-          options={[{ code: '', label: 'Tout' }, ...types.map((t) => ({ code: t.code, label: t.label }))]}
-          actif={typeActif ?? ''}
-          onChoisir={(code) => setTypeActif(code || null)}
-        />
-        <Facettes
-          libelle="Genre"
-          options={[{ code: '', label: 'Tous' }, ...genres.map((g) => ({ code: g.slug, label: g.label }))]}
-          actif={genreActif ?? ''}
-          onChoisir={(code) => setGenreActif(code || null)}
-        />
-        {decennies.length > 1 && (
-          <Facettes
-            libelle="Période"
-            options={[
-              { code: '', label: 'Toutes' },
-              ...decennies.map((d) => ({
-                code: String(d.decennie),
-                label: `Années ${d.decennie}`,
-              })),
-            ]}
-            actif={decennieActive ? String(decennieActive) : ''}
-            onChoisir={(code) => setDecennieActive(code ? Number(code) : null)}
-          />
-        )}
-        <Facettes
-          libelle="Trier par"
-          options={TRIS.map((t) => ({ code: t.code, label: t.libelle }))}
-          actif={tri}
-          onChoisir={setTri}
-        />
-      </div>
+      <div className="explorer-corps">
+        <aside className="filtres" aria-label="Filtres">
+          <section>
+            <h2 className="filtres-titre" id="titre-genres">
+              Genre
+            </h2>
+            <ul className="filtres-genres" aria-labelledby="titre-genres">
+              {genresMontres.map((g) => (
+                <li key={g.slug}>
+                  <button
+                    type="button"
+                    aria-pressed={g.slug === genreActif}
+                    onClick={() => setGenreActif(g.slug === genreActif ? null : g.slug)}
+                  >
+                    <span>{g.label}</span>
+                    <span className="filtre-nombre">{g.nombre}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {genres.length > GENRES_VISIBLES + 1 && (
+              <button type="button" className="filtres-plus" aria-expanded={tousGenres} onClick={() => setTousGenres(!tousGenres)}>
+                {tousGenres ? 'Moins de genres' : `Tous les genres (${genres.length})`}
+              </button>
+            )}
+          </section>
 
-      {/* Le compteur porte sur ce qui est RÉELLEMENT affiché, pas sur un total
-          global : c'est le défaut relevé dans les maquettes (« 58 séries »
-          au-dessus d'une liste vide). */}
-      {resultat && (
-        <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)' }}>
-          {resultat.total} œuvre{resultat.total > 1 ? 's' : ''}
-          {typeActif || genreActif || decennieActive
-            ? ' correspondant à ces filtres'
-            : ' au catalogue'}
-        </p>
-      )}
+          {decennies.length > 1 && (
+            <section>
+              <h2 className="filtres-titre" id="titre-periode">
+                Période
+              </h2>
+              <div className="histogramme" role="group" aria-labelledby="titre-periode">
+                {decennies.map((d) => (
+                  <button
+                    key={d.decennie}
+                    type="button"
+                    aria-pressed={d.decennie === decennieActive}
+                    aria-label={`Années ${d.decennie} : ${d.nombre} œuvre${d.nombre > 1 ? 's' : ''}`}
+                    title={`Années ${d.decennie} : ${d.nombre}`}
+                    onClick={() => setDecennieActive(d.decennie === decennieActive ? null : d.decennie)}
+                  >
+                    <span style={{ height: `${Math.max(8, (d.nombre / plusHaute) * 100)}%` }} />
+                  </button>
+                ))}
+              </div>
+              <div className="histogramme-bornes" aria-hidden="true">
+                <span>{decennies[0].decennie}</span>
+                <span>{decennies[decennies.length - 1].decennie}</span>
+              </div>
+              <p className="histogramme-aide">
+                {decennieActive ? `Années ${decennieActive}.` : 'Toutes les périodes.'} Une barre par décennie : cliquer pour choisir.
+              </p>
+            </section>
+          )}
+        </aside>
 
-      {!resultat ? (
-        <EtatChargement lignes={3} />
-      ) : resultat.items.length === 0 ? (
-        <EtatVide
-          titre="Aucune œuvre pour ces filtres"
-          message="Essayez un autre genre, ou élargissez le domaine."
-        />
-      ) : (
-        <GrilleOeuvres oeuvres={resultat.items} />
-      )}
-    </div>
-  )
-}
+        <div>
+          <div className="outils">
+            {puces.map((p) => (
+              <button key={p.cle} type="button" className="puce" onClick={p.retirer} aria-label={`Retirer le filtre ${p.libelle}`}>
+                {p.libelle}
+                <span aria-hidden="true">✕</span>
+              </button>
+            ))}
+            {/* Le compteur porte sur ce qui est RÉELLEMENT affiché (défaut des
+                maquettes : « 58 séries » au-dessus d'une liste vide). */}
+            {/* Région d'annonce toujours présente : seul son texte change (une
+                région montée au moment du changement n'est pas lue, cf. Toast). */}
+            <span className="outils-compte" role="status">
+              {resultat &&
+                `${resultat.total} œuvre${resultat.total > 1 ? 's' : ''}${
+                  typeActif || genreActif || decennieActive ? ' correspondant à ces filtres' : ' au catalogue'
+                }`}
+            </span>
+            <label className="outils-tri">
+              Trier par
+              <select value={tri} onChange={(e) => setTri(e.target.value)}>
+                {TRIS.map((t) => (
+                  <option key={t.code} value={t.code}>
+                    {t.libelle}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="vues" role="group" aria-label="Affichage">
+              <button type="button" aria-pressed={vue === 'grille'} onClick={() => setVue('grille')} aria-label="En grille">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <rect x="1" y="1" width="6" height="6" rx="1" />
+                  <rect x="9" y="1" width="6" height="6" rx="1" />
+                  <rect x="1" y="9" width="6" height="6" rx="1" />
+                  <rect x="9" y="9" width="6" height="6" rx="1" />
+                </svg>
+              </button>
+              <button type="button" aria-pressed={vue === 'liste'} onClick={() => setVue('liste')} aria-label="En liste">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <rect x="1" y="2" width="14" height="2" rx="1" />
+                  <rect x="1" y="7" width="14" height="2" rx="1" />
+                  <rect x="1" y="12" width="14" height="2" rx="1" />
+                </svg>
+              </button>
+            </div>
+          </div>
 
-function Facettes({
-  libelle,
-  options,
-  actif,
-  onChoisir,
-}: {
-  libelle: string
-  options: { code: string; label: string }[]
-  actif: string
-  onChoisir: (code: string) => void
-}) {
-  return (
-    <div className="flex flex-col md:flex-row md:items-center" style={{ gap: 'var(--space-2) var(--space-3)' }}>
-      <span
-        className="uppercase"
-        style={{
-          fontSize: 'var(--text-micro)',
-          letterSpacing: 'var(--tracking-micro)',
-          color: 'var(--color-text-secondary)',
-          minWidth: 76,
-        }}
-      >
-        {libelle}
-      </span>
-      {/* Sur téléphone, une rangée qui défile au doigt plutôt que quatre lignes
-          de genres qui repoussent les résultats hors de l'écran. */}
-      <div
-        className="sans-barre bord-fondu flex overflow-x-auto md:flex-wrap md:pr-0 md:[mask-image:none]"
-        style={{ gap: 'var(--space-2)', paddingBottom: 2 }}
-      >
-        {options.map((option) => {
-          const choisi = option.code === actif
-          return (
-            <button
-              key={option.code || 'tout'}
-              type="button"
-              onClick={() => onChoisir(option.code)}
-              aria-pressed={choisi}
-              className="rounded-sm border transition-colors"
-              style={{
-                flex: '0 0 auto',
-                padding: 'var(--tag-padding)',
-                fontSize: 'var(--text-meta)',
-                borderColor: choisi ? 'var(--color-accent)' : 'var(--color-border)',
-                color: choisi ? 'var(--color-accent)' : 'var(--color-text-secondary)',
-                background: choisi ? 'var(--color-surface-glass)' : 'transparent',
-              }}
-            >
-              {option.label}
-            </button>
-          )
-        })}
+          {!resultat ? (
+            <EtatChargement lignes={3} />
+          ) : resultat.items.length === 0 ? (
+            <EtatVide titre="Aucune œuvre pour ces filtres" message="Essayez un autre genre, ou élargissez le domaine." />
+          ) : vue === 'grille' ? (
+            <GrilleOeuvres oeuvres={resultat.items} />
+          ) : (
+            <ul className="liste-oeuvres">
+              {resultat.items.map((o) => (
+                <li key={o.id}>
+                  <Link href={`/oeuvres/${o.slug}`}>
+                    <Jaquette titre={o.title} type={o.type} genre={o.genre} largeur={48} hauteur={70} />
+                    <span className="liste-titre">{o.title}</span>
+                    <span className="liste-meta">
+                      <IconeType type={o.type} /> {o.type_label} · {o.release_year ?? '—'}
+                    </span>
+                    <span className="liste-note">{o.rating_count > 0 ? formaterNote(o.rating_average) : '—'}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -314,6 +314,9 @@ class ThemeOut(Base):
     label: str
     description: str | None
     oeuvres: list[WorkBrefOut]
+    # Lot Y : paires [œuvre d'origine, adaptation] entre œuvres de la sélection,
+    # lues dans WORK_RELATION (l'accueil les montre côte à côte).
+    paires: list[tuple[str, str]] = []
 
 
 class AccueilOut(Base):

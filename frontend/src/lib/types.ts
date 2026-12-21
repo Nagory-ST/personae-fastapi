@@ -191,6 +191,8 @@ export type Theme = {
   label: string
   description: string | null
   oeuvres: WorkBref[]
+  /** Lot Y : paires [œuvre d'origine, adaptation], par slug. */
+  paires: [string, string][]
 }
 
 export type Accueil = {

@@ -80,7 +80,8 @@ async def test_filtre_par_decennie(client: AsyncClient) -> None:
 
 async def test_decennies_proposees_coherentes(client: AsyncClient) -> None:
     for params in ({}, {"type": "album"}, {"genre": "jazz"}):
-        decennies = (await client.get("/decennies", params=params)).json()
+        # Lot Y : les décennies proposées viennent de /facettes.
+        decennies = (await client.get("/facettes", params=params)).json()["decennies"]
         assert decennies, params
         for d in decennies:
             n = len(await _tout(client, decennie=d["decennie"], **params))
