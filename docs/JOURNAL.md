@@ -236,3 +236,14 @@
 - `fill: var(--…)` impossible dans un SVG en `data:` → motif en `mask` et couleur en `background: var(--motif-trait)` (les jetons restent la source).- Audit : un tirage écrit dans une variable de module PENDANT le rendu (useMemo) est faussé par le double rendu du mode strict → tirer dans un effet, écrire la variable après. **Piège transverse : une région `role=status` montée au moment où son texte apparaît n'est pas annoncée → la laisser montée, ne changer que le texte.**
 - Audit : un bouton d'action posé sur une œuvre « mise en avant » doit tenir compte de son état réel (ici une œuvre déjà terminée aurait été repassée « À découvrir » par le PUT).
 
+## 21/12/2026 — lot Z (sous-pages du profil et réglages)
+- Demande de Kévin : « fait pareil pour les paramètres et les pages et sous-pages du profil ». Planches Profil, Badges, Statistiques, Classement, Réglages (références : Letterboxd, GitHub profil et réglages, Bluesky, Backloggd, Steam). Réponse : « lance le code sauf pour la partie en photo » — la photo montrait la planche **Profil** : la page Profil principale reste telle quelle (vérifié par l'audit : fichier et CSS inchangés, pas de colonne élargie).
+- Livré : `TeteProfil` (tête réduite + onglets), Badges (colonne collante, anneau, filtre, jauges), Statistiques en cartes, Classement (barres par domaine, règle du jeu), Réglages (sommaire collant, cartes, signal « non enregistré », aperçu en direct, `Segments`, nuancier). Retirés : `TitreReleve`, `.releve*`, `.pastille-couleur`, `.reglage-compte`.
+
+## Erreurs → cause → solution (lot Z)
+- `prettier --write` sur un fichier existant l'a reformaté en entier (le dépôt n'a pas de configuration Prettier) → fichier repris depuis l'index, indentation corrigée à la main. **Piège transverse, comme `ruff format` : ne jamais lancer un formateur sur un fichier existant de ce dépôt.**
+- E2E : `check()` sur une radio `sr-only` derrière un libellé échoue (élément non visible) → radio en surcouche transparente dans son segment.
+- Trois passages E2E de suite ont échoué au 2e : la limite d'imports d'image (par heure, en mémoire) était épuisée par les nombreux passages de la journée (429) → relancer l'API entre deux passages du banc. Ce n'est pas un défaut de l'appli.
+- Échec isolé « échelle sur 5 appliquée » : AppShell rend la page avec les réglages par défaut avant la réponse de la session, puis la remonte ; le test lisait entre les deux → attendre le texte attendu. **Piège transverse : après un changement de réglage d'affichage, attendre le rendu final, pas la fin du chargement.**
+- Audit : **une ancre vers une page qui charge ses données côté client ne fait pas défiler** (la section n'existe pas encore) → refaire défiler une fois les données là. **Un brouillon comparé à une valeur nettoyée par le serveur (`strip`) reste « modifié »** → comparer des valeurs normalisées.
+

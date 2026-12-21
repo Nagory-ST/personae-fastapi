@@ -644,7 +644,8 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     champ = p.locator("fieldset", has=p.locator("legend", has_text="Image de bannière")).locator("input[type=file]")
     champ.set_input_files(files=[{"name": "banniere.png", "mimeType": "image/png", "buffer": png(900, 600)}])
     p.get_by_role("status").get_by_text("Image de bannière importée").wait_for()
-    apercu = p.locator("fieldset", has=p.locator("legend", has_text="Image de bannière")).locator(".profil-banniere img")
+    # Lot Z : l'image se voit dans l'aperçu en direct du profil.
+    apercu = p.locator(".apercu-profil .profil-banniere img")
     apercu.wait_for()
     b.check(
         p.evaluate("(i) => i.complete && i.naturalWidth === 1500 && i.naturalHeight === 500", apercu.element_handle()),
@@ -715,6 +716,9 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.get_by_role("status").get_by_text("Affichage enregistré").wait_for()
     p.goto(URL + "oeuvres/blade-runner")
     attendre(p)
+    # Le contenu se redessine quand la session arrive (clé des réglages) :
+    # on attend le texte attendu, pas seulement la fin du chargement (audit Z).
+    p.get_by_text("4,6/5").first.wait_for()
     b.check("4,6/5" in texte(p), "échelle sur 5 appliquée (9,2 → 4,6/5)")
     b.check(p.evaluate("document.documentElement.dataset.mouvement") == "reduit", "mouvement réduit appliqué")
     p.goto(URL + "reglages")
@@ -725,7 +729,61 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.get_by_role("status").get_by_text("Affichage enregistré").wait_for()
     p.goto(URL + "oeuvres/blade-runner")
     attendre(p)
+    p.wait_for_function("() => !document.querySelector('main').innerText.includes('/5')")
     b.check("9,2" in texte(p) and "/5" not in texte(p), "retour à l'échelle sur 10")
+
+    # Lot Z — sous-pages du profil : tête réduite et onglets.
+    p.goto(profil_url + "/badges")
+    attendre(p)
+    onglets = p.get_by_role("navigation", name=re.compile("Pages du profil"))
+    b.check(onglets.get_by_role("link", name=re.compile("^Badges")).get_attribute("aria-current") == "page", "badges : onglet courant")
+    total_b = p.locator(".badge-carte").count()
+    obtenus = p.locator(".badge-carte[data-obtenu]").count()
+    anneau = " ".join(p.locator(".badges-anneau p").inner_text().split())
+    b.check(anneau.startswith(f"{obtenus} / {total_b}"), f"badges : anneau « {anneau} » ({obtenus} / {total_b})")
+    p.get_by_role("button", name="Obtenus", exact=True).click()
+    b.check(p.locator(".badge-carte").count() == obtenus and p.locator(".badge-carte:not([data-obtenu])").count() == 0, "badges : filtre « Obtenus »")
+    p.get_by_role("button", name="En cours", exact=True).click()
+    b.check(p.locator(".badge-carte").count() == total_b - obtenus and p.locator(".badge-carte[data-obtenu]").count() == 0, "badges : filtre « En cours »")
+    p.get_by_role("button", name="Tous", exact=True).click()
+    onglets.get_by_role("link", name="Statistiques").click()
+    p.wait_for_url("**/statistiques")
+    attendre(p)
+    b.check(p.locator(".stats-grille > .bloc").count() >= 5 and p.get_by_role("heading", name="Genres les plus notés").count() == 1, "statistiques : cartes, étagère des genres comprise")
+    p.get_by_role("navigation", name=re.compile("Pages du profil")).get_by_role("link", name="Classement entre amis").click()
+    p.wait_for_url("**/classement")
+    attendre(p)
+    p.get_by_role("button", name="Depuis le début").click()
+    p.locator(".classement-barres").first.wait_for()
+    b.check(p.locator(".classement-ligne[data-moi] .classement-barres > span").count() >= 2, "classement : barre par domaine")
+    b.check(p.get_by_role("link", name="Régler ma participation").get_attribute("href") == "/reglages#classement", "classement : lien vers le réglage")
+    # Réglages : sommaire, « non enregistré », aperçu en direct (sans rien enregistrer).
+    p.goto(URL + "reglages")
+    attendre(p)
+    b.check(p.get_by_role("navigation", name="Sections des réglages").get_by_role("link").count() == 5, "réglages : sommaire de 5 sections")
+    profil_sec = p.locator("section#profil")
+    b.check(profil_sec.locator(".reglage-modifie").inner_text() == "", "réglages : rien de modifié au départ")
+    p.fill("#nom", "Alexandre Essai")
+    b.check(profil_sec.locator(".reglage-modifie").inner_text() == "Modifications non enregistrées", "réglages : modification signalée")
+    b.check("Alexandre Essai" in p.locator(".apercu-profil").inner_text(), "réglages : aperçu en direct")
+    p.fill("#nom", "Alexandre")
+    b.check(profil_sec.locator(".reglage-modifie").inner_text() == "", "réglages : revenir efface le signal")
+    p.get_by_role("link", name=re.compile("^Interface")).click()
+    p.wait_for_function("() => location.hash === '#interface'")
+    p.wait_for_timeout(400)
+    haut = p.locator("section#interface").evaluate("e => e.getBoundingClientRect().top")
+    b.check(0 <= haut < 300, f"réglages : le sommaire amène à la section ({haut:.0f} px)")
+    b.check(p.get_by_role("link", name=re.compile("^Interface")).get_attribute("aria-current") == "location", "réglages : section courante marquée")
+    # Arrivée par une ancre (lien du classement) : la section est à l'écran.
+    p.goto(URL + "reglages#classement")
+    attendre(p)
+    p.wait_for_timeout(400)
+    # Dernière section : la page s'arrête avant de la remonter tout en haut.
+    haut, defile, bas = p.evaluate(
+        "() => [document.getElementById('classement').getBoundingClientRect().top, scrollY,"
+        " innerHeight + scrollY >= document.documentElement.scrollHeight - 4]"
+    )
+    b.check(defile > 0 and 0 <= haut < 500 and (haut < 300 or bas), f"réglages : arrivée par #classement ({haut:.0f} px)")
     p.context.close()
 
     # Profil privé vu par un visiteur : le pseudo seul.

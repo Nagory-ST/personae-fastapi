@@ -47,6 +47,9 @@ PAIRES = [
     ("--color-text", "--bande-fond", "lien survolé de la bande", 4.5),
     # Lot Y : domaine choisi dans Explorer (texte nuit sur cuivre).
     ("--color-bg", "--color-accent", "domaine choisi (Explorer)", 4.5),
+    # Lot Z : « Modifications non enregistrées » et « ✓ choisie » en cuivre, sur la
+    # carte (mesuré sur la surface pleine, plus claire que le verre posé sur le fond).
+    ("--color-text-accent", "--color-surface", "signal « modifié » des réglages", 4.5),
     ("--graphique-barre", "--color-bg", "barre de l'histogramme des décennies", 3.0),
     ("--color-accent", "--color-bg", "barre choisie de l'histogramme", 3.0),
     # Thème de profil : le lien actif prend l'encre du genre de la bannière.

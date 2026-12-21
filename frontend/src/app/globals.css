@@ -1246,8 +1246,13 @@
 @layer components {
   .cartes-choix {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: var(--space-3);
+  }
+  @media (min-width: 768px) {
+    .cartes-choix {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
   .carte-choix {
     display: flex;
@@ -1379,10 +1384,6 @@
     font-weight: 600;
     margin-bottom: var(--space-2);
   }
-  .reglage-compte {
-    font-weight: 400;
-    color: var(--color-text-secondary);
-  }
   .reglage-note {
     font-size: var(--text-meta);
     color: var(--color-text-secondary);
@@ -1441,12 +1442,6 @@
     outline: var(--focus-ring-width) solid var(--color-focus-ring);
     outline-offset: var(--focus-ring-offset);
   }
-  .pastille-couleur {
-    width: 14px;
-    height: 14px;
-    border-radius: 3px;
-    border: 1px solid;
-  }
 }
 
 /* --- Profil (lot P) ---------------------------------------------------------- */
@@ -1466,45 +1461,6 @@
     font-size: var(--text-meta);
     color: var(--color-text-secondary);
   }
-  /* --- Relevé des goûts (refonte 17/12) : pas de cartes, des filets. ----- */
-  .releve {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'notes' 'epoques' 'bobine' 'repartition';
-    column-gap: var(--space-12);
-    row-gap: var(--space-12);
-  }
-  /* Page Statistiques, grand écran : notes et époques côte à côte, puis la
-   * bobine de l'année et la répartition sur toute la largeur. */
-  @media (min-width: 1024px) {
-    .releve {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-areas: 'notes epoques' 'bobine bobine' 'repartition repartition';
-    }
-  }
-  .releve-bloc {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    min-width: 0;
-  }
-  /* Titre en italique serif suivi d'un filet jusqu'au bord (Letterboxd). */
-  .releve-titre {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: var(--text-ui);
-    font-weight: 400;
-    color: var(--color-text-secondary);
-  }
-  .releve-titre::after {
-    content: '';
-    flex: 1;
-    border-top: 1px solid var(--color-border);
-  }
-
   /* Générique : chiffres en grand, séparés par des filets verticaux. */
   .generique {
     display: grid;
@@ -2885,6 +2841,531 @@
     font-family: var(--font-display);
     font-size: var(--text-heading);
     color: var(--color-text-accent);
+  }
+}
+
+/* =============================================================================
+ * Profil : sous-pages et réglages (lot Z, 21/12/2026) — planches « Badges »,
+ * « Statistiques », « Classement » et « Réglages réagencés » validées par
+ * Kévin (la page Profil garde sa mise en page, à sa demande). Références :
+ * Bluesky et Backloggd (onglets sous la tête), Steam (succès par familles et
+ * jauges), réglages de GitHub (sommaire à gauche, sections en cartes).
+ * ========================================================================== */
+@layer components {
+  /* ---- Tête réduite et onglets des sous-pages ------------------------- */
+  .tete-profil-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .tete-profil-titre {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: 700;
+  }
+  .tete-profil-pseudo {
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+  }
+  .tete-profil-filet {
+    flex: 1;
+    min-width: 40px;
+    height: 6px;
+    border: 1px solid;
+    border-radius: 3px;
+  }
+  .onglets-profil {
+    display: flex;
+    gap: var(--space-6);
+    margin-top: var(--space-5);
+    border-bottom: 1px solid var(--color-border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .onglets-profil a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+  .onglets-profil a:hover {
+    color: var(--color-text);
+  }
+  .onglets-profil a[aria-current='page'] {
+    color: var(--color-text);
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+  .onglets-profil a:focus-visible {
+    outline-offset: -3px;
+  }
+  .onglets-profil small {
+    font-size: var(--text-micro);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+  }
+
+  /* ---- Jauge et segments, partagés -------------------------------------- */
+  .jauge {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+  .jauge > span {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+  }
+  .segments {
+    display: inline-flex;
+    flex-wrap: wrap;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .segments > button,
+  .segments > label {
+    flex: 1 1 auto;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-4);
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .segments > * + * {
+    border-left: 1px solid var(--color-border);
+  }
+  /* Segments passés à la ligne (téléphone) : un filet en haut, pas à gauche. */
+  @media (max-width: 480px) {
+    .segments-choix {
+      flex-direction: column;
+      align-self: stretch;
+    }
+    .segments-choix > * + * {
+      border-left: 0;
+      border-top: 1px solid var(--color-border);
+    }
+  }
+  .segments > button[aria-pressed='true'],
+  .segments > label[data-choisi='true'] {
+    background: var(--color-accent);
+    color: var(--color-bg);
+    font-weight: 600;
+  }
+  .segments > button:focus-visible,
+  .segments > label:has(input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: -3px;
+  }
+  .segments-choix {
+    align-self: flex-start;
+  }
+  /* Le vrai bouton radio reste dans le segment, invisible : le clic sur le
+   * libellé, les flèches du clavier et les lecteurs d'écran passent par lui. */
+  .segments-choix > label {
+    position: relative;
+  }
+  .segments-choix input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* ---- Badges ----------------------------------------------------------- */
+  .badges-corps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+  @media (min-width: 1024px) {
+    .badges-corps {
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: var(--space-12);
+    }
+    .badges-cote {
+      position: sticky;
+      top: calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-6));
+      align-self: start;
+    }
+  }
+  .badges-cote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  .badges-anneau {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .anneau-piste,
+  .anneau-plein {
+    fill: none;
+    stroke-width: 3;
+  }
+  .anneau-piste {
+    stroke: var(--color-surface);
+  }
+  .anneau-plein {
+    stroke: var(--color-accent);
+  }
+  .badges-anneau p {
+    font-size: var(--text-ui);
+    color: var(--color-text-secondary);
+  }
+  .badges-anneau b {
+    font-family: var(--font-display);
+    font-size: var(--text-chiffre);
+    color: var(--color-text);
+  }
+  .badges-anneau p span {
+    display: block;
+    font-size: var(--text-meta);
+  }
+  .badges-cote .badges-sommaire {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+  .badges-cote .badges-sommaire a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--text-ui);
+  }
+  .badges-cote .badges-sommaire .jauge {
+    grid-column: 1 / -1;
+  }
+  .badges-famille-tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .badges-famille-tete h3 {
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: 700;
+  }
+  .badges-famille-tete .jauge {
+    flex: 0 0 140px;
+    margin-left: auto;
+    align-self: center;
+  }
+
+  /* ---- Statistiques ----------------------------------------------------- */
+  .stats-grille {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+  .stats-grille > .bloc {
+    min-width: 0;
+    padding: var(--space-6);
+  }
+  @media (min-width: 1024px) {
+    .stats-grille {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .stats-4 {
+      grid-column: span 4;
+    }
+    .stats-6 {
+      grid-column: span 6;
+    }
+    .stats-8 {
+      grid-column: span 8;
+    }
+    .stats-12 {
+      grid-column: span 12;
+    }
+  }
+  .stats-grand {
+    font-family: var(--font-display);
+    font-size: calc(var(--text-chiffre) * 2);
+    line-height: 1;
+    color: var(--color-text-accent);
+  }
+
+  /* ---- Classement --------------------------------------------------------- */
+  .classement-corps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+  @media (min-width: 1024px) {
+    .classement-corps {
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: var(--space-12);
+      align-items: start;
+    }
+  }
+  .classement-barres {
+    display: flex;
+    height: 6px;
+    margin-top: var(--space-2);
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+  /* Une couleur par domaine ; le détail est aussi écrit en toutes lettres. */
+  .classement-barres [data-domaine='film'] {
+    background: var(--domaine-film);
+  }
+  .classement-barres [data-domaine='serie'] {
+    background: var(--domaine-serie);
+  }
+  .classement-barres [data-domaine='book'] {
+    background: var(--domaine-livre);
+  }
+  .classement-barres [data-domaine='album'] {
+    background: var(--domaine-musique);
+  }
+  .classement-regle {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: var(--text-ui);
+    line-height: 1.6;
+    color: var(--color-text-secondary);
+  }
+  .classement-regle .bloc-titre {
+    margin-bottom: 0;
+    color: var(--color-text);
+  }
+  .classement-regle .bouton-trait {
+    align-self: flex-start;
+    color: var(--color-text);
+  }
+
+  /* ---- Réglages ----------------------------------------------------------- */
+  .reglages-corps {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+  @media (min-width: 1024px) {
+    .reglages-corps {
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: var(--space-12);
+    }
+    .sommaire-reglages {
+      position: sticky;
+      top: calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-6));
+      align-self: start;
+      flex-direction: column;
+    }
+  }
+  .sommaire-reglages {
+    display: flex;
+    gap: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .sommaire-reglages a {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    font-size: var(--text-ui);
+    white-space: nowrap;
+  }
+  .sommaire-reglages small {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .sommaire-reglages a:hover {
+    background: var(--color-surface-glass);
+  }
+  .sommaire-reglages a[aria-current] {
+    background: var(--color-surface-glass);
+    box-shadow: inset 3px 0 0 var(--color-accent);
+  }
+  .sommaire-reglages a:focus-visible {
+    outline-offset: -3px;
+  }
+  .sommaire-modifie {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: var(--space-2);
+    border-radius: 50%;
+    background: var(--color-accent);
+    vertical-align: middle;
+  }
+  .reglage-carte {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-glass);
+    scroll-margin-top: calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-6));
+  }
+  .reglage-carte-tete {
+    padding: var(--space-6) var(--space-6) 0;
+  }
+  .reglage-carte-tete h2 {
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: 700;
+  }
+  .reglage-carte-corps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-6);
+  }
+  .reglage-carte-pied {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+  .reglage-modifie {
+    font-size: var(--text-meta);
+    color: var(--color-text-accent);
+  }
+  .reglages-profil {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+  @media (min-width: 1280px) {
+    .reglages-profil {
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+    .apercu-profil {
+      position: sticky;
+      top: calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-6));
+      align-self: start;
+    }
+  }
+  .apercu-profil {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--color-bg);
+  }
+  .apercu-profil .profil-banniere {
+    height: 110px;
+    border-radius: 0;
+  }
+  .apercu-profil-avatar {
+    position: relative;
+    margin: -32px 0 0 var(--space-4);
+    border-radius: 50%;
+    outline: 4px solid var(--color-bg);
+  }
+  .apercu-profil-texte {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+  .apercu-profil-texte b {
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+  }
+  .apercu-profil-texte span {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .apercu-profil-texte p {
+    margin-top: var(--space-2);
+    font-size: var(--text-ui);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .apercu-profil-legende {
+    padding: var(--space-2) var(--space-4);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .nuancier {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: var(--space-3) var(--space-2);
+  }
+  .nuancier label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+    text-align: center;
+    cursor: pointer;
+  }
+  .nuancier-teinte {
+    display: block;
+    width: 100%;
+    height: 34px;
+    border: 1px solid;
+    border-radius: var(--radius-sm);
+  }
+  /* Choisie : anneau ET coche — jamais la couleur seule (WCAG 1.4.1). */
+  .nuancier label[data-choisi='true'] {
+    color: var(--color-text);
+  }
+  .nuancier label[data-choisi='true'] .nuancier-teinte {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .nuancier-choisie {
+    font-size: var(--text-micro);
+    color: var(--color-text-accent);
+  }
+  .nuancier label:has(input:focus-visible) .nuancier-teinte {
+    outline: var(--focus-ring-width) solid var(--color-focus-ring);
+    outline-offset: 3px;
+  }
+  .ligne-reglage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+    align-items: center;
+  }
+  @media (min-width: 768px) {
+    .ligne-reglage {
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+  }
+  .ligne-reglage + .ligne-reglage {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+  }
+  .ligne-reglage-titre {
+    display: block;
+    font-size: var(--text-ui);
+    font-weight: 600;
+  }
+  .choix-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-3);
+  }
+  .choix-grille-3 {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   }
 }
 

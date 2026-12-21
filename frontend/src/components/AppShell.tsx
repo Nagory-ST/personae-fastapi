@@ -210,8 +210,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="contenu"
           className="contenu"
-          // Accueil et Explorer : colonne plus large (planches « Pages »).
-          data-large={chemin === '/' || chemin.startsWith('/explorer') || undefined}
+          // Colonne plus large : Accueil et Explorer (lot Y), réglages et sous-pages
+          // du profil (lot Z). La page Profil elle-même garde sa largeur.
+          data-large={
+            chemin === '/' ||
+            chemin.startsWith('/explorer') ||
+            chemin === '/reglages' ||
+            chemin === '/classement' ||
+            /^\/profil\/[^/]+\/./.test(chemin) ||
+            undefined
+          }
           key={chemin === '/reglages' ? 'reglages' : cleReglages}
         >
           {children}

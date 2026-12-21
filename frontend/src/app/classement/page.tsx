@@ -8,6 +8,10 @@
  *
  * Références : TMDB Leaderboard (filet or / argent / bronze à gauche,
  * onglets de période), Goodreads Reading Challenge.
+ *
+ * Lot Z (21/12) : tête réduite et onglets du profil ; chaque ligne montre
+ * d'où vient le score, en chiffres et en barre par domaine ; la règle du jeu
+ * et le lien vers le réglage de participation dans la colonne de droite.
  */
 
 'use client'
@@ -17,8 +21,9 @@ import { useEffect, useState } from 'react'
 import { unite } from '@/components/Badge'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { useTitrePage } from '@/components/Navigation'
+import { TeteProfil } from '@/components/TeteProfil'
 import { api, type ErreurApi } from '@/lib/api'
-import type { Classement, Domaine, Utilisateur } from '@/lib/types'
+import type { Classement, Domaine, Profil, Utilisateur } from '@/lib/types'
 
 const MOIS = [
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
@@ -31,13 +36,18 @@ export default function PageClassement() {
   const [donnees, setDonnees] = useState<Classement | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [connecte, setConnecte] = useState<boolean | null>(null)
+  const [profil, setProfil] = useState<Profil | null>(null)
   useTitrePage('Classement entre amis')
 
   // La session d'abord : sans compte, on ne demande pas ce que l'API refuserait.
   useEffect(() => {
     api
       .get<Utilisateur | null>('/auth/session')
-      .then((u) => setConnecte(u !== null))
+      .then((u) => {
+        setConnecte(u !== null)
+        // Pour la tête et les onglets du profil ; sans elle, la page reste lisible.
+        if (u) api.get<Profil>(`/users/${u.id}/profil`).then(setProfil).catch(() => setProfil(null))
+      })
       .catch((e: ErreurApi) => setErreur(e.message))
   }, [])
 
@@ -78,74 +88,95 @@ export default function PageClassement() {
 
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-8)' }}>
-      <header className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
-        <h1 className="titre-page">Classement entre amis</h1>
-        <p className="reglage-note" style={{ marginTop: 0 }}>
-          Une œuvre compte quand elle est marquée terminée <strong>et</strong> notée. Seuls vos
-          amis mutuels y figurent, s&apos;ils l&apos;acceptent.
-        </p>
-      </header>
-
-      <div className="bascule" role="group" aria-label="Période du classement">
-        <button type="button" aria-pressed={periode === 'mois'} onClick={() => setPeriode('mois')}>
-          Ce mois-ci
-        </button>
-        <button type="button" aria-pressed={periode === 'total'} onClick={() => setPeriode('total')}>
-          Depuis le début
-        </button>
-      </div>
-
-      {!donnees ? (
-        <EtatChargement lignes={3} />
+      {profil ? (
+        <TeteProfil profil={profil} actif="classement" titre="Classement entre amis" />
       ) : (
-        <>
-          {seulMoi && (
-            <EtatVide
-              titre="Personne à défier pour l'instant"
-              message="Abonnez-vous à vos amis : ceux qui vous suivent en retour apparaîtront ici."
-              action={{ libelle: 'Explorer le catalogue', href: '/explorer' }}
-            />
-          )}
-          <ol className="classement" aria-label={periode === 'mois' ? `Classement de ${mois}` : 'Classement depuis le début'}>
-            {donnees.lignes.map((l) => {
-              const detail = ORDRE.filter((d) => l.par_domaine[d] > 0)
-                .map((d) => `${l.par_domaine[d]} ${unite(d, l.par_domaine[d])}`)
-                .join(' · ')
-              return (
-                <li
-                  key={l.user_id}
-                  className="classement-ligne"
-                  data-rang={l.rang}
-                  data-moi={l.moi || undefined}
-                >
-                  <span className="classement-rang">
-                    <span className="sr-only">Rang </span>
-                    {l.rang}
-                  </span>
-                  <span className="classement-nom">
-                    <Link href={`/profil/${l.user_id}`}>
-                      {l.display_name ?? l.pseudo}
-                      {l.moi && ' (vous)'}
-                    </Link>
-                    <span className="classement-detail">{detail || 'Rien de terminé et noté'}</span>
-                  </span>
-                  <span className="classement-score">
-                    {l.score}{' '}
-                    <small>œuvre{l.score > 1 ? 's' : ''}</small>
-                  </span>
-                </li>
-              )
-            })}
-          </ol>
-          {periode === 'mois' && (
-            <p className="reglage-note">Depuis le 1er {mois} · le classement du mois repart à zéro chaque mois.</p>
-          )}
-          {donnees.amis_absents > 0 && (
-            // Sans nombre : on ne désigne pas qui a refusé (audit du lot K).
-            <p className="reglage-note">Certains de vos amis mutuels ont choisi de ne pas apparaître ici.</p>
-          )}
-        </>
+        <h1 className="titre-page">Classement entre amis</h1>
       )}
+      <div className="classement-corps">
+        <div className="flex flex-col" style={{ gap: 'var(--space-6)', minWidth: 0 }}>
+          <div className="bascule" role="group" aria-label="Période du classement">
+            <button type="button" aria-pressed={periode === 'mois'} onClick={() => setPeriode('mois')}>
+              Ce mois-ci
+            </button>
+            <button type="button" aria-pressed={periode === 'total'} onClick={() => setPeriode('total')}>
+              Depuis le début
+            </button>
+          </div>
+
+          {!donnees ? (
+            <EtatChargement lignes={3} />
+          ) : (
+            <>
+              {seulMoi && (
+                <EtatVide
+                  titre="Personne à défier pour l'instant"
+                  message="Abonnez-vous à vos amis : ceux qui vous suivent en retour apparaîtront ici."
+                  action={{ libelle: 'Explorer le catalogue', href: '/explorer' }}
+                />
+              )}
+              <ol className="classement" aria-label={periode === 'mois' ? `Classement de ${mois}` : 'Classement depuis le début'}>
+                {donnees.lignes.map((l) => {
+                  const detail = ORDRE.filter((d) => l.par_domaine[d] > 0)
+                    .map((d) => `${l.par_domaine[d]} ${unite(d, l.par_domaine[d])}`)
+                    .join(' · ')
+                  return (
+                    <li
+                      key={l.user_id}
+                      className="classement-ligne"
+                      data-rang={l.rang}
+                      data-moi={l.moi || undefined}
+                    >
+                      <span className="classement-rang">
+                        <span className="sr-only">Rang </span>
+                        {l.rang}
+                      </span>
+                      <span className="classement-nom">
+                        <Link href={`/profil/${l.user_id}`}>
+                          {l.display_name ?? l.pseudo}
+                          {l.moi && ' (vous)'}
+                        </Link>
+                        <span className="classement-detail">{detail || 'Rien de terminé et noté'}</span>
+                        {l.score > 0 && (
+                          <span className="classement-barres" aria-hidden="true">
+                            {ORDRE.filter((d) => l.par_domaine[d] > 0).map((d) => (
+                              <span key={d} data-domaine={d} style={{ width: `${(l.par_domaine[d] / l.score) * 100}%` }} />
+                            ))}
+                          </span>
+                        )}
+                      </span>
+                      <span className="classement-score">
+                        {l.score}{' '}
+                        <small>œuvre{l.score > 1 ? 's' : ''}</small>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ol>
+              {periode === 'mois' && (
+                <p className="reglage-note">Depuis le 1er {mois} · le classement du mois repart à zéro chaque mois.</p>
+              )}
+              {donnees.amis_absents > 0 && (
+                // Sans nombre : on ne désigne pas qui a refusé (audit du lot K).
+                <p className="reglage-note">Certains de vos amis mutuels ont choisi de ne pas apparaître ici.</p>
+              )}
+            </>
+          )}
+        </div>
+        <aside className="bloc classement-regle" aria-labelledby="titre-regle">
+          <h2 id="titre-regle" className="bloc-titre">
+            Comment ça compte
+          </h2>
+          <p>
+            Une œuvre compte quand elle est marquée terminée <strong>et</strong> notée. Seuls vos amis mutuels (vous
+            vous suivez des deux côtés) y figurent, s&apos;ils l&apos;acceptent.
+          </p>
+          <p>« Depuis le début » cumule tout ; le mois en cours repart à zéro le 1er.</p>
+          <Link href="/reglages#classement" className="bouton-trait">
+            Régler ma participation
+          </Link>
+        </aside>
+      </div>
     </div>
   )
 }

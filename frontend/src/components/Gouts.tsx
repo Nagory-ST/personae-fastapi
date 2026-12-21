@@ -40,11 +40,6 @@ const INITIALES = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 /** Au-delà, un photogramme vaut plusieurs œuvres (dit en clair sous la frise). */
 const PHOTOGRAMMES_MAX = 8
 
-export function TitreReleve({ children, niveau = 3 }: { children: React.ReactNode; niveau?: 2 | 3 }) {
-  const Balise = niveau === 2 ? 'h2' : 'h3'
-  return <Balise className="releve-titre">{children}</Balise>
-}
-
 /* --- Générique : les quatre chiffres du profil ----------------------------- */
 
 export function Generique({ chiffres }: { chiffres: { valeur: string; libelle: string }[] }) {

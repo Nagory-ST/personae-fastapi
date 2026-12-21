@@ -96,6 +96,12 @@
   /* Chiffres de « Ma collection en bref » et puces arrondies (lot Y). */
   --text-chiffre: 30px;
   --radius-pill: 999px;
+  /* Lot Z : une couleur par domaine (barres du classement), reprise des
+   * encres de genre ; le détail reste écrit en toutes lettres à côté. */
+  --domaine-film: var(--p-copper);
+  --domaine-serie: var(--genre-thriller-encre);
+  --domaine-livre: var(--genre-science-fiction-encre);
+  --domaine-musique: var(--genre-jazz-encre);
 
   /* ---------------------------------------------------------------------
    * GENRES (lot V, 17/12) — retour de Kévin : « trop uniforme, fait
