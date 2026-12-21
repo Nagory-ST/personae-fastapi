@@ -207,3 +207,18 @@
 - E2E : `wait_for_function` refusé par la CSP (pas d'`unsafe-eval`), `wait_for_url` attend un `load` qu'une ancre ne déclenche pas → lire `p.url` après un court délai.
 - **Piège transverse : `str.isdigit()` accepte « ² » ; `int()` lève alors → `isascii() and isdigit()`.**
 - **Piège transverse : l'empreinte du seed ne lit pas `follow.created_at` ni `vitrine.created_at` ; un test qui les modifie passe inaperçu → les tests remettent ces dates et VÉRIFIENT la date du badge après remise.**
+
+## 21/12/2026 — lot X (navigation et ambiances)
+- Demande de Kévin : travailler l'esthétique générale, la bande du haut « trop simple », laisser l'utilisateur choisir une ambiance (cinéma, musique…), une vraie dimension interactive et artistique, « pas gadget ». Choix (questions) : 4 ambiances, bande + petits ornements, en-tête et navigation, canevas d'abord. Planches v1 → v7 (retours : bande d'un seul tenant, animation sur toute la longueur, spectre et non « vocal », pas de fenêtres pour les séries, menus au centre, position au choix) ; v7 validée.
+- Livré : `Bande.tsx` (motif calculé côté navigateur à la longueur réelle, vague pilotée en JS → variables CSS `--x/--f/--xc/--fc`, sous-menus, Échap, mouvement réduit, défilement sans souris), `Recherche.tsx`, `MenuCompte.tsx`, AppShell réécrit (bande en haut, rails gauche/droite collants, barre fixe en bas), Explorer et Ma collection lisent l'adresse, section Réglages « Interface » (cartes avec aperçus), jetons papier/bande + 2 courbes d'animation, réglages `ambiance`, `position_barre`, `raccourci_recherche`.
+- Preuves [PROUVÉ 21/12] : pytest vert ; E2E 143/143 ×3 (vague, sous-menus souris pas à pas en mouvement réduit, Échap au survol, clavier, recherche, réglages bas/musique puis droite/séries puis rétablis) ; contrastes 170 ; axe 0 violation sur les états ouverts ; empreinte `929abcb1…` avant et après ; captures des 4 ambiances, des 4 positions et du téléphone à 390 px.
+- Calendrier (Kévin, 21/12) : dates de bêta non fixées, début estimé en avril 2027.
+
+## Erreurs → cause → solution (lot X)
+- **Piège transverse : Tailwind purge les classes de `@layer components` qui n'apparaissent pas en entier dans les sources.** `apercu-${code}` et `ecran-${c}` avaient perdu leur CSS (aperçus vides) → écrire les noms de classe en entier dans le code (tableau de constantes), vérifier dans le CSS construit.
+- **Piège transverse : la remise à zéro « mouvement réduit » ne coupait pas `transition-delay`.** Avec un sous-menu masqué par `clip-path` (qui ne reçoit plus le pointeur) et `visibility` retardée, le menu se refermait sous la souris → `transition-delay: 0ms` dans la remise à zéro + pont de survol (`.bande-entree::after`) qui couvre le vide entre lien et sous-menu. Les E2E qui font `hover()` puis `click()` téléportent la souris et ne le voyaient pas → déplacer la souris pas à pas (`mouse.move(..., steps=12)`).
+- Anneau de focus cuivre à 1,5:1 sur le papier du ticket et du sommaire, et rogné par la découpe → `outline-offset: -2px` et encre du papier.
+- En-tête collant plus haut (56 → 105 px avec la bande) : les ancres à 88/96 px masquaient les titres → `--entete-totale` mesurée par ResizeObserver.
+- Défauts de réglages écrits en dur dans `test_lot_p.py` → mis à jour à chaque nouvelle clé (ici 3 fois : ambiance, position, raccourci).
+- E2E : la case « / » est `sr-only` derrière une pastille → cliquer la pastille, pas `uncheck()` ; une `Section` des réglages n'a pas d'`id` (seulement `aria-labelledby`).
+

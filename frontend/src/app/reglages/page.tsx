@@ -17,7 +17,7 @@ import { useTitrePage } from '@/components/Navigation'
 import { useAnnonce } from '@/components/Toast'
 import { api, ErreurApi } from '@/lib/api'
 import { EVENEMENT_COMPTE } from '@/lib/reglages'
-import type { Genre, Gouts, MotifAvatar, Reglages, Utilisateur, Visibilite } from '@/lib/types'
+import type { Ambiance, Genre, Gouts, MotifAvatar, PositionBarre, Reglages, Utilisateur, Visibilite } from '@/lib/types'
 
 type TypeOeuvre = { code: string; label: string }
 
@@ -540,6 +540,73 @@ export default function PageReglages() {
         />
       </Section>
 
+      {/* --- Interface (lot X) ---------------------------------------------- */}
+      <Section
+        titre="Interface"
+        id="interface"
+        description="L’ambiance habille la bande de navigation ; sa position se choisit sur ordinateur. Sur téléphone et tablette, la navigation reste la barre d’onglets du bas."
+      >
+        <fieldset>
+          <legend className="reglage-legende">Ambiance</legend>
+          <div className="cartes-choix">
+            {AMBIANCES.map((a) => (
+              <CarteChoix
+                key={a.code}
+                nom="ambiance"
+                choisi={reglages.ambiance === a.code}
+                onChoisir={() => setReglages({ ...reglages, ambiance: a.code })}
+                titre={a.titre}
+                texte={a.texte}
+                apercu={<span className={a.apercu} aria-hidden="true" />}
+              />
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="reglage-legende">Position de la barre de navigation</legend>
+          <div className="cartes-choix">
+            {POSITIONS.map((p) => (
+              <CarteChoix
+                key={p.code}
+                nom="position_barre"
+                choisi={reglages.position_barre === p.code}
+                onChoisir={() => setReglages({ ...reglages, position_barre: p.code })}
+                titre={p.titre}
+                apercu={
+                  <span className="apercu-position" data-position={p.code} aria-hidden="true">
+                    <span />
+                  </span>
+                }
+              />
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="reglage-legende">Raccourci clavier</legend>
+          <Case
+            libelle="Touche « / » pour aller à la recherche"
+            coche={reglages.raccourci_recherche}
+            onBasculer={() => setReglages({ ...reglages, raccourci_recherche: !reglages.raccourci_recherche })}
+          />
+        </fieldset>
+        <Enregistrer
+          enCours={enCours === 'interface'}
+          onClick={() =>
+            enregistrer(
+              'interface',
+              '/moi/reglages',
+              {
+                ...(moi?.reglages ?? reglages),
+                ambiance: reglages.ambiance,
+                position_barre: reglages.position_barre,
+                raccourci_recherche: reglages.raccourci_recherche,
+              },
+              'Interface enregistrée.',
+            )
+          }
+        />
+      </Section>
+
       {/* --- Classement entre amis (lot K) ---------------------------------- */}
       <Section
         titre="Classement entre amis"
@@ -589,6 +656,54 @@ export default function PageReglages() {
         />
       </Section>
     </div>
+  )
+}
+
+// Classes d'aperçu écrites en entier : Tailwind retire de la feuille de style
+// les classes qu'il ne trouve pas telles quelles dans le code.
+const AMBIANCES: { code: Ambiance; titre: string; texte: string; apercu: string }[] = [
+  { code: 'cinema', apercu: 'apercu-ambiance apercu-cinema', titre: 'Cinéma (par défaut)', texte: 'Une pellicule ; une lampe de projecteur suit la souris et révèle ses images.' },
+  { code: 'musique', apercu: 'apercu-ambiance apercu-musique', titre: 'Musique', texte: 'Un spectre audio ; ses colonnes sautent sous la souris comme sur de la musique.' },
+  { code: 'lecture', apercu: 'apercu-ambiance apercu-lecture', titre: 'Lecture', texte: 'Un rayonnage ; les livres se soulèvent au passage de la souris.' },
+  { code: 'series', apercu: 'apercu-ambiance apercu-series', titre: 'Séries', texte: 'Un mur d’écrans ; ils s’allument sous la souris comme un vieux poste.' },
+]
+
+const POSITIONS: { code: PositionBarre; titre: string }[] = [
+  { code: 'haut', titre: 'En haut (par défaut)' },
+  { code: 'bas', titre: 'En bas' },
+  { code: 'gauche', titre: 'À gauche' },
+  { code: 'droite', titre: 'À droite' },
+]
+
+/** Choix exclusif présenté en carte, avec un aperçu dessiné. */
+function CarteChoix({
+  nom,
+  choisi,
+  onChoisir,
+  titre,
+  texte,
+  apercu,
+}: {
+  nom: string
+  choisi: boolean
+  onChoisir: () => void
+  titre: string
+  texte?: string
+  apercu: React.ReactNode
+}) {
+  return (
+    <label className="carte-choix" data-choisi={choisi}>
+      {apercu}
+      <span className="flex items-center" style={{ gap: 'var(--space-2)' }}>
+        <input type="radio" name={nom} checked={choisi} onChange={onChoisir} />
+        <span style={{ fontWeight: 600 }}>{titre}</span>
+      </span>
+      {texte && (
+        <span className="reglage-note" style={{ marginTop: 0 }}>
+          {texte}
+        </span>
+      )}
+    </label>
   )
 }
 

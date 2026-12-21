@@ -124,14 +124,16 @@ async def test_reglages_enregistres_et_relus(client_connecte: AsyncClient, sessi
         assert r.status_code == 200
         assert (await client_connecte.get("/auth/session")).json()["reglages"] == {
             "echelle": "cinq", "mouvement": "reduit", "densite": "compacte", "classement_amis": "auto",
-            "theme_profil": "personae",
+            "theme_profil": "personae", "ambiance": "cinema", "position_barre": "haut",
+        "raccourci_recherche": True,
         }
         assert (await client_connecte.put("/moi/reglages", json={"echelle": "cent"})).status_code == 422
     finally:
         await client_connecte.put("/moi/reglages", json={})
     assert (await client_connecte.get("/auth/session")).json()["reglages"] == {
         "echelle": "dix", "mouvement": "systeme", "densite": "confortable", "classement_amis": "auto",
-        "theme_profil": "personae",
+        "theme_profil": "personae", "ambiance": "cinema", "position_barre": "haut",
+        "raccourci_recherche": True,
     }
 
 
@@ -147,7 +149,8 @@ async def test_compte_sans_reglages_lit_les_defauts(client_connecte: AsyncClient
         await session.commit()
         assert (await client_connecte.get("/auth/session")).json()["reglages"] == {
             "echelle": "dix", "mouvement": "systeme", "densite": "confortable", "classement_amis": "auto",
-        "theme_profil": "personae",
+        "theme_profil": "personae", "ambiance": "cinema", "position_barre": "haut",
+        "raccourci_recherche": True,
         }
     finally:
         await session.execute(

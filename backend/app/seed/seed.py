@@ -359,6 +359,10 @@ async def charger_communaute(
                     "classement_amis": "auto",
                     # Lot T : thème assorti à la bannière, choisi compte par compte.
                     "theme_profil": u.get("theme_profil", "personae"),
+                    # Lot X : ambiance et position de la bande de navigation.
+                    "ambiance": "cinema",
+                    "position_barre": "haut",
+                    "raccourci_recherche": True,
                 },
                 created_at=INSTANT,
                 updated_at=INSTANT,

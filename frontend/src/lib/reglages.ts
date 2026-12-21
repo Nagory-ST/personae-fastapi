@@ -16,6 +16,9 @@ export const REGLAGES_PAR_DEFAUT: Reglages = {
   densite: 'confortable',
   classement_amis: 'auto',
   theme_profil: 'personae',
+  ambiance: 'cinema',
+  position_barre: 'haut',
+  raccourci_recherche: true,
 }
 
 let courants: Reglages = REGLAGES_PAR_DEFAUT

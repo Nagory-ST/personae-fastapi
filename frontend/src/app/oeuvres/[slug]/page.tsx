@@ -489,7 +489,7 @@ export default function PageFicheOeuvre() {
           livre et inversement, dans les deux sens.
       ------------------------------------------------------------------ */}
       {oeuvre.relations.length > 0 && (
-        <section id="liens" style={{ scrollMarginTop: 'calc(var(--entete-hauteur) + var(--space-8))' }}>
+        <section id="liens" style={{ scrollMarginTop: 'calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-8))' }}>
           <EnTeteSection
             titre="Liens"
             description="Ce que cette œuvre doit à d'autres, et ce qu'elle a inspiré."
@@ -525,7 +525,7 @@ export default function PageFicheOeuvre() {
           de sens pour un livre. Le titre suit le type, et les personnes sont
           rangées par rôle (Réalisation, Interprétation…). */}
       {oeuvre.credits.length > 0 && (
-        <section id="credits" style={{ scrollMarginTop: 'calc(var(--entete-hauteur) + var(--space-8))' }}>
+        <section id="credits" style={{ scrollMarginTop: 'calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-8))' }}>
           <EnTeteSection titre={titreCredits} />
           <div className="flex flex-col" style={{ gap: 'var(--space-5)' }}>
             {groupes.map((groupe) => (
@@ -583,7 +583,7 @@ export default function PageFicheOeuvre() {
         </section>
       )}
 
-      <section id="avis" style={{ scrollMarginTop: 'calc(var(--entete-hauteur) + var(--space-8))' }}>
+      <section id="avis" style={{ scrollMarginTop: 'calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-8))' }}>
         <EnTeteSection titre="Avis" />
         {connecte ? (
           <div style={{ marginBottom: 'var(--space-6)' }}>
@@ -691,7 +691,7 @@ export default function PageFicheOeuvre() {
       </section>
 
       {oeuvre.similaires.length > 0 && (
-        <section id="similaires" style={{ scrollMarginTop: 'calc(var(--entete-hauteur) + var(--space-8))' }}>
+        <section id="similaires" style={{ scrollMarginTop: 'calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-8))' }}>
           <EnTeteSection
             titre="Dans le même esprit"
             description="Proximité par genres partagés — aucune recommandation opaque."

@@ -11,6 +11,7 @@
 
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { useTitrePage } from '@/components/Navigation'
@@ -55,7 +56,38 @@ export default function PageCollection() {
   const [nonConnecte, setNonConnecte] = useState(false)
   useTitrePage('Ma collection')
 
+  // Lot X : les filtres vivent dans l'adresse, comme dans Explorer. Les
+  // raccourcis de la bande (À découvrir, Terminées…) y mènent, et un retour
+  // arrière retrouve la sélection.
+  const adresse = useSearchParams().toString()
+  const [pret, setPret] = useState(false)
   useEffect(() => {
+    const q = new URLSearchParams(adresse)
+    const s = q.get('statut') ?? ''
+    setStatut(STATUTS.some((x) => x.code === s) ? s : '')
+    const d = q.get('type') ?? ''
+    setDomaine(DOMAINES.some((x) => x.code === d) ? d : '')
+    setCoupsDeCoeur(q.get('coup_de_coeur') === '1')
+    const t = q.get('tri') ?? ''
+    setTri(TRIS.some((x) => x.code === t) ? t : 'ajout')
+    setPret(true)
+  }, [adresse])
+
+  useEffect(() => {
+    if (!pret) return
+    const q = new URLSearchParams()
+    if (statut) q.set('statut', statut)
+    if (domaine) q.set('type', domaine)
+    if (coupsDeCoeur) q.set('coup_de_coeur', '1')
+    if (tri !== 'ajout') q.set('tri', tri)
+    const voulue = q.toString() ? `?${q}` : ''
+    if (voulue !== window.location.search) {
+      window.history.replaceState(null, '', voulue || window.location.pathname)
+    }
+  }, [pret, statut, domaine, coupsDeCoeur, tri])
+
+  useEffect(() => {
+    if (!pret) return
     const parametres = new URLSearchParams()
     if (statut) parametres.set('statut', statut)
     if (domaine) parametres.set('type', domaine)
@@ -70,7 +102,7 @@ export default function PageCollection() {
         if (e.estNonAutorise) setNonConnecte(true)
         else setErreur(e.message)
       })
-  }, [statut, domaine, coupsDeCoeur, tri])
+  }, [pret, statut, domaine, coupsDeCoeur, tri])
 
   if (nonConnecte) {
     return (

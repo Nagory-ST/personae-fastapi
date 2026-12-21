@@ -8,6 +8,7 @@
 
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { useHalo } from '@/components/Halo'
@@ -45,17 +46,24 @@ export default function PageExplorer() {
 
   useEffect(() => {
     api.get<TypeOeuvre[]>('/types').then(setTypes).catch(() => setTypes([]))
-    // Les filtres vivent dans l'adresse : le lien « Science-fiction » d'une
-    // fiche ouvre l'exploration DÉJÀ filtrée (il ne filtrait rien avant le
-    // 17/12), et un retour arrière retrouve la sélection.
-    const q = new URLSearchParams(window.location.search)
+  }, [])
+
+  // Les filtres vivent dans l'adresse : le lien « Science-fiction » d'une
+  // fiche ouvre l'exploration DÉJÀ filtrée (il ne filtrait rien avant le
+  // 17/12), et un retour arrière retrouve la sélection. Lot X : relue à chaque
+  // changement d'adresse, pour les raccourcis de la bande (Films, Séries…)
+  // suivis depuis cette page même.
+  const adresse = useSearchParams().toString()
+  useEffect(() => {
+    const q = new URLSearchParams(adresse)
     setTypeActif(q.get('type'))
     setGenreActif(q.get('genre'))
     const d = Number(q.get('decennie'))
     if (Number.isInteger(d) && d % 10 === 0 && d >= 1800 && d <= 2100) setDecennieActive(d)
-    if (TRIS.some((t) => t.code === q.get('tri'))) setTri(q.get('tri') as string)
+    else setDecennieActive(null)
+    setTri(TRIS.some((t) => t.code === q.get('tri')) ? (q.get('tri') as string) : 'recent')
     setPret(true)
-  }, [])
+  }, [adresse])
 
   useEffect(() => {
     if (!pret) return

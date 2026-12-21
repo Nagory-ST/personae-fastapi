@@ -47,6 +47,12 @@
   --p-or: #e6c35c;
   /* Lot W : platine du palier 1000 (avec l'étoile de 500 et le laurier). */
   --p-platine: #b8e2ea;
+  /* Lot X : bande de navigation et papier des sous-menus (ticket, sommaire). */
+  --p-bande: #080d1f;
+  --p-pochette: #121a35;
+  --p-papier: #efe4d6;
+  --p-papier-survol: #e6d6c4;
+  --p-encre-papier-douce: #6d5b6e;
 
   /* ---------------------------------------------------------------------
    * NIVEAU 2 — SÉMANTIQUE : le rôle. C'est ce que lisent les composants.
@@ -75,6 +81,12 @@
   --badge-argent: var(--p-argent);
   --badge-or: var(--p-or);
   --badge-platine: var(--p-platine);
+  --bande-fond: var(--p-bande);
+  --pochette-fond: var(--p-pochette);
+  --papier: var(--p-papier);
+  --papier-survol: var(--p-papier-survol);
+  --encre-papier: var(--p-dark);
+  --encre-papier-douce: var(--p-encre-papier-douce);
 
   /* ---------------------------------------------------------------------
    * GENRES (lot V, 17/12) — retour de Kévin : « trop uniforme, fait
@@ -165,6 +177,9 @@
   --motion-base: 180ms;
   --motion-slow: 280ms;
   --ease-out: ease-out;
+  /* Lot X : tout ce qui arrive (démarre vite, se pose en douceur) ; ce qui joue ou se remplit. */
+  --ease-sortie: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-douce: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-panel: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* ---------------------------------------------------------------------

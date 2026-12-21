@@ -1,11 +1,14 @@
 /**
- * Chrome applicatif : barre latérale, en-tête, zone de contenu.
+ * Chrome applicatif : ligne du haut, bande de navigation, zone de contenu.
  *
  * **C'est ici que se joue le trou principal des maquettes** : chacune était une
- * île, sans aucun lien vers les autres (analyse §2.2). Neuf écrans qui ne
- * communiquaient pas. Toute la navigation du produit est construite ici, et
- * **chaque lien mène quelque part** — y compris les écrans hors périmètre, qui
- * affichent un état assumé plutôt qu'une 404.
+ * île, sans aucun lien vers les autres (analyse §2.2). Toute la navigation du
+ * produit est construite ici, et **chaque lien mène quelque part**.
+ *
+ * Lot X (21/12/2026) : la ligne du haut porte le logo, la recherche et le menu
+ * du compte ; la navigation passe dans la bande d'ambiance (Bande.tsx), que
+ * chacun place en haut, en bas, à gauche ou à droite. Sur téléphone et
+ * tablette, la navigation reste la barre d'onglets du bas.
  */
 
 'use client'
@@ -15,27 +18,52 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
 import { appliquerReglages, EVENEMENT_COMPTE, signature } from '@/lib/reglages'
-import type { Source, Utilisateur } from '@/lib/types'
-import { Avatar } from './Avatar'
+import type { PositionBarre, Source, Utilisateur } from '@/lib/types'
+import { Bande, type EntreeBande } from './Bande'
 import { Icon, type NomIcone } from './Icon'
 import { LogoAvecNom } from './Logo'
+import { MenuCompte } from './MenuCompte'
+import { Recherche } from './Recherche'
 import { FournisseurAnnonces } from './Toast'
 
 type Entree = {
   href: string
   libelle: string
   icone: NomIcone
+  sous?: EntreeBande['sous']
 }
 
 /**
  * Écrans livrés seulement. Débats et Quiz (hors périmètre) sortent de la
- * navigation le 17/12 : une entrée « À venir » occupe de la place pour
- * annoncer qu'il n'y a rien. Leurs adresses répondent toujours (état assumé).
+ * navigation le 17/12 ; leurs adresses répondent toujours (état assumé).
+ * Lot X : raccourcis d'Explorer et de Ma collection, ouverts au survol de la
+ * bande. Ils mènent à des pages DÉJÀ filtrées (le filtre vit dans l'adresse).
  */
 const NAVIGATION: Entree[] = [
   { href: '/', libelle: 'Accueil', icone: 'home' },
-  { href: '/explorer', libelle: 'Explorer', icone: 'explore' },
-  { href: '/collection', libelle: 'Ma collection', icone: 'collection' },
+  {
+    href: '/explorer',
+    libelle: 'Explorer',
+    icone: 'explore',
+    sous: [
+      { href: '/explorer?type=film', libelle: 'Films', vignette: 'films' },
+      { href: '/explorer?type=serie', libelle: 'Séries', vignette: 'series' },
+      { href: '/explorer?type=book', libelle: 'Livres', vignette: 'livres' },
+      { href: '/explorer?type=album', libelle: 'Musique', vignette: 'musique' },
+      { href: '/explorer', libelle: 'Tout le catalogue', vignette: 'catalogue' },
+    ],
+  },
+  {
+    href: '/collection',
+    libelle: 'Ma collection',
+    icone: 'collection',
+    sous: [
+      { href: '/collection?statut=to_consume', libelle: 'À découvrir', vignette: 'a-decouvrir' },
+      { href: '/collection?statut=consumed', libelle: 'Terminées', vignette: 'terminees' },
+      { href: '/collection?statut=dropped', libelle: 'Abandonnées', vignette: 'abandonnees' },
+      { href: '/collection?coup_de_coeur=1', libelle: 'Coups de cœur', vignette: 'coups-de-coeur' },
+    ],
+  },
 ]
 
 function estActif(href: string, chemin: string): boolean {
@@ -47,12 +75,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const [utilisateur, setUtilisateur] = useState<Utilisateur | null>(null)
   const [chargement, setChargement] = useState(true)
-  const [defile, setDefile] = useState(false)
   // Signature des réglages d'affichage : la changer remonte le contenu, qui se
   // redessine avec la nouvelle échelle de notes ou la nouvelle densité.
   const [cleReglages, setCleReglages] = useState(signature())
   const [version, setVersion] = useState(0)
-  const pellicule = useRef<HTMLDivElement>(null)
+  // Écran d'ordinateur (≥ 1024 px) : seule taille où la bande se déplace.
+  const [large, setLarge] = useState(true)
 
   useEffect(() => {
     // `/auth/session` répond 200 avec `null` quand personne n'est connecté :
@@ -75,30 +103,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    // La pellicule avance avec la lecture de la page : décalage lié au
-    // défilement, appliqué en transform (composité, aucun recalcul de mise en
-    // page), une fois par image au plus. Rien ne bouge tout seul, et rien du
-    // tout si le système demande moins d'animations.
-    const calme = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let attente = 0
-    const suivre = () => {
-      if (attente) return
-      attente = window.requestAnimationFrame(() => {
-        attente = 0
-        const y = window.scrollY
-        setDefile(y > 8)
-        const reduit = calme.matches || document.documentElement.dataset.mouvement === 'reduit'
-        if (pellicule.current && !reduit) {
-          pellicule.current.style.transform = `translateX(${-((y * 0.6) % PAS_PELLICULE)}px)`
-        }
-      })
-    }
+    const ordinateur = window.matchMedia('(min-width: 1024px)')
+    const suivre = () => setLarge(ordinateur.matches)
     suivre()
-    window.addEventListener('scroll', suivre, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', suivre)
-      if (attente) window.cancelAnimationFrame(attente)
-    }
+    ordinateur.addEventListener('change', suivre)
+    return () => ordinateur.removeEventListener('change', suivre)
+  }, [])
+
+  const ambiance = utilisateur?.reglages?.ambiance ?? 'cinema'
+  const position: PositionBarre = large ? (utilisateur?.reglages?.position_barre ?? 'haut') : 'haut'
+
+  useEffect(() => {
+    // Lue par la feuille de style (marge du contenu quand la bande est en bas).
+    document.documentElement.dataset.positionEffective = position
+  }, [position])
+
+  // Hauteur réelle de l'en-tête collant (avec ou sans la bande) : les sauts
+  // d'ancre s'arrêtent juste dessous (`--entete-totale`).
+  const entete = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = entete.current
+    if (!el) return
+    const noter = () => document.documentElement.style.setProperty('--entete-totale', `${el.offsetHeight}px`)
+    noter()
+    const obs = new ResizeObserver(noter)
+    obs.observe(el)
+    return () => obs.disconnect()
   }, [])
 
   async function deconnecter() {
@@ -108,6 +138,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push('/')
     router.refresh()
   }
+
+  const entrees: EntreeBande[] = NAVIGATION.map((e) => ({
+    href: e.href,
+    libelle: e.libelle,
+    actif: estActif(e.href, chemin),
+    sous: e.sous,
+  }))
+  // Pendant la lecture de la session, le motif attend : pas d'éclair de
+  // l'ambiance par défaut chez qui en a choisi une autre.
+  const bande = <Bande ambiance={ambiance} position={position} entrees={entrees} attente={chargement} />
 
   return (
     <FournisseurAnnonces>
@@ -135,67 +175,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Aller au contenu
       </a>
 
-      {/* Barre du haut (17/12) : remplace la barre latérale, qui prenait 17 %
-          de l'écran pour trois destinations. Transparente sur le halo, elle
-          devient opaque dès qu'on fait défiler. */}
-      <header className="entete" data-defile={defile ? 'oui' : 'non'}>
+      <header ref={entete} className="entete">
         <div className="entete-ligne">
           <Link href="/" aria-label="Personae — accueil" className="flex-shrink-0">
             <LogoAvecNom />
           </Link>
-
-          <nav aria-label="Navigation principale" className="hidden lg:flex entete-nav">
-            {NAVIGATION.map((entree) => {
-              const actif = estActif(entree.href, chemin)
-              return (
-                <Link
-                  key={entree.href}
-                  href={entree.href}
-                  aria-current={actif ? 'page' : undefined}
-                  className="entete-lien"
-                >
-                  {entree.libelle}
-                </Link>
-              )
-            })}
-          </nav>
-
-          <div className="flex items-center" style={{ gap: 'var(--space-3)', marginLeft: 'auto' }}>
+          <Recherche raccourci={utilisateur?.reglages?.raccourci_recherche ?? true} />
+          <div className="flex items-center flex-shrink-0" style={{ marginLeft: 'auto' }}>
             {!chargement &&
               (utilisateur ? (
-                <>
-                  <Link
-                    href={`/profil/${utilisateur.id}`}
-                    className="entete-compte"
-                    aria-current={chemin.startsWith(`/profil/${utilisateur.id}`) ? 'page' : undefined}
-                  >
-                    <Avatar utilisateurId={utilisateur.id} avatar={utilisateur.avatar} taille={28} />
-                    <span className="hidden sm:inline">
-                      {utilisateur.display_name ?? utilisateur.pseudo}
-                    </span>
-                    <span className="sr-only sm:hidden">Mon profil</span>
-                  </Link>
-                  <Link
-                    href="/reglages"
-                    className="entete-icone"
-                    aria-label="Réglages"
-                    title="Réglages"
-                    aria-current={chemin === '/reglages' ? 'page' : undefined}
-                  >
-                    <Icon nom="reglages" taille={18} />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={deconnecter}
-                    className="entete-icone"
-                    aria-label="Se déconnecter"
-                    title="Se déconnecter"
-                  >
-                    <Icon nom="logout" taille={18} />
-                  </button>
-                </>
+                <MenuCompte utilisateur={utilisateur} onDeconnecter={deconnecter} />
               ) : (
-                // Lien sobre, plus un aplat cuivre : l'œil doit aller aux
+                // Lien sobre, pas un aplat cuivre : l'œil doit aller aux
                 // œuvres, pas au bouton de connexion.
                 <Link href="/connexion" className="entete-connexion">
                   Se connecter
@@ -203,24 +194,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ))}
           </div>
         </div>
-
-        {/* La pellicule : perforations qui défilent avec la page. Décor pur. */}
-        <div className="pellicule" aria-hidden="true">
-          <div ref={pellicule} className="pellicule-bande" />
-        </div>
+        {position === 'haut' && (large ? bande : <div className="bande-cadre">{bande}</div>)}
       </header>
 
-      {/* Changer l'échelle ou la densité redessine le contenu (remontage). Sauf
-          sur la page Réglages : elle n'affiche ni note ni carte, et la remonter
-          ferait perdre le focus et les brouillons des autres sections (audit P). */}
-      <main
-        id="contenu"
-        className="contenu"
-        key={chemin === '/reglages' ? 'reglages' : cleReglages}
-      >
-        {children}
-        <PiedSources />
-      </main>
+      <div className="corps">
+        {position === 'gauche' && <div className="rail">{bande}</div>}
+        {/* Changer l'échelle ou la densité redessine le contenu (remontage). Sauf
+            sur la page Réglages : elle n'affiche ni note ni carte, et la remonter
+            ferait perdre le focus et les brouillons des autres sections (audit P). */}
+        <main id="contenu" className="contenu" key={chemin === '/reglages' ? 'reglages' : cleReglages}>
+          {children}
+          <PiedSources />
+        </main>
+        {position === 'droite' && <div className="rail">{bande}</div>}
+      </div>
+      {position === 'bas' && <div className="pied-bande">{bande}</div>}
 
       {/* Barre d'onglets : le pouce atteint la navigation sans remonter. */}
       <nav aria-label="Navigation principale" className="onglets lg:hidden">
@@ -251,9 +239,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </FournisseurAnnonces>
   )
 }
-
-/** Pas d'une perforation (trou + intervalle), en px — repris par globals.css. */
-const PAS_PELLICULE = 22
 
 /**
  * Sources du catalogue, en pied de chaque page.

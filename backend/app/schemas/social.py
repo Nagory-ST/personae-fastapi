@@ -49,6 +49,14 @@ class Reglages(Base):
     # Lot T : les accents du profil prennent l'encre du genre de la bannière
     # (« banniere ») ou restent ceux de l'application (« personae »).
     theme_profil: Literal["personae", "banniere"] = "personae"
+    # Lot X : ambiance de la bande de navigation (pellicule, spectre, rayonnage,
+    # mur d'écrans) et sa place à l'écran (ordinateur seulement ; sur
+    # téléphone, la navigation reste la barre d'onglets du bas).
+    ambiance: Literal["cinema", "musique", "lecture", "series"] = "cinema"
+    position_barre: Literal["haut", "bas", "gauche", "droite"] = "haut"
+    # Touche « / » vers la recherche : un raccourci d'une seule touche doit
+    # pouvoir se couper (WCAG 2.1.4).
+    raccourci_recherche: bool = True
 
 
 class Gouts(Base):

@@ -228,19 +228,137 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     b.check(duree < 0.01, f"mouvement réduit respecté ({duree}s)")
     p.emulate_media(reduced_motion="no-preference")
 
-    # 5 quater. Barre du haut + pellicule (lot N)
+    # 5 quater. Lot X — bande de navigation : menu au centre, vague qui suit
+    # la souris, sous-menus (souris et clavier), mouvement réduit.
     p.set_viewport_size({"width": 1440, "height": 900})
     p.goto(URL + "explorer")
     attendre(p)
-    nav = p.locator("nav.entete-nav")
-    b.check(nav.is_visible() and nav.get_by_role("link").count() == 3, "barre du haut : 3 destinations, sans « À venir »")
-    b.check(nav.get_by_role("link", name="Explorer").get_attribute("aria-current") == "page", "onglet actif marqué")
-    bande = p.locator(".pellicule-bande")
-    p.mouse.wheel(0, 600)
+    nav = p.locator(".bande nav")
+    b.check(nav.is_visible() and nav.locator(".bande-lien").count() == 3, "bande : 3 destinations au centre")
+    b.check(
+        nav.get_by_role("link", name="Explorer", exact=True).get_attribute("aria-current") == "page",
+        "onglet actif marqué",
+    )
+    bande = p.locator(".bande").first
+    bb = bande.bounding_box()
+    y = bb["y"] + bb["height"] / 2
+    p.mouse.move(bb["x"] + 200, y)
+    p.mouse.move(bb["x"] + 300, y, steps=6)
+    p.wait_for_timeout(600)
+    f = float(bande.evaluate("e => e.style.getPropertyValue('--f')") or 0)
+    x = float(bande.evaluate("e => e.style.getPropertyValue('--x')") or 0)
+    b.check(f > 0.9 and abs(x - (300 - bb["width"] / 2)) < 12, f"bande : la vague suit la souris (f={f}, x={x})")
+    p.mouse.move(700, 500)
+    p.wait_for_timeout(1500)
+    f = float(bande.evaluate("e => e.style.getPropertyValue('--f')") or 0)
+    b.check(f < 0.05, f"bande : la vague s'efface quand la souris s'en va (f={f})")
+    collection = p.locator(".bande-entree", has=p.locator(".bande-lien", has_text="Ma collection"))
+    collection.locator(".bande-lien").hover()
+    collection.get_by_role("link", name="Terminées").wait_for(state="visible")
+    collection.get_by_role("link", name="Terminées").click()
+    p.wait_for_url("**/collection?statut=consumed")
+    p.get_by_role("button", name="Terminé", exact=True).and_(p.locator("[aria-pressed=true]")).wait_for()
+    b.check(True, "sous-menu : « Terminées » ouvre la collection filtrée")
+    # Depuis Explorer même : le raccourci change le filtre sans recharger la page.
+    p.goto(URL + "explorer?type=film")
+    attendre(p)
+    explorer = p.locator(".bande-entree", has=p.locator(".bande-lien", has_text="Explorer"))
+    explorer.locator(".bande-lien").hover()
+    explorer.get_by_role("link", name="Séries").click()
+    p.wait_for_url("**/explorer?type=serie")
+    p.get_by_role("button", name="Série", exact=True).and_(p.locator("[aria-pressed=true]")).wait_for()
+    b.check(True, "sous-menu : changer de type depuis Explorer met le filtre à jour")
+    # Clavier : le sous-menu s'ouvre au focus, Échap le referme.
+    p.mouse.move(700, 600)
+    explorer.locator(".bande-lien").focus()
+    sm = explorer.locator(".sous-menu")
     p.wait_for_timeout(400)
-    decale = bande.evaluate("e => e.style.transform")
-    b.check(decale.startswith("translateX(-"), f"la pellicule avance au défilement ({decale})")
-    b.check(p.locator("header.entete").get_attribute("data-defile") == "oui", "barre opaque après défilement")
+    b.check(sm.is_visible(), "clavier : le sous-menu s'ouvre au focus")
+    p.keyboard.press("Escape")
+    p.wait_for_timeout(400)
+    b.check(not sm.is_visible(), "clavier : Échap referme le sous-menu")
+    # Mouvement réduit : la souris ne déclenche plus rien.
+    p.emulate_media(reduced_motion="reduce")
+    p.goto(URL + "explorer")
+    attendre(p)
+    bande = p.locator(".bande").first
+    bb = bande.bounding_box()
+    p.mouse.move(bb["x"] + 200, bb["y"] + 20)
+    p.mouse.move(bb["x"] + 320, bb["y"] + 20, steps=6)
+    p.wait_for_timeout(500)
+    f = float(bande.evaluate("e => e.style.getPropertyValue('--f')") or 0)
+    b.check(f == 0, f"mouvement réduit : la bande ne bouge pas (f={f})")
+    # Toujours en mouvement réduit : la souris va du lien au sous-menu, pas à
+    # pas, sans le refermer en chemin (pont de survol).
+    collection = p.locator(".bande-entree", has=p.locator(".bande-lien", has_text="Ma collection"))
+    lb = collection.locator(".bande-lien").bounding_box()
+    p.mouse.move(lb["x"] + lb["width"] / 2, lb["y"] + lb["height"] / 2)
+    cible = collection.get_by_role("link", name="Terminées")
+    cible.wait_for(state="visible")
+    cb = cible.bounding_box()
+    p.mouse.move(cb["x"] + 30, cb["y"] + cb["height"] / 2, steps=12)
+    p.wait_for_timeout(200)
+    b.check(cible.is_visible(), "mouvement réduit : la souris atteint le sous-menu sans le perdre")
+    # Échap referme un sous-menu ouvert à la souris, le focus étant ailleurs.
+    p.keyboard.press("Escape")
+    p.wait_for_timeout(200)
+    b.check(not cible.is_visible(), "Échap referme le sous-menu ouvert au survol")
+    p.mouse.move(700, 600)
+    p.emulate_media(reduced_motion="no-preference")
+    # Recherche de l'en-tête : « / », résultats, Entrée ouvre la fiche.
+    p.mouse.move(700, 600)
+    p.locator("main").click(position={"x": 5, "y": 5})
+    p.keyboard.press("/")
+    p.keyboard.type("blade runner")
+    p.get_by_role("option", name="Blade Runner Film · 1982").wait_for()
+    p.keyboard.press("ArrowDown")
+    p.keyboard.press("Enter")
+    p.wait_for_url("**/oeuvres/blade-runner")
+    b.check(True, "recherche : « / », flèche puis Entrée ouvrent la fiche")
+    # Réglages > Interface : la bande suit le choix enregistré.
+    def interface(ambiance, position, raccourci):
+        p.goto(URL + "reglages")
+        attendre(p)
+        zone = p.locator("section[aria-labelledby=titre-interface]")
+        zone.locator("label.carte-choix", has_text=ambiance).click()
+        zone.locator("label.carte-choix", has_text=position).click()
+        # La vraie case est masquée (sr-only) : on clique sa pastille.
+        pastille = zone.locator("label.pastille", has_text="Touche « / »")
+        if pastille.locator("input").is_checked() != raccourci:
+            pastille.click()
+        zone.get_by_role("button", name="Enregistrer").click()
+        p.locator(".annonces").get_by_text("Interface enregistrée.").first.wait_for()
+
+    interface("Musique", "En bas", False)
+    p.locator(".pied-bande .bande[data-ambiance=musique][data-position=bas]").wait_for()
+    b.check(True, "réglages : bande en bas, ambiance musique")
+    an = p.locator(".annonces").bounding_box()
+    pb = p.locator(".pied-bande").bounding_box()
+    b.check(an["y"] + an["height"] <= pb["y"], "bande en bas : les confirmations se posent au-dessus")
+    collection = p.locator(".bande-entree", has=p.locator(".bande-lien", has_text="Ma collection"))
+    collection.locator(".bande-lien").hover()
+    sm = collection.locator(".sous-menu")
+    sm.get_by_role("link", name="Terminées").wait_for(state="visible")
+    sb = sm.bounding_box()
+    b.check(sb["y"] >= 0 and sb["y"] + sb["height"] <= pb["y"] + 1, "bande en bas : le sous-menu s'ouvre vers le haut, dans l'écran")
+    p.mouse.move(700, 300)
+    p.locator("main").click(position={"x": 5, "y": 5})
+    p.keyboard.press("/")
+    focus = p.locator("[role=combobox]").evaluate("e => e === document.activeElement")
+    b.check(not focus, "raccourci « / » coupé dans les réglages")
+    interface("Séries", "À droite", True)
+    p.locator(".rail .bande[data-ambiance=series][data-position=droite]").wait_for()
+    collection = p.locator(".bande-entree", has=p.locator(".bande-lien", has_text="Ma collection"))
+    collection.locator(".bande-lien").hover()
+    sm = collection.locator(".sous-menu")
+    sm.get_by_role("link", name="Terminées").wait_for(state="visible")
+    sb = sm.bounding_box()
+    rb = p.locator(".rail").bounding_box()
+    b.check(sb["x"] >= 0 and sb["x"] + sb["width"] <= rb["x"] + 1, "rail droit : le sous-menu s'ouvre vers la page, dans l'écran")
+    p.mouse.move(400, 400)
+    interface("Cinéma", "En haut", True)
+    p.locator(".entete .bande[data-ambiance=cinema][data-position=haut]").wait_for()
+    b.check(True, "réglages d'interface rétablis")
 
     # 5 quinquies. Lot M — musique, documentaire, période, tris
     p.goto(URL + "explorer")
@@ -287,7 +405,8 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     pour_vous.wait_for()
     raisons = pour_vous.locator(".suggestion-raison").all_inner_texts()
     b.check(len(raisons) >= 3 and raisons[0].startswith("Bande originale de"), f"« Pour vous » expliqué : {raisons[:2]}")
-    p.locator("a.entete-compte").click()
+    p.get_by_role("button", name="Alexandre").click()
+    p.get_by_role("menuitem", name="Mon profil").click()
     p.wait_for_url("**/profil/**")
     attendre(p)
     vitrine = p.locator("section", has=p.get_by_role("heading", name="Vitrine")).locator("a.carte-oeuvre")
@@ -400,12 +519,12 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.locator(".avatar-choix label", has_text="Disque vinyle").click()
     p.get_by_role("button", name="Utiliser ce motif").click()
     p.get_by_role("status").get_by_text("Disque vinyle").wait_for()
-    b.check(p.locator("a.entete-compte .avatar svg").count() == 1, "avatar : motif dans l'en-tête")
+    b.check(p.locator(".compte-bouton .avatar svg").count() == 1, "avatar : motif dans l'en-tête")
     p.locator("section[aria-labelledby='titre-avatar'] input[type=file]").set_input_files(
         files=[{"name": "photo.png", "mimeType": "image/png", "buffer": png(300, 200)}]
     )
     p.get_by_role("status").get_by_text("Photo de profil importée").wait_for()
-    entete_img = p.locator("a.entete-compte .avatar img")
+    entete_img = p.locator(".compte-bouton .avatar img")
     entete_img.wait_for()
     b.check(
         p.evaluate("(i) => i.complete && i.naturalWidth === 256", entete_img.element_handle()),
@@ -420,12 +539,12 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     p.get_by_role("button", name="Remplacer ma photo par ce motif").click()
     p.get_by_role("status").get_by_text("la photo a été supprimée").wait_for()
     try:
-        p.locator("a.entete-compte .avatar img").wait_for(state="detached", timeout=5000)
+        p.locator(".compte-bouton .avatar img").wait_for(state="detached", timeout=5000)
     except Exception:
         pass
     session_motif = p.evaluate("fetch('/api/auth/session').then((r) => r.json()).then((u) => u.avatar)")
     b.check(
-        p.locator("a.entete-compte .avatar img").count() == 0,
+        p.locator(".compte-bouton .avatar img").count() == 0,
         f"avatar : retour au motif, photo supprimée {session_motif}",
     )
     # Lot U2 — bannière importée : réencodée en 1500 × 500, vue sur le profil, retirée.
@@ -533,7 +652,7 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     attendre(p)
     onglets = p.locator("nav.onglets")
     b.check(onglets.is_visible(), "375 px : barre d'onglets visible")
-    b.check(not p.locator("nav.entete-nav").is_visible(), "375 px : liens de la barre du haut masqués (onglets en bas)")
+    b.check(not p.locator(".bande nav").is_visible(), "375 px : menu de la bande masqué (onglets en bas)")
     p.context.close()
 
     # 4. Socle commun aux quatre largeurs (lot R : le plancher 1440 est levé).

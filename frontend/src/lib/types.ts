@@ -87,7 +87,14 @@ export type Reglages = {
   classement_amis: 'auto' | 'oui' | 'non'
   /** Lot T : accents du profil assortis à la bannière, ou ceux de l'application. */
   theme_profil: 'personae' | 'banniere'
+  /** Lot X : ambiance et place de la bande de navigation (ordinateur). */
+  ambiance: Ambiance
+  position_barre: PositionBarre
+  raccourci_recherche: boolean
 }
+
+export type Ambiance = 'cinema' | 'musique' | 'lecture' | 'series'
+export type PositionBarre = 'haut' | 'bas' | 'gauche' | 'droite'
 
 export type Gouts = { types: string[]; genres: string[] }
 

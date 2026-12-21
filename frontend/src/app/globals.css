@@ -133,6 +133,10 @@
       bottom: var(--space-6);
     }
   }
+  /* Bande en bas : les confirmations se posent au-dessus, pas sur le menu. */
+  :root[data-position-effective='bas'] .annonces {
+    bottom: calc(49px + var(--space-4));
+  }
 
   /* Texte coupé à N lignes, déplié par « Lire la suite ». */
   .coupe-3 {
@@ -200,10 +204,10 @@
 
 /* Lot T (18/12, choix de Kévin « A + C ») : sur un profil en thème assorti,
  * la couleur de la bannière descend sous l'en-tête puis s'efface (A, d'après
- * Spotify et Letterboxd), et la pellicule du haut passe à l'encre du genre (C).
+ * Spotify et Letterboxd), et la bande de navigation passe à l'encre du genre (C).
  * La couche du haut est opaque et bornée par --fondu-force, inférieure à
  * --halo-force : check_contrast.py vérifie les textes posés dessus.
- * Volontairement HORS @layer : c'est ce qui leur fait battre .pellicule-bande
+ * Volontairement HORS @layer : c'est ce qui leur fait battre .bande
  * (@layer components). Les ranger dans une couche les désactiverait sans bruit. */
 :root[data-theme-profil] .arriere-plan {
   background:
@@ -223,8 +227,8 @@
       transparent 70%
     );
 }
-:root[data-theme-profil] .pellicule-bande {
-  background-image: linear-gradient(90deg, var(--encre-theme) 0 11px, transparent 11px);
+:root[data-theme-profil] .bande {
+  --accent-bande: var(--encre-theme);
 }
 
 @keyframes apparition {
@@ -427,6 +431,7 @@
   animation-duration: 0.01ms !important;
   animation-delay: 0ms !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
   scroll-behavior: auto !important;
 }
 
@@ -437,98 +442,39 @@
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }
 
 /* =============================================================================
- * Barre du haut et pellicule (lot N, 17/12/2026) — remplace la barre latérale
- * (17 % de l'écran pour trois destinations, à contre-courant de tout le
- * secteur : Letterboxd, IMDb, SensCritique, Goodreads, Babelio, AlloCiné ont
- * tous une barre horizontale). Le rappel culturel : une bande de pellicule
- * dont les perforations avancent quand on fait défiler la page.
+ * En-tête et bande de navigation (lot X, 21/12/2026) — planches « Interface »
+ * v4 à v7. Ligne du haut : logo, recherche, compte. Bande : le menu au
+ * centre, entouré d'un motif d'ambiance qui répond à la souris (Bande.tsx).
+ * Sa place (haut, bas, gauche, droite) se choisit dans les réglages ; sur
+ * téléphone et tablette, la navigation est la barre d'onglets du bas et la
+ * bande, réduite, n'est plus qu'un décor qui avance avec le défilement.
  * ========================================================================== */
 @layer components {
   .entete {
     position: sticky;
     top: 0;
     z-index: 30;
-    background: transparent;
-    transition: background-color var(--motion-base) var(--ease-out);
-  }
-  .entete[data-defile='oui'] {
     background: var(--color-bg);
   }
   .entete-ligne {
     display: flex;
     align-items: center;
-    gap: var(--space-8);
-    /* Mêmes largeur et marges que .contenu : le logo s'aligne sur le titre. */
-    max-width: var(--content-max-width);
-    margin: 0 auto;
+    gap: var(--space-6);
     height: var(--entete-hauteur);
     padding: 0 var(--space-4);
+    border-bottom: 1px solid var(--color-border);
   }
   @media (min-width: 768px) {
     .entete-ligne {
       padding: 0 var(--space-6);
+      gap: var(--space-8);
     }
-  }
-  @media (min-width: 1024px) {
-    .entete-ligne {
-      padding: 0 var(--space-8);
-    }
-  }
-  .entete-nav {
-    align-self: stretch;
-    gap: var(--space-6);
-  }
-  .entete-lien {
-    position: relative;
-    display: flex;
-    align-items: center;
-    font-size: var(--text-ui);
-    color: var(--color-text-secondary);
-    transition: color var(--motion-base) var(--ease-out);
-  }
-  .entete-lien:hover {
-    color: var(--color-text);
-  }
-  .entete-lien[aria-current='page'] {
-    color: var(--color-accent);
-    font-weight: 600;
-  }
-  /* L'onglet actif est une « image » de la pellicule : un cadre posé sur la
-   * bande, à l'aplomb du lien. */
-  .entete-lien[aria-current='page']::after {
-    content: '';
-    position: absolute;
-    left: -6px;
-    right: -6px;
-    bottom: -9px;
-    height: 9px;
-    border: 1px solid var(--color-accent);
-    border-radius: 2px;
-    background: var(--color-bg);
-  }
-  .entete-compte {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-ui);
-    color: var(--color-text);
-    padding: var(--space-2);
-    border-radius: var(--radius-md);
-  }
-  .entete-compte:hover,
-  .entete-icone:hover {
-    color: var(--color-accent);
-  }
-  .entete-icone {
-    display: flex;
-    padding: var(--space-2);
-    color: var(--color-text-secondary);
-    border-radius: var(--radius-md);
   }
   .entete-connexion {
     font-size: var(--text-ui);
@@ -546,23 +492,869 @@
     color: var(--btn-fg-primary);
   }
 
-  .pellicule {
-    height: 9px;
-    overflow: hidden;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
+  /* Recherche de l'en-tête : un champ et sa liste de résultats. */
+  .recherche {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    max-width: 460px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 36px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    color: var(--color-text-secondary);
+    transition: border-color var(--motion-base) var(--ease-out);
+  }
+  .recherche:focus-within {
+    border-color: var(--color-accent);
+  }
+  .recherche input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    font-size: var(--text-body);
+    color: var(--color-text);
+  }
+  .recherche input::placeholder {
+    color: var(--color-text-secondary);
+  }
+  .recherche input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .recherche-touche {
+    font-family: inherit;
+    font-size: var(--text-micro);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 0 6px;
+  }
+  @media (max-width: 767px) {
+    .recherche-touche {
+      display: none;
+    }
+  }
+  .recherche-liste {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 40;
+    padding: var(--space-1) 0;
+    background: var(--pochette-fond);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+  .recherche-option {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+  }
+  .recherche-option[aria-selected='true'] {
+    background: var(--color-surface);
+    box-shadow: inset 2px 0 0 var(--color-accent);
+  }
+  .recherche-titre {
+    font-size: var(--text-body);
+    color: var(--color-text);
+  }
+  .recherche-detail,
+  .recherche-vide {
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+  }
+  .recherche-vide {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  /* Menu du compte. */
+  .compte {
+    position: relative;
+  }
+  .compte-bouton {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+    font-size: var(--text-ui);
+    color: var(--color-text);
+  }
+  .compte-bouton:hover,
+  .compte-bouton[aria-expanded='true'] {
     background: var(--color-surface);
   }
-  .pellicule-bande {
-    /* Une perforation de plus que la largeur : le décalage (modulo un pas)
-     * ne découvre jamais de bord vide. */
-    width: calc(100% + 22px);
+  .compte-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 40;
+    min-width: 200px;
+    padding: var(--space-1) 0;
+    background: var(--pochette-fond);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+  .compte-menu [role='menuitem'] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--text-ui);
+    color: var(--color-text);
+    text-align: left;
+  }
+  .compte-menu [role='menuitem']:is(:hover, :focus-visible) {
+    background: var(--color-surface);
+    outline: none;
+    box-shadow: inset 2px 0 0 var(--color-accent);
+  }
+
+  /* Corps : rails latéraux éventuels autour du contenu. */
+  .corps {
+    display: flex;
+    align-items: flex-start;
+  }
+  .rail {
+    position: sticky;
+    top: var(--entete-hauteur);
+    height: calc(100vh - var(--entete-hauteur));
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .pied-bande {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+  }
+  :root[data-position-effective='bas'] .contenu {
+    padding-bottom: calc(48px + var(--space-12));
+  }
+  /* Téléphone et tablette : bande réduite au tiers, simple décor. */
+  .bande-cadre {
+    height: 32px;
+    overflow: hidden;
+  }
+  .bande-cadre > .bande {
+    zoom: 0.667;
+  }
+
+  /* ---- La bande ---------------------------------------------------------- */
+  .bande {
+    --x: 0;
+    --f: 0;
+    --xc: 0;
+    --fc: 0;
+    --portee: 108;
+    --accent-bande: var(--color-accent);
+    position: relative;
+    background: var(--bande-fond);
+  }
+  .bande[data-orientation='h'] {
+    height: 48px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .bande[data-position='bas'] {
+    border-bottom: 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .bande[data-orientation='v'] {
+    --portee: 90;
+    width: 120px;
     height: 100%;
-    background-image: linear-gradient(90deg, var(--color-decor-muted) 0 11px, transparent 11px);
-    background-size: 22px 3px;
+  }
+  .bande[data-position='gauche'] {
+    border-right: 1px solid var(--color-border);
+  }
+  .bande[data-position='droite'] {
+    border-left: 1px solid var(--color-border);
+  }
+  .bande-motif {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  /* Le motif s'efface en fondu avant le menu : le texte reste net. */
+  @media (min-width: 1024px) {
+    .bande[data-orientation='h'] .bande-motif {
+      mask: linear-gradient(to right, #000 calc(50% - 230px), transparent calc(50% - 176px), transparent calc(50% + 176px), #000 calc(50% + 230px));
+    }
+    .bande[data-orientation='v'] .bande-motif {
+      mask: linear-gradient(to bottom, #000 calc(50% - 128px), transparent calc(50% - 80px), transparent calc(50% + 80px), #000 calc(50% + 128px));
+    }
+  }
+  /* La bande de droite est le miroir de celle de gauche (spectre, livres
+   * ancrés au bord de l'écran). */
+  .bande[data-position='droite'] .bande-motif {
+    transform: scaleX(-1);
+  }
+  .bande-motif > * {
+    position: absolute;
+    --d: max(var(--i) - var(--x), var(--x) - var(--i));
+    --p: calc(max(0, 1 - var(--d) / var(--portee)) * var(--f));
+  }
+  .bande[data-orientation='h'] .bande-motif > * {
+    left: calc(50% + var(--a));
+  }
+  .bande[data-orientation='v'] .bande-motif > * {
+    top: calc(50% + var(--a));
+  }
+  .bande-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    mix-blend-mode: screen;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+
+  /* Cinéma : une lampe suit la souris ; perforations et images s'allument. */
+  .bande[data-ambiance='cinema'] .perf {
+    border-radius: 1.4px;
+    background: #8f7f95;
+    opacity: calc(0.32 + 0.68 * var(--p));
+    transform: scale(calc(1 + 0.35 * var(--p)));
+  }
+  .bande[data-orientation='h'][data-ambiance='cinema'] .perf {
+    width: 8px;
+    height: 5px;
+  }
+  .bande[data-orientation='h'] .perf-1 {
+    top: 3px;
+  }
+  .bande[data-orientation='h'] .perf-2 {
+    top: 40px;
+  }
+  .bande[data-orientation='v'][data-ambiance='cinema'] .perf {
+    width: 5px;
+    height: 8px;
+  }
+  .bande[data-orientation='v'] .perf-1 {
+    left: 4px;
+  }
+  .bande[data-orientation='v'] .perf-2 {
+    left: 111px;
+  }
+  .bande[data-ambiance='cinema'] .image {
+    border-radius: 2px;
+    opacity: calc(0.16 + 0.84 * var(--p));
+    filter: sepia(calc(0.6 * var(--p)));
+  }
+  .bande[data-orientation='h'] .image {
+    top: 11px;
+    width: 120px;
+    height: 26px;
+  }
+  .bande[data-orientation='v'] .image {
+    left: 16px;
+    width: 88px;
+    height: 56px;
+  }
+  .bande .lumiere {
+    pointer-events: none;
+    opacity: var(--f);
+    background: radial-gradient(50% 50% at 50% 50%, rgb(233 177 166 / 0.26), rgb(233 177 166 / 0.07) 55%, transparent 72%);
+  }
+  .bande[data-orientation='h'] .lumiere {
+    left: 50%;
+    top: -30px;
+    width: 260px;
+    height: 110px;
+    transform: translateX(calc(var(--x) * 1px - 130px));
+  }
+  .bande[data-orientation='v'] .lumiere {
+    top: 50%;
+    left: -60px;
+    width: 240px;
+    height: 220px;
+    transform: translateY(calc(var(--x) * 1px - 110px));
+  }
+
+  /* Musique : spectre posé au bord ; les colonnes sautent, les crêtes suivent
+   * avec retard et retombent lentement. */
+  .bande[data-ambiance='musique'] .col {
+    --dc: max(var(--i) - var(--xc), var(--xc) - var(--i));
+    --pc: calc(max(0, 1 - var(--dc) / var(--portee)) * var(--fc));
+  }
+  .bande[data-orientation='h'] .col {
+    bottom: 4px;
+    width: 3px;
+    height: 40px;
+  }
+  .bande[data-orientation='v'] .col {
+    left: 4px;
+    width: 104px;
+    height: 3px;
+  }
+  .bande .barre {
+    --s: calc(var(--b) + var(--p) * var(--v) * (0.45 + 0.55 * var(--o)));
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--accent-bande) calc(var(--p) * 100%), var(--color-decor-muted));
+    animation: battre var(--t) var(--ease-douce) var(--r) infinite alternate paused;
+  }
+  .bande[data-actif] .barre {
+    animation-play-state: running;
+  }
+  .bande[data-orientation='h'] .barre {
+    width: 3px;
+    height: 100%;
+    transform-origin: bottom;
+    transform: scaleY(var(--s));
+  }
+  .bande[data-orientation='v'] .barre {
+    width: 100%;
+    height: 3px;
+    transform-origin: left;
+    transform: scaleX(var(--s));
+  }
+  .bande .crete {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    background: var(--color-text);
+    opacity: calc(0.95 * var(--pc));
+  }
+  .bande[data-orientation='h'] .crete {
+    width: 3px;
+    height: 2px;
+    transform: translateY(calc(-40px * (var(--b) + var(--pc) * var(--v)) - 3px));
+  }
+  .bande[data-orientation='v'] .crete {
+    width: 2px;
+    height: 3px;
+    transform: translateX(calc(104px * (var(--b) + var(--pc) * var(--v)) + 3px));
+  }
+
+  /* Lecture : les dos de livres se soulèvent en vague. */
+  .bande[data-ambiance='lecture'] .dos {
+    filter: brightness(calc(1 + 0.45 * var(--p)));
+  }
+  .bande[data-orientation='h'] .dos {
+    bottom: 5px;
+    width: var(--ep);
+    height: var(--lg);
+    border-radius: 1px 1px 0 0;
+    transform: translateY(calc(-7px * var(--p)));
+  }
+  .bande[data-orientation='v'] .dos {
+    left: 5px;
+    height: var(--ep);
+    width: var(--lg);
+    border-radius: 0 1px 1px 0;
+    transform: translateX(calc(9px * var(--p)));
+  }
+  .bande .dos b {
+    position: absolute;
+    background: rgb(240 230 230 / 0.18);
+  }
+  .bande[data-orientation='h'] .dos b {
+    left: 1px;
+    right: 1px;
+    top: 6px;
+    height: 2px;
+  }
+  .bande[data-orientation='v'] .dos b {
+    top: 1px;
+    bottom: 1px;
+    right: 8px;
+    width: 2px;
+  }
+  .bande .tablette {
+    background: #3b3450;
+  }
+  .bande[data-orientation='h'] .tablette {
+    left: 0;
+    right: 0;
+    bottom: 2px;
+    height: 3px;
+  }
+  .bande[data-orientation='v'] .tablette {
+    top: 0;
+    bottom: 0;
+    left: 2px;
+    width: 3px;
+  }
+
+  /* Séries : un mur d'écrans qui s'allument comme un vieux poste. */
+  .bande[data-ambiance='series'] .ecran {
+    width: 40px;
+    height: 28px;
+    border-radius: 5px;
+    background: #10142a;
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, #8a6a70 calc(var(--p) * 100%), #2e2a48),
+      0 0 calc(14px * var(--p)) rgb(233 177 166 / calc(0.28 * var(--p)));
+  }
+  .bande[data-orientation='h'] .ecran {
+    top: 9px;
+    transform: translateY(calc(-2px * var(--p)));
+  }
+  .bande[data-orientation='v'] .ecran-0 {
+    left: 16px;
+  }
+  .bande[data-orientation='v'] .ecran-1 {
+    left: 64px;
+  }
+  .bande .allume {
+    position: absolute;
+    inset: 3px;
+    border-radius: 3px;
+    overflow: hidden;
+    clip-path: inset(calc((1 - min(1, var(--p) * 1.6)) * 48%) calc((1 - min(1, var(--p) * 3)) * 40%));
+    filter: brightness(calc(0.7 + 1.1 * var(--p))) sepia(calc(0.35 * var(--p))) saturate(calc(0.7 + 0.8 * var(--p)));
+  }
+  .bande .allume svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .bande .allume::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgb(240 230 230 / 0.07) 0 1px, transparent 1px 3px);
+  }
+
+  /* ---- Le menu, au centre ------------------------------------------------ */
+  .bande-nav {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .bande-nav > ul {
+    display: flex;
+    gap: var(--space-6);
+    pointer-events: auto;
+  }
+  .bande[data-orientation='v'] .bande-nav > ul {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .bande-entree {
+    position: relative;
+  }
+  /* Pont de survol : couvre le vide entre le lien et son sous-menu, pour que
+   * la souris ne le referme pas en chemin (posé sur l'entrée, hors du
+   * clip-path du sous-menu). */
+  .bande-entree:has(.sous-menu)::after {
+    content: '';
+    position: absolute;
+  }
+  .bande[data-position='haut'] .bande-entree::after {
+    left: -14px;
+    right: -14px;
+    top: 100%;
+    height: 12px;
+  }
+  .bande[data-position='bas'] .bande-entree::after {
+    left: -14px;
+    right: -14px;
+    bottom: 100%;
+    height: 12px;
+  }
+  .bande[data-position='gauche'] .bande-entree::after {
+    left: 100%;
+    top: -12px;
+    bottom: -12px;
+    width: 34px;
+  }
+  .bande[data-position='droite'] .bande-entree::after {
+    right: 100%;
+    top: -12px;
+    bottom: -12px;
+    width: 34px;
+  }
+  .bande[data-attente] .bande-motif {
+    visibility: hidden;
+  }
+  .bande-lien {
+    display: block;
+    padding: var(--space-2) 2px;
+    font-size: var(--text-body);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    transition: color var(--motion-base) var(--ease-out);
+  }
+  .bande-lien[aria-current='page'] {
+    color: var(--accent-bande);
+    font-weight: 600;
+    box-shadow: inset 0 -1.5px 0 var(--accent-bande);
+  }
+  .bande-entree:is(:hover, :focus-within) > .bande-lien {
+    color: var(--color-text);
+  }
+  @media (max-width: 1023px) {
+    .bande-nav {
+      display: none;
+    }
+  }
+
+  /* ---- Sous-menus : ils se dévoilent du côté de la page, puis chaque ligne
+   * glisse à son tour (jamais de fondu sur le texte). ---------------------- */
+  .sous-menu {
+    position: absolute;
+    z-index: 6;
+    visibility: hidden;
+    transition:
+      clip-path 320ms var(--ease-sortie),
+      visibility 0s linear 320ms;
+  }
+  .bande[data-position='haut'] .sous-menu {
+    top: calc(100% + 9px);
+    left: -14px;
+    clip-path: inset(0 0 100% 0);
+  }
+  .bande[data-position='bas'] .sous-menu {
+    bottom: calc(100% + 9px);
+    left: -14px;
+    clip-path: inset(100% 0 0 0);
+  }
+  .bande[data-position='gauche'] .sous-menu {
+    left: calc(100% + 30px);
+    top: -12px;
+    clip-path: inset(0 100% 0 0);
+  }
+  .bande[data-position='droite'] .sous-menu {
+    right: calc(100% + 30px);
+    top: -12px;
+    clip-path: inset(0 0 0 100%);
+  }
+  .bande-entree:is(:hover, :focus-within):not([data-ferme]) .sous-menu {
+    visibility: visible;
+    clip-path: inset(0 0 0 0);
+    transition:
+      clip-path 320ms var(--ease-sortie),
+      visibility 0s;
+  }
+  .sous-menu li {
+    transition: transform 220ms var(--ease-sortie);
+  }
+  .bande[data-position='haut'] .sous-menu li {
+    transform: translateY(8px);
+  }
+  .bande[data-position='bas'] .sous-menu li {
+    transform: translateY(-8px);
+  }
+  .bande[data-position='gauche'] .sous-menu li {
+    transform: translateX(-8px);
+  }
+  .bande[data-position='droite'] .sous-menu li {
+    transform: translateX(8px);
+  }
+  .bande-entree:is(:hover, :focus-within):not([data-ferme]) .sous-menu li {
+    transform: none;
+    transition-delay: calc(80ms + var(--k) * 40ms);
+  }
+  .sm-lien {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-body);
+  }
+  .sm-titre {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+  .vignette {
+    flex-shrink: 0;
+  }
+
+  /* Cinéma : ticket de séance (d'après le menu-ticket de la Siena Film
+   * Foundation) — papier, encoches, pointillé de détachement. */
+  .bande[data-ambiance='cinema'] .sous-menu {
+    width: 268px;
+    background: var(--papier);
+    color: var(--encre-papier);
+    border-radius: 6px;
+    mask:
+      radial-gradient(circle 9px at 0 64px, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle 9px at 100% 64px, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+  .bande[data-ambiance='cinema'] .sm-tete {
+    height: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 18px;
+    border-bottom: 1.5px dashed #b9a99a;
+  }
+  .bande[data-ambiance='cinema'] .sm-titre {
+    font-size: 22px;
+  }
+  .sm-mentions {
+    display: flex;
+    gap: 12px;
+    font-size: var(--text-micro);
+    color: var(--encre-papier-douce);
+  }
+  .sm-mentions span + span {
+    border-left: 1px dashed #b9a99a;
+    padding-left: 12px;
+  }
+  .bande[data-ambiance='cinema'] .sm-lien {
+    padding: 9px 18px;
+    border-bottom: 1px dashed #d9cbbb;
+  }
+  .bande[data-ambiance='cinema'] li:last-child .sm-lien {
+    border-bottom: 0;
+    padding-bottom: 14px;
+  }
+  .bande[data-ambiance='cinema'] .sm-lien:is(:hover, :focus-visible) {
+    background: var(--papier-survol);
+  }
+  .sm-fleche {
+    margin-left: auto;
+    visibility: hidden;
+  }
+  /* Anneau de focus dans le sous-menu : à l'intérieur de la ligne (les bords
+   * sont rognés par la découpe du menu), et à l'encre sur le papier, où le
+   * cuivre ne ressort pas (1,5:1). */
+  .sous-menu .sm-lien:focus-visible {
+    outline-offset: -2px;
+  }
+  .bande:is([data-ambiance='cinema'], [data-ambiance='lecture']) .sm-lien:focus-visible {
+    outline-color: var(--encre-papier);
+  }
+  .sm-lien:is(:hover, :focus-visible) .sm-fleche {
+    visibility: visible;
+  }
+
+  /* Musique : pochette et liste de titres. */
+  .bande[data-ambiance='musique'] .sous-menu {
+    width: 300px;
+    padding-bottom: var(--space-2);
+    background: var(--pochette-fond);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+  .bande[data-ambiance='musique'] .sm-tete,
+  .bande[data-ambiance='series'] .sm-tete {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .sm-sur {
+    font-size: var(--text-micro);
+    color: var(--color-text-secondary);
+  }
+  .bande[data-ambiance='musique'] .sm-titre,
+  .bande[data-ambiance='series'] .sm-titre {
+    font-size: 20px;
+  }
+  .bande[data-ambiance='musique'] .sm-lien,
+  .bande[data-ambiance='series'] .sm-lien {
+    padding: 7px 16px;
+  }
+  .bande[data-ambiance='musique'] .vignette,
+  .bande[data-ambiance='series'] .vignette {
+    color: var(--accent-bande);
+  }
+  .bande[data-ambiance='musique'] .sm-lien:is(:hover, :focus-visible),
+  .bande[data-ambiance='series'] .sm-lien:is(:hover, :focus-visible) {
+    background: var(--color-surface);
+  }
+  .sm-num {
+    width: 18px;
+    font-size: var(--text-meta);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Lecture : sommaire imprimé, points de conduite, chapitres. */
+  .bande[data-ambiance='lecture'] .sous-menu {
+    width: 290px;
+    padding: 16px 18px 12px;
+    background: var(--papier);
+    color: var(--encre-papier);
+  }
+  .bande[data-ambiance='lecture'] .sm-tete {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--space-2);
+  }
+  .bande[data-ambiance='lecture'] .sm-titre {
+    font-size: 20px;
+  }
+  .bande[data-ambiance='lecture'] .sm-sur {
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: var(--encre-papier-douce);
+  }
+  .bande[data-ambiance='lecture'] .sm-lien {
+    padding: 5px 0;
+    font-family: Georgia, serif;
+  }
+  .bande[data-ambiance='lecture'] .sm-lien:is(:hover, :focus-visible) {
+    text-decoration: underline;
+  }
+  .sm-points {
+    flex: 1;
+    border-bottom: 1px dotted var(--encre-papier-douce);
+    transform: translateY(4px);
+  }
+  .sm-chap {
+    font-size: var(--text-meta);
+    color: var(--encre-papier-douce);
+  }
+
+  /* Séries : liste d'épisodes. */
+  .bande[data-ambiance='series'] .sous-menu {
+    width: 280px;
+    background: var(--pochette-fond);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+  .bande[data-ambiance='series'] li + li .sm-lien {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@property --o {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes battre {
+  from {
+    --o: 0;
+  }
+  to {
+    --o: 1;
+  }
+}
+
+/* Lot X : cartes de choix des réglages « Interface », avec aperçus dessinés. */
+@layer components {
+  .cartes-choix {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--space-3);
+  }
+  .carte-choix {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-ui);
+    cursor: pointer;
+  }
+  .carte-choix[data-choisi='true'] {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+  }
+  .carte-choix:focus-within {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  .carte-choix input {
+    accent-color: var(--color-accent);
+  }
+  .apercu-ambiance {
+    display: block;
+    height: 22px;
+    border: 1px solid var(--color-border);
+    background-color: var(--bande-fond);
+  }
+  .apercu-cinema {
+    background-image:
+      repeating-linear-gradient(90deg, #8f7f95 0 6px, transparent 6px 11px),
+      repeating-linear-gradient(90deg, #8f7f95 0 6px, transparent 6px 11px),
+      repeating-linear-gradient(90deg, #2a2540 0 52px, transparent 52px 58px);
+    background-size:
+      100% 3px,
+      100% 3px,
+      100% 8px;
+    background-position:
+      0 2px,
+      0 15px,
+      0 7px;
     background-repeat: repeat-x;
-    background-position: 0 center;
-    will-change: transform;
+  }
+  .apercu-musique {
+    background-image: repeating-linear-gradient(90deg, var(--color-accent) 0 2px, transparent 2px 4px, var(--color-decor-muted) 4px 6px, transparent 6px 8px);
+    background-size: 100% 60%;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+  }
+  .apercu-lecture {
+    background-image:
+      linear-gradient(#3b3450, #3b3450),
+      repeating-linear-gradient(90deg, #46324a 0 6px, transparent 6px 7px, #2f3a55 7px 15px, transparent 15px 16px, #3b3046 16px 21px, transparent 21px 22px);
+    background-size:
+      100% 2px,
+      100% 70%;
+    background-position:
+      0 100%,
+      0 85%;
+    background-repeat: no-repeat;
+  }
+  .apercu-series {
+    background-image: repeating-linear-gradient(90deg, #2e2a48 0 22px, transparent 22px 26px);
+    background-size: 100% 12px;
+    background-position: 0 4px;
+    background-repeat: no-repeat;
+  }
+  .apercu-position {
+    position: relative;
+    display: block;
+    height: 64px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg);
+    background-image: linear-gradient(var(--color-border), var(--color-border));
+    background-size: 100% 1px;
+    background-position: 0 10px;
+    background-repeat: no-repeat;
+  }
+  .apercu-position span {
+    position: absolute;
+    background: var(--color-accent);
+    opacity: 0.8;
+  }
+  .apercu-position[data-position='haut'] span {
+    left: 0;
+    right: 0;
+    top: 11px;
+    height: 5px;
+  }
+  .apercu-position[data-position='bas'] span {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 5px;
+  }
+  .apercu-position[data-position='gauche'] span {
+    left: 0;
+    top: 11px;
+    bottom: 0;
+    width: 9px;
+  }
+  .apercu-position[data-position='droite'] span {
+    right: 0;
+    top: 11px;
+    bottom: 0;
+    width: 9px;
   }
 }
 
@@ -1227,7 +2019,7 @@
     border-bottom: 1px solid var(--color-border);
     padding-bottom: var(--space-2);
     /* L'en-tête est collant : l'ancre du sommaire ne cache pas le titre dessous. */
-    scroll-margin-top: 96px;
+    scroll-margin-top: calc(var(--entete-totale, var(--entete-hauteur)) + 40px);
   }
   .badges-sommaire {
     display: flex;
