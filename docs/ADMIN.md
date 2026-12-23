@@ -1,0 +1,72 @@
+# Espace admin Personae — plan (23/12/2026)
+
+**Objectif** : un site séparé de Personae, réservé à Kévin et à son associé, pour gérer le catalogue,
+les comptes et le travail de l'équipe (tâches, notes, projets).
+
+## Décisions de Kévin (23/12)
+- Ni surcouche ni sous-page de l'appli : un **site à part, avec ses identifiants**.
+- **Comptes admin distincts + code à 6 chiffres** (application d'authentification).
+- Suppression d'une œuvre : **corbeille 30 jours** (avis et collections compris), puis suppression définitive.
+- Organisation v1 : tâches (tableau et calendrier), notes et idées, suivi de projet par lots. Pas de tâches récurrentes.
+- Canevas validé avant le code.
+
+## Architecture proposée
+- `admin/` : front Next séparé (mêmes versions que `frontend/`), conteneur `admin-web`. Aucun lien depuis Personae.
+- API séparée : `app.admin.main:app`, même code et même image que l'API, **autre processus** (`admin-api`).
+  Le proxy public (:8080) n'a aucune route vers elle ; un second site Caddy (:8081) sert admin-web + admin-api.
+  L'API publique ne contient aucune route d'administration.
+- Exposition : 127.0.0.1 en dev. Sur OVH : sous-domaine dédié, `noindex`, accès réseau restreint (Tailscale ou liste d'IP).
+- Connexion : table `admin_account` (sans lien avec `app_user`), bcrypt, TOTP (RFC 6238, secret chiffré par une clé
+  d'environnement, anti-rejeu), 8 codes de secours hachés à usage unique, limite d'essais. Sessions opaques en base
+  (empreinte du jeton, révocables, 8 h max, 30 min d'inactivité), cookie `httpOnly` + `SameSite=Strict`, contrôle d'origine.
+  Création des comptes **en ligne de commande** seulement : aucune inscription, aucun mot de passe par défaut.
+- Re-saisie du code pour les actions irréversibles (effacer un compte, vider la corbeille).
+- Journal : `admin_action_log` rattaché à `admin_account` ; chaque écriture = une ligne (qui, quoi, motif si exigé), non modifiable depuis l'interface.
+
+## Fonctions v1
+| Module | Contenu |
+|---|---|
+| Tableau de bord | chiffres du catalogue et des comptes, tâches proches, corbeille, dernières actions |
+| Catalogue | liste filtrable ; ajouter, modifier (titre, dates, genres, crédits, relations, synopsis, champs du type), corbeille, restauration ; personnes ; genres ; sélections de l'accueil |
+| Utilisateurs | liste ; fiche ; désactiver / réactiver ; retirer un avis, une photo ou une bannière (motif) ; effacement RGPD (`erasure_log`) |
+| Organisation | projets → lots → tâches (responsable, priorité, échéance) ; tableau et calendrier ; notes avec étiquettes, transformables en tâche |
+| Journal | qui a fait quoi, filtrable |
+
+Hors v1 : invitations et réinitialisation de mot de passe (lot C), signalements (lot E), imports de masse (lot F),
+SQL libre, tâches récurrentes, notifications par e-mail.
+
+## Points durs
+1. **Corbeille** : `work.deleted_at`. Toutes les lectures publiques (listes, recherche, facettes, accueil, profils, badges,
+   notes moyennes, suggestions, relations) doivent ignorer une œuvre en corbeille — un seul point de passage, prouvé par test sur chaque route.
+2. **Données personnelles** : l'admin n'affiche ni mot de passe ni empreinte ; l'e-mail n'apparaît que sur la fiche ; un profil
+   privé n'est pas ouvert « par curiosité » (contenu privé masqué, seulement les compteurs).
+3. `admin_action_log.actor_id` et `work_field_override.set_by_user_id` pointent aujourd'hui sur `app_user` : migration.
+4. Une œuvre corrigée à la main ne doit pas être écrasée par un futur import (`work_field_override`).
+5. Deux personnes modifient en même temps : refus 409 si la fiche a changé depuis l'ouverture.
+
+## Lots
+AD1 socle, connexion, sécurité · AD2 catalogue et corbeille · AD3 utilisateurs et journal · AD4 organisation · AD5 tableau de bord, audit final, livraison.
+
+## Audit : niveau Complet
+Modules : socle, web exposé, données personnelles, infra, visuel.
+Contraintes : l'application d'authentification sur un vrai téléphone et Docker sur le PC de Kévin sont testés par Kévin (sinon « NON TESTÉ »).
+
+## Audit du plan (23/12) : GO SOUS CONDITIONS — conditions intégrées
+**Bloquants, réglés dans le plan :**
+1. **Trois rôles PostgreSQL** : propriétaire (migrations, seed), `personae_app` (aucun droit sur les tables admin, organisation, journal),
+   `personae_admin` (ne lit pas `app_user.password_hash` ; journal en INSERT/SELECT). Sans cela, une faille de l'API publique lirait les comptes admin.
+2. **Corbeille = filtre global SQLAlchemy** (`do_orm_execute` + `with_loader_criteria`) sur la session de l'API publique, étendu aux tables filles
+   lues sans passer par `work` (avis, collections, références, relations). Un test par route, et un test qui échoue si le filtre est retiré.
+3. **`slug` devient une vraie colonne unique** (avancé du lot F à AD2), corbeille comprise.
+4. **Effacement RGPD livré avec le lot D** (un seul service pour l'admin et l'utilisateur). Avant : désactivation seulement.
+5. **Seed refusé sur une base réelle** (`TRUNCATE … CASCADE`) ; aucune clé étrangère de l'organisation vers `work` ou `app_user`.
+
+**À corriger, repris dans les lots :** réseau Docker et secrets propres à l'admin ; cookie `__Host-` ; `Origin` obligatoire en écriture ;
+limite d'essais en base (mot de passe, code, codes de secours) ; CLI `creer` / `reinit-totp` / `desactiver` ; routes `DELETE /api/admin/users/…`
+et `is_superadmin` retirés de l'API publique ; « Annuler » et vitrine face à une œuvre en corbeille ; purge par commande journalisée (cron) ;
+colonne `version` pour le conflit 409 ; journal pseudonymisable par le seul effacement ; empreinte du seed étendue (`deleted_at`, `status`, `is_active`) ;
+dossier `commun/` partagé par les deux fronts ; avis retiré : motif visible par l'auteur, republication bloquée.
+**CDC à amender :** F-03 (« pas de back-office complet »), RG-20 (purge automatique), SEC-01 (session admin en base).
+**Écarté :** l'auditeur jugeait « note → tâche » superflu ; Kévin l'a choisi, on garde. Genres : libellé et ordre modifiables, pas de création en v1 (chaque genre a ses couleurs dans le code).
+
+**À trancher par Kévin :** personne connue par une seule œuvre en corbeille (proposition : masquée avec elle) ; thème papier ou nuit.
