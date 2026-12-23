@@ -34,6 +34,7 @@ import bcrypt
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db import get_engine, get_session_factory
 from app.models import (
     AppUser,
@@ -88,7 +89,6 @@ TABLES_A_VIDER = [
     "external_ref",
     "work_field_override",
     "report",
-    "admin_action_log",
     "import_run",
     "work",
     "person",
@@ -148,6 +148,10 @@ def _date(valeur: str | None) -> date | None:
 
 
 async def vider(session: AsyncSession) -> None:
+    # AD1 : cette commande efface TOUT le catalogue et tous les comptes. Elle n'a
+    # rien à faire sur un service exposé, où ces données sont réelles.
+    if get_settings().is_exposed:
+        raise SystemExit("Refusé : le jeu de démonstration ne se charge pas en mode exposé.")
     # TRUNCATE plutôt que DELETE : plus rapide, et RESTART IDENTITY garantit
     # qu'aucune séquence ne conserve d'état d'une exécution à l'autre.
     await session.execute(
@@ -343,7 +347,7 @@ async def charger_communaute(
                 display_name=u["display_name"],
                 bio=u["bio"],
                 is_active=True,
-                is_superadmin=u["is_superadmin"],
+                lien_console=u["lien_console"],
                 # Lot P : visibilité choisie compte par compte dans le jeu ;
                 # tout compte sans mention explicite reste privé (défaut).
                 visibilite=u.get("visibilite", "prive"),

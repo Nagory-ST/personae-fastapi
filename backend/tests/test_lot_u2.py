@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services import avatar as avatar_service
-from tests.test_lot_u import MDP, _data_url, _id
+from tests.test_lot_u import MDP, _data_url
 
 pytestmark = pytest.mark.integration
 
@@ -121,48 +121,6 @@ async def test_banniere_refus_et_compteur_partage(client_connecte: AsyncClient) 
         await client_connecte.delete("/moi/banniere/image")
         await client_connecte.put("/moi/avatar", json={"motif": "masque"})
 
-
-async def test_moderation_banniere(client: AsyncClient, session: AsyncSession) -> None:
-    margaux = await _id(session, "Margaux")
-    url = f"/admin/users/{margaux}/banniere"
-    await client.post("/auth/deconnexion")
-    await client.post(
-        "/auth/connexion", json={"email": "margaux@example.org", "mot_de_passe": MDP}
-    )
-    try:
-        assert (
-            await client.put("/moi/banniere/image", json={"donnees": _data_url()})
-        ).status_code == 200
-        assert (
-            await client.request("DELETE", url, json={"motif": "essai"})
-        ).status_code == 404
-        await client.post("/auth/deconnexion")
-        await client.post(
-            "/auth/connexion",
-            json={"email": "alexandre@example.org", "mot_de_passe": MDP},
-        )
-        assert (
-            await client.request("DELETE", url, json={"motif": "Bannière signalée"})
-        ).status_code == 200
-        assert (await client.get(f"/users/{margaux}/banniere")).status_code == 404
-        assert (
-            await client.request("DELETE", url, json={"motif": "Encore"})
-        ).status_code == 404
-    finally:
-        await session.execute(
-            text(
-                "DELETE FROM admin_action_log WHERE action_code = 'banniere_retiree' AND target_id = :u"
-            ),
-            {"u": margaux},
-        )
-        await session.execute(
-            text("UPDATE app_user SET banniere_version = NULL WHERE id = :u"),
-            {"u": margaux},
-        )
-        await session.execute(
-            text("DELETE FROM banniere_image WHERE user_id = :u"), {"u": margaux}
-        )
-        await session.commit()
 
 
 def _moitiés(taille: tuple[int, int]) -> str:

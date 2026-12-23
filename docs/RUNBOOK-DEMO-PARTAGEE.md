@@ -170,7 +170,7 @@ Couper l'accès, dans l'ordre :
 | L'ami ne reçoit pas le code | Adresse absente de la policy, ou faute de frappe | Vérifier la policy Access — **ne pas** élargir à « tout le monde » pour dépanner |
 | Connexion impossible malgré le bon mot de passe | Le cookie `Secure` n'est pas accepté parce que l'URL est en HTTP | Toujours passer par l'URL HTTPS du tunnel, jamais par une IP directe |
 | Le fil d'accueil est vide | L'ami s'est connecté avec un compte qui ne suit personne | Lui indiquer `alexandre@example.org` |
-| Données modifiées par erreur pendant une séance | — | `python -m app.seed.seed` : reset déterministe, empreinte identique |
+| Données modifiées par erreur pendant une séance | — | Refusé en mode exposé (AD1) : repasser `ENVIRONMENT=demo`, puis `docker compose run --rm migrate python -m app.seed.seed`, puis remettre le mode |
 
 ---
 

@@ -77,11 +77,13 @@ personae-db-1     healthy  5432/tcp                    (non publié)
 ajouter une migration, comme le lot K du 17/12) et après toute perte de volume :
 
 ```bash
-docker compose up -d --build        # depuis le 17/12 : sur base vide, l'API reste « unhealthy »
-docker compose exec -T api alembic upgrade head
-docker compose exec -T api python -m app.seed.seed
-docker compose up -d                # relance web et proxy une fois l'API saine
+bash scripts/env-admin.sh           # une fois : secrets de la console (lot AD1), rejouable
+docker compose up -d --build        # le service `migrate` met à jour le schéma et les droits
+docker compose run --rm migrate python -m app.seed.seed   # base vide seulement : efface et recharge le jeu
 ```
+
+**Console d'administration** (http://127.0.0.1:8081) : comptes en ligne de commande, voir
+`docs/PROC-NSG-20261223-01-console-admin.md`.
 
 Depuis le 17/12, `/api/health` renvoie **503** avec `"schema": "absent"` ou `"en_retard"` tant que la
 base n'est pas migrée : le piège du 23/09 (4/4 `healthy` sur une base vide) n'est plus possible.

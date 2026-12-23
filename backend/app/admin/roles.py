@@ -1,0 +1,150 @@
+"""Rôles PostgreSQL et droits — ``python -m app.admin.roles`` (lot AD1).
+
+Trois rôles :
+- le propriétaire (``POSTGRES_USER``) : migrations, jeu de démonstration ;
+- ``personae_app`` : l'API publique. **Aucun droit** sur les tables de la
+  console : une faille de l'API publique n'y donne pas accès ;
+- ``personae_admin`` : la console. Ne lit aucun mot de passe de membre ; le
+  journal est en ajout seul.
+
+Lancé par le service ``migrate`` après chaque migration, donc rejouable : tout
+est retiré puis redonné.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+
+from sqlalchemy.ext.asyncio import AsyncConnection
+
+import app.models  # noqa: F401 — remplit Base.metadata
+from app.db import Base, get_engine
+
+ROLE_APP, ROLE_ADMIN = "personae_app", "personae_admin"
+# Toute table est dans UNE des deux listes (vérifié par tests/test_admin.py). Une
+# table oubliée n'est donnée à personne : l'erreur se voit, elle ne fuit pas.
+TABLES_CONSOLE = {
+    "admin_account",
+    "admin_session",
+    "admin_code_secours",
+    "admin_essai",
+    "admin_action_log",
+}
+TABLES_APP = {
+    "app_user",
+    "avatar_image",
+    "badge_epingle",
+    "banniere_image",
+    "collection_entry",
+    "credit",
+    "credit_role",
+    "erasure_log",
+    "external_ref",
+    "external_source",
+    "follow",
+    "genre",
+    "genre_mapping",
+    "import_run",
+    "person",
+    "qualification",
+    "report",
+    "review",
+    "theme",
+    "user_consent",
+    "vitrine",
+    "work",
+    "work_field_override",
+    "work_genre",
+    "work_relation",
+    "work_relation_type",
+    "work_subtype",
+    "work_theme",
+    "work_type",
+}
+
+# Au plus juste : chaque lot ajoute ici ce dont il a besoin, rien d'avance.
+DROITS_ADMIN = [
+    "SELECT ON alembic_version",
+    "SELECT, INSERT, UPDATE ON admin_account",
+    "SELECT, INSERT, UPDATE, DELETE ON admin_session",
+    "SELECT, INSERT, UPDATE, DELETE ON admin_code_secours",
+    "SELECT, INSERT, DELETE ON admin_essai",
+    "SELECT, INSERT ON admin_action_log",
+    "SELECT (id, pseudo, avatar, avatar_version, banniere_version, lien_console) ON app_user",
+    "UPDATE (avatar, avatar_version, banniere_version, lien_console, updated_at) ON app_user",
+    "SELECT (user_id), DELETE ON avatar_image",
+    "SELECT (user_id), DELETE ON banniere_image",
+]
+
+
+def droits_app() -> list[str]:
+    tables = TABLES_APP - {"app_user"}
+    # `lien_console` : lisible, jamais écrit par l'API publique.
+    colonnes = ", ".join(
+        c.name
+        for c in Base.metadata.tables["app_user"].columns
+        if c.name != "lien_console"
+    )
+    return [
+        "SELECT ON alembic_version",
+        f"SELECT, INSERT, UPDATE, DELETE ON {', '.join(sorted(tables))}",
+        f"SELECT, DELETE, INSERT ({colonnes}), UPDATE ({colonnes}) ON app_user",
+    ]
+
+
+async def _role(connexion: AsyncConnection, nom: str, mot_de_passe: str) -> None:
+    existe = (
+        await connexion.exec_driver_sql(
+            "SELECT 1 FROM pg_roles WHERE rolname = $1", (nom,)
+        )
+    ).scalar_one_or_none()
+    if existe is None:
+        await connexion.exec_driver_sql(f"CREATE ROLE {nom}")
+    # `format(%L)` côté serveur : le mot de passe est échappé par PostgreSQL.
+    ordre = (
+        await connexion.exec_driver_sql(
+            f"SELECT format('ALTER ROLE {nom} LOGIN NOSUPERUSER NOCREATEDB"
+            " NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L', $1::text)",
+            (mot_de_passe,),
+        )
+    ).scalar_one()
+    await connexion.exec_driver_sql(ordre)
+    await connexion.exec_driver_sql(
+        f"REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {nom}"
+    )
+    await connexion.exec_driver_sql(f"GRANT USAGE ON SCHEMA public TO {nom}")
+
+
+async def appliquer(mdp_app: str, mdp_admin: str) -> None:
+    async with get_engine().begin() as connexion:
+        for nom, mdp, droits in (
+            (ROLE_APP, mdp_app, droits_app()),
+            (ROLE_ADMIN, mdp_admin, DROITS_ADMIN),
+        ):
+            await _role(connexion, nom, mdp)
+            for droit in droits:
+                await connexion.exec_driver_sql(f"GRANT {droit} TO {nom}")
+
+
+async def _principal(mdps: list[str]) -> None:
+    await appliquer(*mdps)
+    await get_engine().dispose()
+
+
+def main() -> None:
+    mdps = [
+        os.environ.get(v, "")
+        for v in ("POSTGRES_APP_PASSWORD", "POSTGRES_ADMIN_PASSWORD")
+    ]
+    if any(len(m) < 24 for m in mdps):
+        raise SystemExit(
+            "POSTGRES_APP_PASSWORD et POSTGRES_ADMIN_PASSWORD : 24 caractères"
+            " minimum. Lancer : bash scripts/env-admin.sh"
+        )
+    asyncio.run(_principal(mdps))
+    print(f"Rôles {ROLE_APP} et {ROLE_ADMIN} à jour.")
+
+
+if __name__ == "__main__":
+    main()

@@ -47,7 +47,10 @@ class Environment(str, Enum):
     PRODUCTION = "production"
 
 
-class Settings(BaseSettings):
+class ReglagesBase(BaseSettings):
+    """Ce que partagent l'API publique et l'API d'administration : le mode et la
+    base. Chacune ajoute SES secrets ; aucune ne reçoit ceux de l'autre (AD1)."""
+
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
@@ -62,28 +65,6 @@ class Settings(BaseSettings):
     postgres_db: str = "personae"
     postgres_host: str = "db"
     postgres_port: int = 5432
-
-    # --- Sécurité ---
-    # Aucune valeur par défaut : c'est volontaire (voir le validateur).
-    jwt_secret: SecretStr = SecretStr("")
-    jwt_algorithm: str = "HS256"
-    jwt_access_token_minutes: int = 30
-
-    # --- Import ---
-    import_mode: ImportMode = ImportMode.FROZEN
-    tmdb_api_key: str = ""
-    openlibrary_user_agent: str = ""
-
-    @field_validator("jwt_secret")
-    @classmethod
-    def _jwt_secret_must_be_solid(cls, v: SecretStr) -> SecretStr:
-        if len(v.get_secret_value()) < 32:
-            raise ValueError(
-                "JWT_SECRET est absent ou trop court (32 caractères minimum). "
-                'Générer avec : python -c "import secrets; '
-                'print(secrets.token_urlsafe(64))"'
-            )
-        return v
 
     @field_validator("postgres_password")
     @classmethod
@@ -102,15 +83,6 @@ class Settings(BaseSettings):
         )
 
     @property
-    def is_offline(self) -> bool:
-        """Vrai quand aucun appel réseau sortant n'est autorisé.
-
-        Utilisé comme garde unique par la couche d'import : il n'existe qu'un
-        seul endroit dans le code où l'on décide de sortir sur le réseau.
-        """
-        return self.import_mode is ImportMode.FROZEN
-
-    @property
     def is_exposed(self) -> bool:
         """Vrai dès que quelqu'un d'autre que Kévin peut atteindre le service.
 
@@ -120,6 +92,51 @@ class Settings(BaseSettings):
         quand on passe d'un mode à l'autre.
         """
         return self.environment in (Environment.SHARED, Environment.PRODUCTION)
+
+
+class Settings(ReglagesBase):
+    # --- Sécurité ---
+    # Aucune valeur par défaut : c'est volontaire (voir le validateur).
+    jwt_secret: SecretStr = SecretStr("")
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_minutes: int = 30
+
+    # --- Lien vers la console d'administration (AD1) ---
+    # Vide = aucun lien. Le lien n'ouvre aucun droit : il mène à la page de
+    # connexion d'un site séparé, qui a ses propres comptes et son code OTP.
+    admin_url: str = ""
+
+    @field_validator("admin_url")
+    @classmethod
+    def _admin_url_http(cls, v: str) -> str:
+        if v and not v.startswith(("http://", "https://")):
+            raise ValueError("ADMIN_URL doit commencer par http:// ou https://.")
+        return v
+
+    # --- Import ---
+    import_mode: ImportMode = ImportMode.FROZEN
+    tmdb_api_key: str = ""
+    openlibrary_user_agent: str = ""
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def _jwt_secret_must_be_solid(cls, v: SecretStr) -> SecretStr:
+        if len(v.get_secret_value()) < 32:
+            raise ValueError(
+                "JWT_SECRET est absent ou trop court (32 caractères minimum). "
+                'Générer avec : python -c "import secrets; '
+                'print(secrets.token_urlsafe(64))"'
+            )
+        return v
+
+    @property
+    def is_offline(self) -> bool:
+        """Vrai quand aucun appel réseau sortant n'est autorisé.
+
+        Utilisé comme garde unique par la couche d'import : il n'existe qu'un
+        seul endroit dans le code où l'on décide de sortir sur le réseau.
+        """
+        return self.import_mode is ImportMode.FROZEN
 
     @property
     def inscription_ouverte(self) -> bool:

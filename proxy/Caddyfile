@@ -10,6 +10,11 @@
 }
 
 :8080 {
+	# Lot AD1 (audit) : un cookie ignore le PORT. Quand Personae et la console
+	# partagent un nom d'hôte (PC, Tailscale), le navigateur envoie ici la session
+	# admin : elle est retirée avant d'atteindre le front ou l'API publique.
+	request_header Cookie "(^|;\s*)(__Host-)?personae_admin=[^;]*" ""
+
 	# Lot U (audit) : corps bornés au proxy, avant l'API. Les imports d'image
 	# (photo, bannière) d'abord (3 Mo), puis tout le reste de l'API (64 Ko, doc 02).
 	@imports_image path /api/moi/avatar/image /api/moi/banniere/image

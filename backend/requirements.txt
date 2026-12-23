@@ -15,6 +15,9 @@ pyjwt==2.9.0
 tzdata==2024.1
 # Lot U : réencodage des photos de profil (WebP 256 px, sans métadonnées).
 Pillow==11.3.0
+# Lot AD1 (espace admin) : chiffrement du secret OTP, QR code de l'enrôlement.
+cryptography==43.0.1
+segno==1.6.1
 
 # --- dev / tests ---
 # ADR D-21 : les tests d'intégration tournent sur PostgreSQL jetable, pas SQLite.

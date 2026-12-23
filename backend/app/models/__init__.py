@@ -6,6 +6,7 @@ migration générée **supprime sa table**. C'est le piège classique, et il ne
 se voit qu'après coup.
 """
 
+from app.models.admin import AdminAccount, AdminCodeSecours, AdminEssai, AdminSession
 from app.models.catalog import (
     Credit,
     CreditRole,
@@ -42,7 +43,11 @@ from app.models.user import (
 )
 
 __all__ = [
+    "AdminAccount",
     "AdminActionLog",
+    "AdminCodeSecours",
+    "AdminEssai",
+    "AdminSession",
     "AppUser",
     "AvatarImage",
     "BanniereImage",

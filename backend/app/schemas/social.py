@@ -83,10 +83,6 @@ class AvatarChoixIn(Base):
     motif: MotifAvatar
 
 
-class MotifModerationIn(Base):
-    motif: str = Field(min_length=3, max_length=500)
-
-
 class ImageImportIn(Base):
     # Data URL d'une image déjà réduite par le navigateur (photo 512 px,
     # bannière 1500 × 500) ; le
@@ -101,7 +97,8 @@ class UtilisateurOut(Base):
     pseudo: str
     display_name: str | None
     bio: str | None
-    is_superadmin: bool
+    # AD1 : adresse de la console admin, ou None (cas de presque tout le monde).
+    console_url: str | None = None
     visibilite: Literal["prive", "public"] = "prive"
     banniere_genre: str | None = None
     reglages: Reglages = Field(default_factory=Reglages)

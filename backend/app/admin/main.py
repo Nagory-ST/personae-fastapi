@@ -1,0 +1,165 @@
+"""Point d'entrée de l'API de la console (processus ``admin-api``)."""
+
+from __future__ import annotations
+
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime
+from urllib.parse import urlsplit
+
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import Field
+from sqlalchemy import delete, func, select, text, update
+from sqlalchemy.exc import DBAPIError
+
+from app.admin.auth import Admin, Entree, Session, journaliser
+from app.admin.auth import router as auth_router
+from app.admin.config import get_reglages
+from app.admin.db import get_moteur
+from app.core.http import erreur_base
+from app.core.schema import revision_attendue
+from app.models import AdminAccount, AdminActionLog, AppUser, AvatarImage, BanniereImage
+from app.schemas.common import Base
+
+CORPS_MAX = 64 * 1024
+
+router = APIRouter()
+
+
+class MotifIn(Entree):
+    motif: str = Field(min_length=3, max_length=500)
+
+
+class ActionOut(Base):
+    id: uuid.UUID
+    moment: datetime
+    acteur: str
+    action: str
+    motif: str | None
+
+
+@router.get("/health")
+async def sante(response: Response, session: Session) -> dict:
+    try:
+        en_base = (
+            await session.execute(text("SELECT version_num FROM alembic_version"))
+        ).scalar_one_or_none()
+    except DBAPIError:
+        en_base = None
+    sain = en_base == revision_attendue()
+    if not sain:
+        response.status_code = 503
+    return {"service": "personae-admin", "status": "ok" if sain else "degraded"}
+
+
+@router.get("/journal", response_model=list[ActionOut])
+async def journal(session: Session, _: Admin) -> list[ActionOut]:
+    """Les vingt dernières actions. Filtres et pages : lot AD3."""
+    lignes = await session.execute(
+        select(AdminActionLog, AdminAccount.nom)
+        .join(AdminAccount, AdminAccount.id == AdminActionLog.actor_id)
+        .order_by(AdminActionLog.created_at.desc(), AdminActionLog.id)
+        .limit(20)
+    )
+    return [
+        ActionOut(
+            id=a.id,
+            moment=a.created_at,
+            acteur=nom,
+            action=a.action_code,
+            motif=a.motive,
+        )
+        for a, nom in lignes
+    ]
+
+
+async def _retirer_image(
+    session: Session, admin: AdminAccount, compte: uuid.UUID, motif: str, quoi: str
+) -> None:
+    """Retire la photo ou la bannière importée d'un compte, avec motif. Le compte
+    revient à son dessin par défaut."""
+    if quoi == "avatar":
+        modele, condition = AvatarImage, AppUser.avatar == "image"
+        valeurs, action = {"avatar": None, "avatar_version": None}, "avatar_retire"
+    else:
+        modele, condition = BanniereImage, AppUser.banniere_version.is_not(None)
+        valeurs, action = {"banniere_version": None}, "banniere_retiree"
+    touche = (
+        await session.execute(
+            update(AppUser)
+            .where(AppUser.id == compte, condition)
+            .values(**valeurs, updated_at=func.now())
+            .returning(AppUser.id)
+            .execution_options(synchronize_session=False)
+        )
+    ).scalar_one_or_none()
+    if touche is None:
+        raise HTTPException(status_code=404, detail="Aucune image à retirer.")
+    await session.execute(delete(modele).where(modele.user_id == compte))
+    journaliser(session, admin.id, action, ("app_user", compte), motif)
+    await session.commit()
+
+
+@router.delete("/comptes/{compte}/avatar", status_code=204, response_model=None)
+async def retirer_avatar(
+    compte: uuid.UUID, donnees: MotifIn, session: Session, admin: Admin
+) -> None:
+    await _retirer_image(session, admin, compte, donnees.motif, "avatar")
+
+
+@router.delete("/comptes/{compte}/banniere", status_code=204, response_model=None)
+async def retirer_banniere(
+    compte: uuid.UUID, donnees: MotifIn, session: Session, admin: Admin
+) -> None:
+    await _retirer_image(session, admin, compte, donnees.motif, "banniere")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    get_reglages()  # refuse de démarrer si un secret manque
+    yield
+    await get_moteur().dispose()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Personae — administration",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
+    app.add_exception_handler(DBAPIError, erreur_base)
+
+    @app.middleware("http")
+    async def gardes(request: Request, call_next):
+        """Origine OBLIGATOIRE sur toute écriture (l'API publique, elle, tolère
+        son absence), corps borné, réponses jamais mises en cache."""
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origine = request.headers.get("origin")
+            if not origine or urlsplit(origine).netloc != request.headers.get("host"):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Origine refusée."}
+                )
+            longueur = request.headers.get("content-length", "")
+            if not (longueur.isascii() and longueur.isdigit()):
+                if request.method != "DELETE" or "transfer-encoding" in request.headers:
+                    return JSONResponse(
+                        status_code=411,
+                        content={"detail": "Longueur de requête requise."},
+                    )
+            elif int(longueur) > CORPS_MAX:
+                return JSONResponse(
+                    status_code=413, content={"detail": "Requête trop volumineuse."}
+                )
+        reponse = await call_next(request)
+        reponse.headers["Cache-Control"] = "no-store"
+        return reponse
+
+    app.include_router(auth_router, prefix="/api")
+    app.include_router(router, prefix="/api")
+    return app
+
+
+app = create_app()

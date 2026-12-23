@@ -200,6 +200,32 @@ def paires_theme(tokens: dict[str, str]) -> list[tuple[str, str, str, float]]:
     return paires
 
 
+CONSOLE = Path(__file__).resolve().parent.parent / "admin/src/app/globals.css"
+PAIRES_CONSOLE = [
+    ("--texte", "--fond", "texte", 4.5),
+    ("--texte", "--accent-pale", "alerte", 4.5),
+    ("--texte-doux", "--fond", "texte doux", 4.5),
+    ("--texte-doux", "--surface", "en-tête de tableau", 4.5),
+    ("--accent", "--fond", "lien", 4.5),
+    ("--accent-texte", "--accent", "bouton", 4.5),
+    ("--danger", "--fond", "erreur", 4.5),
+    ("--danger", "--surface", "échec au journal", 4.5),
+    ("--dev", "--fond", "mode", 4.5),
+    ("--nuit-texte", "--nuit", "navigation", 4.5),
+    ("--nuit-doux", "--nuit", "navigation, texte doux", 4.5),
+    ("--nuit", "--cuivre", "page courante", 4.5),
+    ("--cuivre", "--nuit", "rôle", 4.5),
+    ("--trait-champ", "--fond", "contour des champs", 3.0),
+    ("--trait-champ", "--champ", "contour des champs (dedans)", 3.0),
+]
+
+
+def paires_console() -> list[tuple[str, str, str, float]]:
+    """Lot AD1 : la console a son propre thème, clair."""
+    c = charger_tokens(CONSOLE)
+    return [(c[a], c[b], f"console : {u}", s) for a, b, u, s in PAIRES_CONSOLE]
+
+
 def main() -> int:
     if not TOKENS.exists():
         print(f"ECHEC : {TOKENS} introuvable.", file=sys.stderr)
@@ -212,7 +238,7 @@ def main() -> int:
     print(f"{'usage':<34} {'ratio':>7}  {'seuil':>6}  verdict")
     print("-" * 62)
 
-    calculees = [(fg, bg, u, s) for fg, bg, u, s in paires_halo(tokens) + paires_theme(tokens)]
+    calculees = [(fg, bg, u, s) for fg, bg, u, s in paires_halo(tokens) + paires_theme(tokens) + paires_console()]
     for fg_nom, bg_nom, usage, seuil in PAIRES + calculees:
         fg = tokens.get(fg_nom, fg_nom if fg_nom.startswith("#") else None)
         bg = tokens.get(bg_nom, bg_nom if bg_nom.startswith("#") else None)

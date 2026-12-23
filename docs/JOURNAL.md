@@ -231,7 +231,7 @@
 ## Erreurs → cause → solution (lot Y)
 - Planche : motifs invisibles → `url("data:…")` avec guillemets doubles DANS un attribut `style="…"` coupait l'attribut → guillemets simples dans `url('…')`.
 - Débordement horizontal à 375 px (Accueil) : une pile de cinq pochettes plus large que sa carte → `overflow: hidden` sur la carte de sélection. (Explorer) : la rangée de genres qui défile élargissait la grille → `grid-template-columns: minmax(0, 1fr)`. **Piège transverse : une colonne de grille `1fr` prend la largeur min de son contenu ; un défilement horizontal dedans élargit la page → `minmax(0, 1fr)`.**
-- Le banc en mode démo connecte Alexandre d'office, même sans cookie : le cas « visiteur » ne se teste pas en ouvrant un navigateur neuf → simuler `/api/auth/session` à `null` avec `page.route`.
+- ~~Le banc en mode démo connecte Alexandre d'office, même sans cookie~~ **FAUX, corrigé au lot AD1** : c'était `proxy_banc.py` qui gardait les cookies.
 - E2E dépendant d'un ordre fixe (« la première raison commence par… », « Livre · 1965 » sur l'accueil) cassés par la une tirée au sort → vérifier des propriétés (toutes les raisons expliquées, la une absente de « Pour vous », elle change au retour).
 - `fill: var(--…)` impossible dans un SVG en `data:` → motif en `mask` et couleur en `background: var(--motif-trait)` (les jetons restent la source).- Audit : un tirage écrit dans une variable de module PENDANT le rendu (useMemo) est faussé par le double rendu du mode strict → tirer dans un effet, écrire la variable après. **Piège transverse : une région `role=status` montée au moment où son texte apparaît n'est pas annoncée → la laisser montée, ne changer que le texte.**
 - Audit : un bouton d'action posé sur une œuvre « mise en avant » doit tenir compte de son état réel (ici une œuvre déjà terminée aurait été repassée « À découvrir » par le PUT).
@@ -247,3 +247,16 @@
 - Échec isolé « échelle sur 5 appliquée » : AppShell rend la page avec les réglages par défaut avant la réponse de la session, puis la remonte ; le test lisait entre les deux → attendre le texte attendu. **Piège transverse : après un changement de réglage d'affichage, attendre le rendu final, pas la fin du chargement.**
 - Audit : **une ancre vers une page qui charge ses données côté client ne fait pas défiler** (la section n'existe pas encore) → refaire défiler une fois les données là. **Un brouillon comparé à une valeur nettoyée par le serveur (`strip`) reste « modifié »** → comparer des valeurs normalisées.
 
+## 23/12/2026 — lot AD1 (console d'administration, étape 1)
+- Demande de Kévin : espace admin pour lui et son associé, « pas une surcouche ni une sous-couche » mais un site avec ses identifiants ; puis : lien vers la console à côté du profil sur leurs deux comptes, connexion avec le compte admin, OTP. Choix : comptes séparés + code, thème papier clair, œuvres proposées par Créateur et Prime (lot PR), validation par un admin.
+- Livré : `backend/app/admin/`, `admin/` (Next), migration `c5d81f3a7e90`, `docker-compose.yml` (migrate, admin-api, admin-web, admin-proxy, 4 réseaux), `scripts/env-admin.sh`, `docs/PROC-NSG-20261223-01-console-admin.md`. Preuves : PLAN-BETA ligne AD1.
+- `is_superadmin` ouvrait deux routes de modération publiques sans OTP → devenu `lien_console`, sans droit ; routes passées à la console.
+
+## Erreurs → cause → solution (lot AD1)
+- **Piège transverse : `httpx.AsyncClient` garde les cookies.** Le proxy de banc rejouait la session du premier connecté pour TOUS les navigateurs ; un défaut d'accessibilité visible du seul visiteur était masqué → `CookieJar(DefaultCookiePolicy(allowed_domains=[]))`. Tester aussi avec le vrai Caddy.
+- **Piège transverse : un cookie ignore le port.** Deux sites sur le même nom (8080/8081, ou Tailscale 443/8443) reçoivent les cookies l'un de l'autre ; `__Host-` n'y change rien → retiré dans chaque Caddyfile (`request_header Cookie`).
+- **Piège transverse : `FastAPI` + `from __future__ import annotations` + `status_code=204` et `-> None`** lève une erreur à l'import → `response_model=None`.
+- **Piège transverse : `pkill -f motif` tue aussi le shell qui porte ce motif dans sa commande** → passer par un script.
+- Trois services Compose avec `build:` et le même nom d'`image:` : constructions concurrentes vers une étiquette → pas de nom commun.
+- `grep "^CLE=.+"` prend le `\r` d'un `.env` Windows pour une valeur → `[^[:space:]]`.
+- Des tests sans filtre fermaient les vraies sessions admin → toute écriture de test est limitée aux comptes `test-ad1…`.

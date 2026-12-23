@@ -1,0 +1,24 @@
+{
+  "name": "personae-admin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3002",
+    "build": "next build",
+    "start": "next start -p 3002",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/playfair-display": "5.3.1",
+    "next": "16.5.3",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  },
+  "devDependencies": {
+    "@types/node": "20.14.10",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "5.5.4"
+  }
+}

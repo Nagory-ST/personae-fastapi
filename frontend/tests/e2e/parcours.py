@@ -469,7 +469,7 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     # Compte sans suggestion : la une vient des sélections et peut être déjà en
     # collection (même terminée). Jamais de bouton qui la repasserait « À découvrir ».
     en_coll = {e["work"]["slug"] for e in p.request.get(URL + "api/collection").json()["items"]}
-    s2 = b.page()
+    s2 = p.context.new_page()  # même navigateur : même session
     s2.route("**/api/moi/suggestions", lambda r: r.fulfill(status=200, content_type="application/json", body="[]"))
     vu = False
     for _ in range(12):
@@ -486,7 +486,7 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
             break
     b.check(vu, "une déjà en collection rencontrée en 12 tirages")
     s2.close()
-    # Visiteur (le mode démo connecte Alexandre d'office : session simulée vide).
+    # Visiteur (session simulée vide).
     v = b.page()
     v.route("**/api/auth/session", lambda r: r.fulfill(status=200, content_type="application/json", body="null"))
     v.goto(URL)

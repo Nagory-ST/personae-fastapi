@@ -7,13 +7,16 @@ conditions réelles. Lancement : `uvicorn proxy_banc:app --port 8080`.
 """
 
 import os
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
 
 API = os.environ.get("BANC_API", "http://127.0.0.1:8000")
 WEB = os.environ.get("BANC_WEB", "http://127.0.0.1:3001")
 SAUT = {"connection", "keep-alive", "transfer-encoding", "upgrade", "te", "trailer"}
-client = httpx.AsyncClient(timeout=30)
+# Aucun cookie retenu : sinon le proxy rejoue la session du premier connecté pour
+# TOUS les navigateurs, ce que Caddy ne fait pas (trouvé au lot AD1).
+client = httpx.AsyncClient(timeout=30, cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])))
 
 
 async def app(scope, receive, send):

@@ -120,7 +120,8 @@ export type Utilisateur = {
   pseudo: string
   display_name: string | null
   bio: string | null
-  is_superadmin: boolean
+  /** AD1 : adresse de la console admin, pour les seuls comptes désignés. */
+  console_url: string | null
   visibilite: Visibilite
   banniere_genre: string | null
   reglages: Reglages

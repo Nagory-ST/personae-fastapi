@@ -6,15 +6,14 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings, get_settings
 from app.core import annulation
-from app.core.deps import super_admin, utilisateur_courant, utilisateur_optionnel
+from app.core.deps import utilisateur_courant, utilisateur_optionnel
 from app.db import get_session
 from app.models import (
-    AdminActionLog,
     AppUser,
     AvatarImage,
     BanniereImage,
@@ -29,7 +28,6 @@ from app.schemas.social import (
     ActionAnnulableOut,
     BadgesOut,
     CollectionIn,
-    MotifModerationIn,
     ProfilOut,
     Reglages,
 )
@@ -469,60 +467,3 @@ async def banniere_image(
     visiteur: AppUser | None = Depends(utilisateur_optionnel),
 ) -> Response:
     return await _servir_image(user_id, request, session, visiteur, BanniereImage)
-
-
-@router.delete("/admin/users/{user_id}/avatar", response_model=MessageOut)
-async def moderer_avatar(
-    user_id: uuid.UUID,
-    donnees: MotifModerationIn,
-    session: AsyncSession = Depends(get_session),
-    admin: AppUser = Depends(super_admin),
-) -> MessageOut:
-    """Modération : retirer la photo d'un compte (contenu signalé). Toujours
-    motivée et journalisée ; le compte revient à son motif par défaut."""
-    # Le motif voyage dans le corps, pas dans l'URL : il ne finit pas dans
-    # les journaux d'accès du proxy.
-    utilisateur = await session.get(AppUser, user_id)
-    if utilisateur is None or utilisateur.avatar != "image":
-        raise HTTPException(status_code=404, detail="Aucune photo à retirer.")
-    await session.execute(delete(AvatarImage).where(AvatarImage.user_id == user_id))
-    utilisateur.avatar = None
-    utilisateur.avatar_version = None
-    session.add(
-        AdminActionLog(
-            actor_id=admin.id,
-            action_code="avatar_retire",
-            target_type="app_user",
-            target_id=user_id,
-            motive=donnees.motif,
-        )
-    )
-    await session.commit()
-    return MessageOut(message="Photo retirée.")
-
-
-@router.delete("/admin/users/{user_id}/banniere", response_model=MessageOut)
-async def moderer_banniere(
-    user_id: uuid.UUID,
-    donnees: MotifModerationIn,
-    session: AsyncSession = Depends(get_session),
-    admin: AppUser = Depends(super_admin),
-) -> MessageOut:
-    """Modération (U2) : retirer la bannière importée d'un compte ; motivée et
-    journalisée. Le compte revient à la bannière dessinée de son genre."""
-    utilisateur = await session.get(AppUser, user_id)
-    if utilisateur is None or not utilisateur.banniere_version:
-        raise HTTPException(status_code=404, detail="Aucune bannière à retirer.")
-    await session.execute(delete(BanniereImage).where(BanniereImage.user_id == user_id))
-    utilisateur.banniere_version = None
-    session.add(
-        AdminActionLog(
-            actor_id=admin.id,
-            action_code="banniere_retiree",
-            target_type="app_user",
-            target_id=user_id,
-            motive=donnees.motif,
-        )
-    )
-    await session.commit()
-    return MessageOut(message="Bannière retirée.")

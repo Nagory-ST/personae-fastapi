@@ -28,6 +28,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.config import get_settings
 from app.db import Base
 from app.models.base import Timestamps, UUIDPrimaryKey
 
@@ -57,8 +58,12 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("true"), default=True
     )
-    is_superadmin: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false"), default=False
+    # AD1 : affiche le lien « Console » à côté du profil, RIEN d'autre. Aucun
+    # droit n'en dépend ; posé en ligne de commande seulement (app/admin/cli.py).
+    # Pas de `default` Python : le rôle de l'API publique n'a pas le droit
+    # d'écrire cette colonne, l'INSERT ne doit donc pas la nommer.
+    lien_console: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
     )
 
     # --- Profil et personnalisation (lot P, 17/12/2026) ---------------------
@@ -94,6 +99,11 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
     reviews: Mapped[list["Review"]] = relationship(  # noqa: F821
         back_populates="user", cascade="all, delete-orphan"
     )
+
+    @property
+    def console_url(self) -> str | None:
+        """Adresse de la console, pour les seuls comptes qui portent le lien."""
+        return (get_settings().admin_url or None) if self.lien_console else None
 
     @property
     def avatar_vue(self) -> dict:

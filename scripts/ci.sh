@@ -32,12 +32,15 @@ else
 fi
 SRC_MOUNT="${PROJECT_DIR}/backend:/src"
 
+# Clé de test, sans valeur : les tests ne touchent pas aux vrais comptes admin.
+CLE_TEST=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+
 run_in_backend() {
   docker compose run --rm --no-deps -v "$SRC_MOUNT" -w /src     -e POSTGRES_PASSWORD=ci-mot-de-passe     -e JWT_SECRET=ci-secret-de-test-suffisamment-long-pour-passer-la-garde     api "$@"
 }
 
 run_in_backend_db() {
-  docker compose run --rm -v "$SRC_MOUNT" -w /src api "$@"
+  docker compose run --rm -v "$SRC_MOUNT" -w /src -e ADMIN_TOTP_KEY="$CLE_TEST" migrate "$@"
 }
 
 if [ ! -f .env ]; then
@@ -55,7 +58,7 @@ if git ls-files --error-unmatch .env >/dev/null 2>&1; then
   exit 1
 fi
 tracked_secrets=$(git ls-files -z \
-  | xargs -0 grep -lE '^(JWT_SECRET|POSTGRES_PASSWORD|TMDB_API_KEY)=.+' 2>/dev/null \
+  | xargs -0 grep -lE '^(JWT_SECRET|POSTGRES_(APP_|ADMIN_)?PASSWORD|ADMIN_TOTP_KEY|TMDB_API_KEY)=.+' 2>/dev/null \
   | grep -v '.env.example' || true)
 if [ -n "$tracked_secrets" ]; then
   echo "ECHEC : secret renseigné dans un fichier versionné :" >&2
@@ -90,6 +93,8 @@ echo "--- [6/9] Jeu de données : déterminisme et intégrité -----------------
 # déterminisme du reseed est une exigence de la démo (CA-D2), et il ne se
 # vérifie qu'en rechargeant réellement. La base est un jeu figé, versionné :
 # il n'y a rien à perdre.
+run_in_backend_db alembic upgrade head
+run_in_backend_db python -m app.admin.roles
 run_in_backend_db python -m app.seed.seed > /tmp/personae-seed-1.txt
 run_in_backend_db python -m app.seed.seed > /tmp/personae-seed-2.txt
 h1=$(grep -o 'empreinte=.*' /tmp/personae-seed-1.txt)
@@ -129,11 +134,14 @@ echo "--- [8/9] Front : rendu HTML interdit + types ----------------------------
 # ADR §3.7 : aucun rendu HTML de contenu. Next 16 a retiré `next lint` (la règle
 # react/no-danger) : la garde devient une recherche bloquante, plus simple et
 # impossible à désactiver par un commentaire.
-if grep -rnE 'dangerouslySetInnerHTML|\.innerHTML\s*=|document\.write' frontend/src; then
+if grep -rnE 'dangerouslySetInnerHTML|\.innerHTML\s*=|document\.write' frontend/src admin/src; then
   echo "ECHEC : rendu HTML brut dans le front." >&2
   exit 1
 fi
-docker run --rm -v "${PROJECT_DIR}/frontend:/app" -w /app node:20-slim npx tsc --noEmit
+# Copie assumée (deux images séparées) : elle ne doit pas dériver.
+cmp frontend/src/proxy.ts admin/src/proxy.ts || { echo "ECHEC : CSP différente entre les deux sites." >&2; exit 1; }
+docker run --rm -v "${PROJECT_DIR}/frontend:/app" -w /app node:20-slim sh -c "[ -d node_modules ] || npm ci --no-audit --no-fund; npx tsc --noEmit"
+docker run --rm -v "${PROJECT_DIR}/admin:/app" -w /app node:20-slim sh -c "[ -d node_modules ] || npm ci --no-audit --no-fund; npx tsc --noEmit"
 
 echo
 echo "--- [9/9] Front : build ----------------------------------------------------"
@@ -141,6 +149,7 @@ echo "--- [9/9] Front : build --------------------------------------------------
 # bout : `next lint` ne les vérifie pas. Un front qui compile n'est pas un
 # front qui marche, mais un front qui ne compile pas ne marche sûrement pas.
 docker run --rm -v "${PROJECT_DIR}/frontend:/app" -w /app node:20-slim npx next build
+docker run --rm -v "${PROJECT_DIR}/admin:/app" -w /app node:20-slim npx next build
 
 echo
 echo "=============================================="

@@ -11,7 +11,9 @@ les comptes et le travail de l'équipe (tâches, notes, projets).
 - Canevas validé avant le code.
 
 ## Architecture proposée
-- `admin/` : front Next séparé (mêmes versions que `frontend/`), conteneur `admin-web`. Aucun lien depuis Personae.
+- `admin/` : front Next séparé (mêmes versions que `frontend/`), conteneur `admin-web`.
+- **Lien depuis Personae** (demande de Kévin, 23/12) : « Console », à côté du profil, pour les seuls comptes désignés (`app_user.lien_console`,
+  posé en ligne de commande). Il n'ouvre **aucun droit** : la console demande ensuite un compte admin et le code OTP.
 - API séparée : `app.admin.main:app`, même code et même image que l'API, **autre processus** (`admin-api`).
   Le proxy public (:8080) n'a aucune route vers elle ; un second site Caddy (:8081) sert admin-web + admin-api.
   L'API publique ne contient aucune route d'administration.
@@ -103,3 +105,10 @@ Cet ajout est postérieur à l'audit du plan : **à faire auditer avant de coder
 - **Catalogue** : « documentaire » existe comme genre ; **« vidéo » n'existe pas** : nouveau type d'œuvre (valeur en base, onglet Explorer, jaquette, badges).
 - Personae référence et renvoie vers l'œuvre ; **aucun hébergement** de musique ou de vidéo (droits, coût, statut d'hébergeur).
 - **À trancher :** page publique de créateur dès la bêta ou après ; créateur payant ou non ; type « vidéo ».
+
+## Lot AD1 — livré le 23/12
+Connexion (mot de passe + OTP), activation par QR code, codes de secours, sessions, journal (20 dernières actions), lien « Console », rôles PostgreSQL,
+service `migrate`, réseaux Docker séparés. Les deux retraits d'image modérés sont passés de l'API publique à la console (écran : AD3).
+**Écarts assumés :** pas de dossier `commun/` — un seul fichier est dupliqué (`proxy.ts`, CSP) et la CI échoue s'il diverge ;
+`work_field_override.set_by_user_id` sera repointé en AD2, avec son premier usage.
+**Ajouter une table de console :** `TABLES_CONSOLE` et `DROITS_ADMIN` dans `app/admin/roles.py` (sinon l'API publique la lirait ; un test l'arrête pour les noms en `admin_`).

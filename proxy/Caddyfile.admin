@@ -1,0 +1,29 @@
+# Console d'administration (lot AD1) — conteneur et réseau séparés du site public.
+# Sur OVH : sous-domaine dédié, HTTPS, accès limité (Tailscale ou liste d'IP).
+
+{
+	admin off
+	auto_https off
+}
+
+:8081 {
+	header X-Robots-Tag "noindex, nofollow"
+	# Réciproque du Caddyfile public : la session Personae n'a rien à faire ici.
+	request_header Cookie "(^|;\s*)personae_session=[^;]*" ""
+
+	handle /api/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy admin-api:8000
+	}
+
+	handle {
+		reverse_proxy admin-web:3002
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

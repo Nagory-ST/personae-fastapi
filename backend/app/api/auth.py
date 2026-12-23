@@ -63,7 +63,6 @@ async def inscription(
         password_hash=hacher_mot_de_passe(donnees.mot_de_passe),
         display_name=donnees.pseudo,
         is_active=True,
-        is_superadmin=False,
     )
     session.add(utilisateur)
     await session.commit()

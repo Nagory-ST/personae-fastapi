@@ -47,18 +47,3 @@ async def utilisateur_courant(
             detail="Connexion requise.",
         )
     return utilisateur
-
-
-async def super_admin(
-    utilisateur: AppUser = Depends(utilisateur_courant),
-) -> AppUser:
-    """Réservé au super administrateur (Q-10 : lui seul corrige une métadonnée).
-
-    Renvoie 404 et non 403 : confirmer l'existence d'une route d'administration
-    à un compte ordinaire lui apprend où chercher.
-    """
-    if not utilisateur.is_superadmin:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Ressource introuvable."
-        )
-    return utilisateur

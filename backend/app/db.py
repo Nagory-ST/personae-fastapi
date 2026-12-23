@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase
 
-from app.config import get_settings
+from app.config import ReglagesBase, get_settings
 
 
 class Base(DeclarativeBase):
@@ -22,6 +22,18 @@ class Base(DeclarativeBase):
     """
 
 
+def creer_moteur(settings: ReglagesBase) -> AsyncEngine:
+    return create_async_engine(
+        settings.database_url,
+        pool_pre_ping=True,  # une connexion morte est détectée avant usage
+        echo=False,
+        # Sans ce réglage, une exception SQLAlchemy recopie les paramètres
+        # liés dans son message — texte d'un avis, adresse e-mail — et ils
+        # finissent dans `docker logs` (ADR §4.7, piège payé sur le Site NSG).
+        hide_parameters=True,
+    )
+
+
 _engine: AsyncEngine | None = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 
@@ -29,16 +41,7 @@ _session_factory: async_sessionmaker[AsyncSession] | None = None
 def get_engine() -> AsyncEngine:
     global _engine
     if _engine is None:
-        settings = get_settings()
-        _engine = create_async_engine(
-            settings.database_url,
-            pool_pre_ping=True,  # une connexion morte est détectée avant usage
-            echo=False,
-            # Sans ce réglage, une exception SQLAlchemy recopie les paramètres
-            # liés dans son message — texte d'un avis, adresse e-mail — et ils
-            # finissent dans `docker logs` (ADR §4.7, piège payé sur le Site NSG).
-            hide_parameters=True,
-        )
+        _engine = creer_moteur(get_settings())
     return _engine
 
 

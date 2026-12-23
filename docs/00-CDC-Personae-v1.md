@@ -54,7 +54,7 @@ Persona d'exploitation : **le super admin** (Kévin) — administre les comptes,
 ### Socle
 - **F-01 — Comptes & authentification locale.** Inscription (pseudo + email + mot de passe), connexion JWT, déconnexion. Multi-comptes sur l'instance locale (pour tester la dimension sociale). Pas d'OAuth tiers en V1.
 - **F-02 — Profil utilisateur.** Pseudo, avatar, bio courte, visibilité des statistiques de base (nb d'avis, nb d'œuvres en collection). Correspond à la maquette `Profil`.
-- **F-03 — Administration minimale (super admin).** Gestion des comptes (désactivation), retrait d'un avis, déclenchement/suivi des imports. Interface sobre, pas de back-office complet.
+- **F-03 — Administration minimale (super admin).** Gestion des comptes (désactivation), retrait d'un avis, déclenchement/suivi des imports. Interface sobre, pas de back-office complet. **[AMENDÉ le 23/12/2026 par Kévin : console d'administration complète, site séparé — `docs/ADMIN.md`.]**
 
 ### Catalogue
 - **F-04 — Catalogue d'œuvres polymorphe.** Entité Œuvre à types : **`film`, `serie`, `livre`** [TRANCHÉ par Kévin le 19/08 — le 2e domaine est Livres]. Le modèle accueille les futurs types (musique, vidéo, documentaire, podcast…) **sans refonte**, mais seuls ces domaines existent dans la démo.
@@ -253,7 +253,7 @@ Notes de modèle :
 Personae manipule des **données personnelles au sens plein** dès la V1 : identifiants, avis et notes (opinions), collections et follows (**les goûts culturels sont des données dont peuvent se déduire opinions, croyances, orientations** — le graphe social + les œuvres notées est un profil psychologique en creux). Les futurs messages privés et groupes de débat aggraveront ce niveau. Le RGPD s'applique dès la V1 locale multi-comptes, et surtout : **ce qui n'est pas conçu privacy-by-design en V1 coûtera une refonte avant toute exposition.**
 
 ### Exigences V1
-- **SEC-01** — Auth : mots de passe hachés (argon2/bcrypt), JWT à expiration courte, pas de session persistante non choisie.
+- **SEC-01** — Auth : mots de passe hachés (argon2/bcrypt), JWT à expiration courte, pas de session persistante non choisie. **[Console admin (AD1) : session opaque en base, révocable, 8 h au plus, et non un JWT.]**
 - **SEC-02** — Binding loopback strict. Aucun port exposé hors 127.0.0.1. Aucun secret committé (P-B2), `.env` hors dépôt.
 - **SEC-03** — Validation systématique des entrées (avis, bio, recherche) côté API ; échappement en sortie (XSS) prouvé par test (doctrine dev-frontend).
 - **SEC-04** — **Effacement Art. 17 self-service** : bouton « Supprimer mon compte » → confirmation → purge réelle (RG-31) → **test automatisé qui prouve la purge** (aucune ligne résiduelle portant l'id utilisateur hors journal anonymisé). Critère d'acceptation CA-14.

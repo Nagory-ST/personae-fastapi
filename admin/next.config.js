@@ -1,0 +1,23 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  // Sortie autonome : l'image de production embarque le minimum nécessaire.
+  output: 'standalone',
+  poweredByHeader: false,
+  async headers() {
+    // La CSP est posée par src/proxy.ts (nonce par requête). Ici, le reste.
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
+    ]
+  },
+}
+
+module.exports = nextConfig

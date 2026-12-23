@@ -603,7 +603,7 @@ export default function PageFicheOeuvre() {
               marginBottom: 'var(--space-4)',
             }}
           >
-            <Link href="/connexion" style={{ color: 'var(--color-text-accent)' }}>
+            <Link href="/connexion" style={{ color: 'var(--color-text-accent)', textDecoration: 'underline' }}>
               Connectez-vous
             </Link>{' '}
             pour noter cette œuvre.

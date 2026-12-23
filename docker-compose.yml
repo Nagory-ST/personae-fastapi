@@ -10,9 +10,25 @@
 # Point d'entrée réel de la démonstration : http://127.0.0.1:8080 (le proxy).
 # Le front et l'API y partagent la même origine (ADR D-13) : pas de CORS, et le
 # cookie de session part naturellement.
+#
+# Lot AD1 : la console d'administration est un second site, http://127.0.0.1:8081,
+# avec ses propres conteneurs. Les deux moitiés ne se voient pas : réseaux
+# séparés, seule la base est commune — avec un rôle différent pour chacune.
 # =============================================================================
 
 name: personae
+
+# Même code pour les trois services Python. Pas de nom d'image commun : trois
+# constructions simultanées vers la même étiquette peuvent se gêner.
+x-backend: &backend
+  build:
+    context: ./backend
+
+# Code monté en lecture seule : itération sans reconstruire l'image, sans
+# laisser un conteneur modifier les sources.
+x-sources: &sources
+  - ./backend/app:/app/app:ro
+  - ./backend/alembic:/app/alembic:ro
 
 services:
   db:
@@ -30,6 +46,7 @@ services:
     # rien, et elle immunise contre tout conflit futur sur 5432.
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks: [base-publique, base-admin]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
@@ -37,14 +54,38 @@ services:
       retries: 10
       start_period: 10s
 
-  api:
-    build:
-      context: ./backend
-    restart: unless-stopped
+  # Schéma et droits, puis s'arrête. Seul service à porter le compte
+  # propriétaire de la base : c'est aussi par lui que passent le jeu de
+  # démonstration et les tests (`docker compose run --rm migrate …`).
+  migrate:
+    <<: *backend
+    command: sh -c "alembic upgrade head && python -m app.admin.roles"
+    healthcheck:
+      disable: true
     environment:
       ENVIRONMENT: ${ENVIRONMENT}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?lancer bash scripts/env-admin.sh}
+      POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?lancer bash scripts/env-admin.sh}
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes: *sources
+    networks: [base-publique]
+
+  api:
+    <<: *backend
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT}
+      # Rôle sans aucun droit sur les tables de la console.
+      POSTGRES_USER: personae_app
+      POSTGRES_PASSWORD: ${POSTGRES_APP_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
@@ -54,18 +95,16 @@ services:
       IMPORT_MODE: ${IMPORT_MODE}
       TMDB_API_KEY: ${TMDB_API_KEY}
       OPENLIBRARY_USER_AGENT: ${OPENLIBRARY_USER_AGENT}
+      # Adresse du lien « Console » (comptes désignés seulement). Vide = aucun lien.
+      ADMIN_URL: ${ADMIN_URL-http://127.0.0.1:8081}
     ports:
       - "127.0.0.1:${API_PORT}:8000"
     depends_on:
-      db:
-        # L'API ne démarre pas avant que la base réponde vraiment.
-        condition: service_healthy
-    volumes:
-      # Montage du code en lecture seule : itération sans rebuild d'image
-      # pendant le développement, sans laisser le conteneur modifier les
-      # sources sur le disque de Kévin.
-      - ./backend/app:/app/app:ro
-      - ./backend/alembic:/app/alembic:ro
+      # L'API ne démarre pas avant que le schéma et les droits soient en place.
+      migrate:
+        condition: service_completed_successfully
+    volumes: *sources
+    networks: [base-publique, public]
 
   web:
     build:
@@ -73,6 +112,7 @@ services:
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_BASE_URL: /api
+    networks: [public]
     depends_on:
       api:
         condition: service_healthy
@@ -84,11 +124,61 @@ services:
       - "127.0.0.1:${PROXY_PORT}:8080"
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [public]
     depends_on:
       web:
         condition: service_healthy
       api:
         condition: service_healthy
+
+  # --- Console d'administration (lot AD1) ------------------------------------
+  admin-api:
+    <<: *backend
+    restart: unless-stopped
+    command: uvicorn app.admin.main:app --host 0.0.0.0 --port 8000
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT}
+      POSTGRES_USER: personae_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      # Seul conteneur à la recevoir. À sauvegarder HORS de la base.
+      ADMIN_TOTP_KEY: ${ADMIN_TOTP_KEY:?lancer bash scripts/env-admin.sh}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes: *sources
+    networks: [base-admin, admin]
+
+  admin-web:
+    build:
+      context: ./admin
+    restart: unless-stopped
+    networks: [admin]
+    depends_on:
+      admin-api:
+        condition: service_healthy
+
+  admin-proxy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-8081}:8081"
+    volumes:
+      - ./proxy/Caddyfile.admin:/etc/caddy/Caddyfile:ro
+    networks: [admin]
+    depends_on:
+      admin-web:
+        condition: service_healthy
+      admin-api:
+        condition: service_healthy
+
+networks:
+  public:
+  base-publique:
+  admin:
+  base-admin:
 
 volumes:
   pgdata:

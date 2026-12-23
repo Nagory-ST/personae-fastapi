@@ -35,7 +35,7 @@ MODELES = {"avis": Review, "collection": CollectionEntry}
 
 
 def _serialiser(valeur: Any) -> Any:
-    if isinstance(valeur, (uuid.UUID, Decimal)):
+    if isinstance(valeur, uuid.UUID | Decimal):
         return str(valeur)
     if isinstance(valeur, datetime):
         return valeur.isoformat()

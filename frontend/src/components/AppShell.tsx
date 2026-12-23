@@ -189,7 +189,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center flex-shrink-0" style={{ marginLeft: 'auto' }}>
             {!chargement &&
               (utilisateur ? (
-                <MenuCompte utilisateur={utilisateur} onDeconnecter={deconnecter} />
+                <>
+                  {utilisateur.console_url && (
+                    // Un simple lien vers un AUTRE site : la console redemande un
+                    // compte admin et un code OTP.
+                    <a href={utilisateur.console_url} target="_blank" rel="noopener noreferrer" className="entete-console">
+                      <Icon nom="console" taille={16} />
+                      <span className="sr-only sm:not-sr-only">Console</span>
+                      <span className="sr-only">d’administration (nouvel onglet)</span>
+                    </a>
+                  )}
+                  <MenuCompte utilisateur={utilisateur} onDeconnecter={deconnecter} />
+                </>
               ) : (
                 // Lien sobre, pas un aplat cuivre : l'œil doit aller aux
                 // œuvres, pas au bouton de connexion.

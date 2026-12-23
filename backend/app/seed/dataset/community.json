@@ -6,20 +6,20 @@
 
   "users": [
     { "slug": "alexandre", "pseudo": "Alexandre", "email": "alexandre@example.org",
-      "display_name": "Alexandre", "is_superadmin": true,
+      "display_name": "Alexandre", "lien_console": true,
       "visibilite": "public", "banniere_genre": "science-fiction", "avatar": "masque",
       "gouts": { "types": ["film", "book"], "genres": ["science-fiction", "drame"] },
       "bio": "Je note surtout pour me souvenir de ce que j'ai pensé sur le moment. Films et romans, à parts égales." },
     { "slug": "margaux", "pseudo": "Margaux", "email": "margaux@example.org",
-      "display_name": "Margaux", "is_superadmin": false,
+      "display_name": "Margaux", "lien_console": false,
       "visibilite": "public", "banniere_genre": "drame",
       "bio": "Cinéma d'auteur, et une tendresse coupable pour les films de sabre." },
     { "slug": "theo", "pseudo": "Theo", "email": "theo@example.org",
-      "display_name": "Théo", "is_superadmin": false,
+      "display_name": "Théo", "lien_console": false,
       "visibilite": "public", "banniere_genre": "fantasy", "theme_profil": "banniere",
       "bio": "Science-fiction, surtout écrite. Je lis les livres avant de voir les adaptations, par principe." },
     { "slug": "nadia", "pseudo": "Nadia", "email": "nadia@example.org",
-      "display_name": "Nadia", "is_superadmin": false,
+      "display_name": "Nadia", "lien_console": false,
       "bio": "Séries longues et romans épais. Je n'abandonne jamais en cours de route, c'est un défaut." }
   ],
 

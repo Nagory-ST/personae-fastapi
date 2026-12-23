@@ -1,6 +1,5 @@
 """Point d'entrée de l'API Personae."""
 
-import logging
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
@@ -19,6 +18,7 @@ from app.api.reviews import router as reviews_router
 from app.api.search import router as search_router
 from app.api.works import router as works_router
 from app.config import get_settings
+from app.core.http import erreur_base
 from app.db import get_engine
 
 
@@ -52,27 +52,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    @app.exception_handler(DBAPIError)
-    async def erreur_base(request: Request, erreur: DBAPIError) -> JSONResponse:
-        """Journalise une erreur de base SANS son message.
-
-        `hide_parameters` ne suffit pas : asyncpg recopie la valeur fautive dans
-        son propre message (« invalid input for query argument $1: '…' ») et
-        PostgreSQL fait de même sur une violation d'unicité (« Key (email)=(…) »).
-        Seuls le type et le code SQLSTATE sortent dans les logs — de quoi
-        diagnostiquer, rien de personnel. Prouvé par tests/test_securite.py.
-        """
-        origine = erreur.orig
-        logging.getLogger("personae.db").error(
-            "Erreur base %s sqlstate=%s sur %s %s",
-            type(origine).__name__,
-            getattr(origine, "sqlstate", None),
-            request.method,
-            request.url.path,
-        )
-        return JSONResponse(
-            status_code=500, content={"detail": "Une erreur est survenue."}
-        )
+    app.add_exception_handler(DBAPIError, erreur_base)
 
     @app.middleware("http")
     async def limite_corps(request: Request, call_next):

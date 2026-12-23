@@ -221,12 +221,18 @@ class Report(UUIDPrimaryKey, Base):
 
 
 class AdminActionLog(UUIDPrimaryKey, Base):
-    """Journal des actions d'administration. Toujours motivé."""
+    """Journal de l'administration : qui a fait quoi, quand (AD1).
+
+    L'acteur est un compte ADMIN, jamais un compte Personae. Le rôle de base de
+    la console n'a que INSERT et SELECT ici : une ligne écrite ne se modifie pas.
+    """
 
     __tablename__ = "admin_action_log"
 
     actor_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("admin_account.id", ondelete="RESTRICT"),
+        nullable=False,
     )
     action_code: Mapped[str] = mapped_column(String(50), nullable=False)
     target_type: Mapped[str] = mapped_column(String(30), nullable=False)

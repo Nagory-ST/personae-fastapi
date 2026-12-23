@@ -212,65 +212,6 @@ async def test_motif_inconnu_et_anonyme_refuses(client: AsyncClient) -> None:
     ).status_code == 422
 
 
-async def test_moderation_par_le_super_admin(
-    client: AsyncClient, session: AsyncSession
-) -> None:
-    margaux = await _id(session, "Margaux")
-    url = f"/admin/users/{margaux}/avatar"
-    await client.post("/auth/deconnexion")
-    await client.post(
-        "/auth/connexion", json={"email": "margaux@example.org", "mot_de_passe": MDP}
-    )
-    try:
-        assert (
-            await client.put("/moi/avatar/image", json={"donnees": _data_url()})
-        ).status_code == 200
-        # Un compte ordinaire ne voit pas la route (404).
-        assert (
-            await client.request("DELETE", url, json={"motif": "essai"})
-        ).status_code == 404
-        await client.post("/auth/deconnexion")
-        await client.post(
-            "/auth/connexion",
-            json={"email": "alexandre@example.org", "mot_de_passe": MDP},
-        )
-        assert (
-            await client.request("DELETE", url, json={})
-        ).status_code == 422  # motif exigé
-        r = await client.request("DELETE", url, json={"motif": "Photo signalée"})
-        assert r.status_code == 200
-        assert (await client.get(f"/users/{margaux}/avatar")).status_code == 404
-        # Plus de photo : rien à retirer, rien de journalisé en plus.
-        assert (
-            await client.request("DELETE", url, json={"motif": "Encore"})
-        ).status_code == 404
-        n = (
-            await session.execute(
-                text(
-                    "SELECT count(*) FROM admin_action_log WHERE action_code = 'avatar_retire' AND target_id = :u"
-                ),
-                {"u": margaux},
-            )
-        ).scalar_one()
-        assert n == 1
-    finally:
-        await session.execute(
-            text(
-                "DELETE FROM admin_action_log WHERE action_code = 'avatar_retire' AND target_id = :u"
-            ),
-            {"u": margaux},
-        )
-        await session.execute(
-            text(
-                "UPDATE app_user SET avatar = NULL, avatar_version = NULL WHERE id = :u"
-            ),
-            {"u": margaux},
-        )
-        await session.execute(
-            text("DELETE FROM avatar_image WHERE user_id = :u"), {"u": margaux}
-        )
-        await session.commit()
-
 
 async def test_profil_repasse_en_prive_et_suppression(
     client: AsyncClient, session: AsyncSession
