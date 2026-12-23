@@ -260,3 +260,4 @@
 - Trois services Compose avec `build:` et le même nom d'`image:` : constructions concurrentes vers une étiquette → pas de nom commun.
 - `grep "^CLE=.+"` prend le `\r` d'un `.env` Windows pour une valeur → `[^[:space:]]`.
 - Des tests sans filtre fermaient les vraies sessions admin → toute écriture de test est limitée aux comptes `test-ad1…`.
+- Test OTP qui échouait une fois sur dix : l'horloge passait la tranche de 30 s en plein test (prouvé en partant à la 27e seconde) → heure figée dans les tests.

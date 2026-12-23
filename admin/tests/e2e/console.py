@@ -37,6 +37,8 @@ def nettoyer():
 
 def otp(cle, decalage=0):
     """Calcul indépendant du code de l'application : comme le ferait le téléphone."""
+    if time.time() % 30 > 25:  # laisser le temps de saisir avant la tranche suivante
+        time.sleep(30 - time.time() % 30)
     h = hmac.new(base64.b32decode(cle), (int(time.time()) // 30 + decalage).to_bytes(8, "big"), hashlib.sha1).digest()
     i = h[-1] & 15
     return f"{(int.from_bytes(h[i:i+4], 'big') & 0x7FFFFFFF) % 10**6:06d}"

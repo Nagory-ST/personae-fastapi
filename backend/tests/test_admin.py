@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 from collections.abc import AsyncGenerator
+from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
@@ -72,6 +73,13 @@ async def base_admin(session: AsyncSession) -> AsyncGenerator[None, None]:
         await session.commit()
 
 
+@pytest.fixture(autouse=True)
+def heure_figee(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un code vit 30 s : un test à cheval sur deux tranches échouait au hasard."""
+    instant = time.time()
+    monkeypatch.setattr(otp, "time", SimpleNamespace(time=lambda: instant))
+
+
 def nouveau_client() -> AsyncClient:
     return AsyncClient(
         transport=ASGITransport(app=app_admin),
@@ -98,7 +106,7 @@ async def _secret(email: str = EMAIL) -> bytes:
 
 
 async def _code(decalage: int = 0) -> str:
-    return otp.code_du_pas(await _secret(), int(time.time() // 30) + decalage)
+    return otp.code_du_pas(await _secret(), int(otp.time.time() // 30) + decalage)
 
 
 async def _activer(c: AsyncClient) -> list[str]:
