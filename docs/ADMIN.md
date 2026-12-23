@@ -76,6 +76,8 @@ dossier `commun/` partagé par les deux fronts ; avis retiré : motif visible pa
 **Réglages proposés (modifiables) :** 3 propositions en cours par personne ; une voix par compte et par proposition, retirable ; vote ouvert 30 jours,
 puis « En cours d'examen » ; statuts `en_vote`, `a_decider`, `ajoutee`, `refusee` (motif obligatoire, montré à l'auteur), `retiree`.
 
+- **Trois comptes, deux logiques** (précisé par Kévin le 23/12) : **Prime** = abonnement le plus haut des membres classiques ;
+  **Créateur** = personne ou groupe **référencé dans l'application** pour ce qu'il crée (musique, vidéo, documentaire…). Ce n'est pas un palier sous Prime.
 - **Formule** : `app_user.formule` (`gratuite` / `prime` / `createur`), vérifiée côté serveur, changée seulement depuis l'admin et journalisée.
   **Aucun paiement** ici : la bêta est gratuite, l'encaissement attend la société. Une formule perdue ne retire pas les propositions en cours.
 - **Données** : `proposition` (type, titre, année, personne, lien, motif 280 caractères, auteur, statut, œuvre créée) et `proposition_vote` (clé unique compte + proposition).
@@ -89,6 +91,15 @@ puis « En cours d'examen » ; statuts `en_vote`, `a_decider`, `ajoutee`, `refus
   auteur privé jamais nommé, sur toutes les routes ; l'API publique ne peut pas écrire `formule`.
 - **Accès** : page sous Explorer, et depuis une recherche sans résultat. Le menu validé (Accueil, Explorer, Ma collection) ne change pas.
 
-**Ordre :** AD1 → AD2 → AD3 → **PR** → AD4 → AD5. PR vient après AD3, qui apporte la fiche d'un compte et donc sa formule.
-Cet ajout est postérieur à l'audit du plan : **à faire auditer avant de coder le lot PR**.
-**À préciser par Kévin :** ce qui distingue Créateur de Prime (droits identiques ici).
+**Ordre :** AD1 → AD2 → AD3 → **CR** → **PR** → AD4 → AD5. PR vient après AD3, qui apporte la fiche d'un compte et donc sa formule.
+Cet ajout est postérieur à l'audit du plan : **à faire auditer avant de coder les lots CR et PR**.
+- **Conflit d'intérêts** : un créateur peut proposer sa propre œuvre ; c'est déclaré, affiché publiquement et signalé dans l'admin ; il ne vote pas pour elle (contrôle serveur).
+  Son lien officiel (site, chaîne) remplace alors Wikidata ; ce domaine libre s'affiche comme lien externe `nofollow`, jamais ouvert par le serveur.
+
+## Créateurs référencés — lot CR (à cadrer, avant PR)
+- `fiche_createur` : compte (unique), domaines, lien officiel, `person_id` (sa fiche dans le catalogue, donc ses œuvres), vérifiée par / le.
+- **Vérification d'identité par un admin avant tout référencement** : sinon n'importe qui se fait passer pour un artiste. Journalisée, révocable.
+- Une page de créateur est publique par nature, alors que les profils sont privés par défaut : consentement explicite, et le profil personnel (avis, collection) garde sa propre visibilité.
+- **Catalogue** : « documentaire » existe comme genre ; **« vidéo » n'existe pas** : nouveau type d'œuvre (valeur en base, onglet Explorer, jaquette, badges).
+- Personae référence et renvoie vers l'œuvre ; **aucun hébergement** de musique ou de vidéo (droits, coût, statut d'hébergeur).
+- **À trancher :** page publique de créateur dès la bêta ou après ; créateur payant ou non ; type « vidéo ».
