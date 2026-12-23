@@ -291,8 +291,8 @@ DU_TEST = (
 @pytest.mark.parametrize(
     "changement",
     [
-        f"UPDATE admin_session SET expire_le = now() - interval '1 second' WHERE {DU_TEST}",
-        f"UPDATE admin_session SET vue_le = now() - interval '31 minutes' WHERE {DU_TEST}",
+        f"UPDATE admin_session SET expire_le = now() - interval '1 second' WHERE {DU_TEST}",  # noqa: S608
+        f"UPDATE admin_session SET vue_le = now() - interval '31 minutes' WHERE {DU_TEST}",  # noqa: S608
         "UPDATE admin_account SET is_active = false WHERE email = 'test-ad1@example.org'",
     ],
 )
