@@ -69,4 +69,26 @@ dossier `commun/` partagé par les deux fronts ; avis retiré : motif visible pa
 **CDC à amender :** F-03 (« pas de back-office complet »), RG-20 (purge automatique), SEC-01 (session admin en base).
 **Écarté :** l'auditeur jugeait « note → tâche » superflu ; Kévin l'a choisi, on garde. Genres : libellé et ordre modifiables, pas de création en v1 (chaque genre a ses couleurs dans le code).
 
-**À trancher par Kévin :** personne connue par une seule œuvre en corbeille (proposition : masquée avec elle) ; thème papier ou nuit.
+**Décidé (23/12) :** thème **papier clair**. **À trancher :** personne connue par une seule œuvre en corbeille (proposition : masquée avec elle).
+
+## Propositions de la communauté (23/12, demande de Kévin) — lot PR
+**Décisions de Kévin :** les membres **Créateur** et **Prime** proposent des **œuvres** ; **tous les comptes votent** ; un admin **valide** toujours l'ajout.
+**Réglages proposés (modifiables) :** 3 propositions en cours par personne ; une voix par compte et par proposition, retirable ; vote ouvert 30 jours,
+puis « En cours d'examen » ; statuts `en_vote`, `a_decider`, `ajoutee`, `refusee` (motif obligatoire, montré à l'auteur), `retiree`.
+
+- **Formule** : `app_user.formule` (`gratuite` / `prime` / `createur`), vérifiée côté serveur, changée seulement depuis l'admin et journalisée.
+  **Aucun paiement** ici : la bêta est gratuite, l'encaissement attend la société. Une formule perdue ne retire pas les propositions en cours.
+- **Données** : `proposition` (type, titre, année, personne, lien, motif 280 caractères, auteur, statut, œuvre créée) et `proposition_vote` (clé unique compte + proposition).
+- **Doublons** : contrôle sur titre normalisé + type + année, contre le catalogue (corbeille comprise, sans la révéler) et les propositions ouvertes.
+- **Lien** : domaines autorisés seulement (Wikidata, MusicBrainz, OpenLibrary) ; jamais ouvert par le serveur (pas de SSRF).
+- **Vie privée** : nom de l'auteur affiché seulement si son profil est public, sinon « un membre » ; la liste des votants n'est jamais exposée.
+- **Effacement (lot D)** : votes supprimés, propositions anonymisées. Compte désactivé : ses voix ne comptent plus, ses propositions sont masquées.
+- **Texte libre public** : signalement et retrait dépendent du lot E, bloquant avant l'ouverture, pas avant le développement.
+- **Ajout** : « Préparer la fiche » préremplit le formulaire ; œuvre créée et proposition close dans la même transaction (409 si l'autre admin a déjà décidé).
+- **Tests obligatoires** : compte gratuit → 403 à la proposition ; double vote simultané → une voix ; vote hors délai → refus ; 4e proposition → refus ;
+  auteur privé jamais nommé, sur toutes les routes ; l'API publique ne peut pas écrire `formule`.
+- **Accès** : page sous Explorer, et depuis une recherche sans résultat. Le menu validé (Accueil, Explorer, Ma collection) ne change pas.
+
+**Ordre :** AD1 → AD2 → AD3 → **PR** → AD4 → AD5. PR vient après AD3, qui apporte la fiche d'un compte et donc sa formule.
+Cet ajout est postérieur à l'audit du plan : **à faire auditer avant de coder le lot PR**.
+**À préciser par Kévin :** ce qui distingue Créateur de Prime (droits identiques ici).
