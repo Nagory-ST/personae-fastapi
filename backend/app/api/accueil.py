@@ -171,7 +171,10 @@ def _paires(oeuvres: list[Work], liens: set[tuple]) -> list[tuple[str, str]]:
     """Paires dont les deux œuvres sont dans cette sélection, dans son ordre."""
     rang = {w.id: i for i, w in enumerate(oeuvres)}
     par_id = {w.id: w for w in oeuvres}
-    dedans = sorted((p for p in liens if p[0] in rang and p[1] in rang), key=lambda p: (rang[p[0]], rang[p[1]]))
+    dedans = sorted(
+        (p for p in liens if p[0] in rang and p[1] in rang),
+        key=lambda p: (rang[p[0]], rang[p[1]]),
+    )
     return [(_slug(par_id[o]), _slug(par_id[a])) for o, a in dedans]
 
 
@@ -181,7 +184,9 @@ def _slug(oeuvre: Work) -> str:
 
 
 @router.get("/sources", response_model=list[SourceUtiliseeOut])
-async def sources(session: AsyncSession = Depends(get_session)) -> list[SourceUtiliseeOut]:
+async def sources(
+    session: AsyncSession = Depends(get_session),
+) -> list[SourceUtiliseeOut]:
     """Sources RÉELLEMENT présentes dans le catalogue, avec leur mention.
 
     Calculé depuis la base, jamais écrit en dur dans le front : quand le
@@ -200,7 +205,10 @@ async def sources(session: AsyncSession = Depends(get_session)) -> list[SourceUt
     ).all()
     return [
         SourceUtiliseeOut(
-            code=s.code, label=s.label, attribution_text=s.attribution_text, nb_oeuvres=n
+            code=s.code,
+            label=s.label,
+            attribution_text=s.attribution_text,
+            nb_oeuvres=n,
         )
         for s, n in lignes
     ]

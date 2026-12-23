@@ -28,5 +28,7 @@ async def annuler(
     except annulation.JetonInvalide:
         # Une seule réponse pour toutes les causes (signature, expiration,
         # autre compte) : rien à apprendre pour qui essaie de forger.
-        raise HTTPException(status_code=400, detail="Cette action ne peut plus être annulée.") from None
+        raise HTTPException(
+            status_code=400, detail="Cette action ne peut plus être annulée."
+        ) from None
     return {"message": "Action annulée."}

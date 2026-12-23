@@ -151,7 +151,9 @@ async def vider(session: AsyncSession) -> None:
     # AD1 : cette commande efface TOUT le catalogue et tous les comptes. Elle n'a
     # rien à faire sur un service exposé, où ces données sont réelles.
     if get_settings().is_exposed:
-        raise SystemExit("Refusé : le jeu de démonstration ne se charge pas en mode exposé.")
+        raise SystemExit(
+            "Refusé : le jeu de démonstration ne se charge pas en mode exposé."
+        )
     # TRUNCATE plutôt que DELETE : plus rapide, et RESTART IDENTITY garantit
     # qu'aucune séquence ne conserve d'état d'une exécution à l'autre.
     await session.execute(
@@ -445,7 +447,11 @@ async def charger_communaute(
 
     for e in data.get("badges_epingles", []):
         for position, code in enumerate(e["codes"], start=1):
-            session.add(BadgeEpingle(user_id=utilisateurs[e["user"]], code=code, position=position))
+            session.add(
+                BadgeEpingle(
+                    user_id=utilisateurs[e["user"]], code=code, position=position
+                )
+            )
 
     for t in data["themes"]:
         tid = uid("theme", t["slug"])
@@ -506,8 +512,14 @@ async def empreinte(session: AsyncSession) -> str:
             " FROM app_user ORDER BY id",
         ),
         # Lot U : une photo importée par un test et non retirée change l'empreinte.
-        ("avatar_image", "SELECT user_id, empreinte FROM avatar_image ORDER BY user_id"),
-        ("banniere_image", "SELECT user_id, empreinte FROM banniere_image ORDER BY user_id"),
+        (
+            "avatar_image",
+            "SELECT user_id, empreinte FROM avatar_image ORDER BY user_id",
+        ),
+        (
+            "banniere_image",
+            "SELECT user_id, empreinte FROM banniere_image ORDER BY user_id",
+        ),
         (
             "review",
             "SELECT id, user_id, work_id, rating, body, created_at FROM review ORDER BY id",
@@ -520,7 +532,10 @@ async def empreinte(session: AsyncSession) -> str:
             "follow",
             "SELECT follower_id, followee_id FROM follow ORDER BY follower_id, followee_id",
         ),
-        ("vitrine", "SELECT user_id, work_id, position FROM vitrine ORDER BY user_id, position"),
+        (
+            "vitrine",
+            "SELECT user_id, work_id, position FROM vitrine ORDER BY user_id, position",
+        ),
         (
             "qualification",
             "SELECT user_id, work_id, premiere_fois FROM qualification ORDER BY user_id, work_id",

@@ -33,7 +33,19 @@ from app.db import Base
 from app.models.base import Timestamps, UUIDPrimaryKey
 
 # Valeurs permises de `app_user.avatar` (lot U) : les motifs du service, et « image ».
-AVATARS = ("masque", "bobine", "plume", "vinyle", "clap", "loupe", "lune", "coeur", "casque", "camera", "image")
+AVATARS = (
+    "masque",
+    "bobine",
+    "plume",
+    "vinyle",
+    "clap",
+    "loupe",
+    "lune",
+    "coeur",
+    "casque",
+    "camera",
+    "image",
+)
 AVATARS_SQL = ", ".join(f"'{a}'" for a in AVATARS)
 
 
@@ -113,8 +125,12 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
         return vue_avatar(self, visible=True)
 
     __table_args__ = (
-        CheckConstraint("visibilite IN ('prive', 'public')", name="ck_app_user_visibilite"),
-        CheckConstraint(f"avatar IS NULL OR avatar IN ({AVATARS_SQL})", name="ck_app_user_avatar"),
+        CheckConstraint(
+            "visibilite IN ('prive', 'public')", name="ck_app_user_visibilite"
+        ),
+        CheckConstraint(
+            f"avatar IS NULL OR avatar IN ({AVATARS_SQL})", name="ck_app_user_avatar"
+        ),
         # Unicité insensible à la casse : « Kevin » et « kevin » sont le même
         # pseudo. Un index fonctionnel unique, pas une contrainte de colonne.
         Index("uq_app_user_email_lower", func.lower(email), unique=True),
@@ -173,7 +189,9 @@ class Vitrine(Base):
     __tablename__ = "vitrine"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="CASCADE"),
+        nullable=False,
     )
     work_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("work.id", ondelete="CASCADE"), nullable=False
@@ -206,7 +224,9 @@ class BadgeEpingle(Base):
     __tablename__ = "badge_epingle"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="CASCADE"),
+        nullable=False,
     )
     code: Mapped[str] = mapped_column(String(30), nullable=False)
     position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
@@ -231,14 +251,20 @@ class Qualification(Base):
     __tablename__ = "qualification"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="CASCADE"),
+        nullable=False,
     )
     work_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("work.id", ondelete="CASCADE"), nullable=False
     )
-    premiere_fois: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    premiere_fois: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
-    __table_args__ = (PrimaryKeyConstraint("user_id", "work_id", name="pk_qualification"),)
+    __table_args__ = (
+        PrimaryKeyConstraint("user_id", "work_id", name="pk_qualification"),
+    )
 
 
 class AvatarImage(Base):
@@ -248,7 +274,9 @@ class AvatarImage(Base):
     __tablename__ = "avatar_image"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="CASCADE"),
+        primary_key=True,
     )
     webp: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     empreinte: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -264,7 +292,9 @@ class BanniereImage(Base):
     __tablename__ = "banniere_image"
 
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True),
+        ForeignKey("app_user.id", ondelete="CASCADE"),
+        primary_key=True,
     )
     webp: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     empreinte: Mapped[str] = mapped_column(String(16), nullable=False)

@@ -62,12 +62,25 @@ class Reglages(Base):
 class Gouts(Base):
     """Goûts déclarés : alimentent les suggestions quand on a encore peu noté."""
 
-    types: list[Annotated[str, Field(max_length=30)]] = Field(default_factory=list, max_length=4)
-    genres: list[Annotated[str, Field(max_length=50)]] = Field(default_factory=list, max_length=10)
+    types: list[Annotated[str, Field(max_length=30)]] = Field(
+        default_factory=list, max_length=4
+    )
+    genres: list[Annotated[str, Field(max_length=50)]] = Field(
+        default_factory=list, max_length=10
+    )
 
 
 MotifAvatar = Literal[
-    "masque", "bobine", "plume", "vinyle", "clap", "loupe", "lune", "coeur", "casque", "camera"
+    "masque",
+    "bobine",
+    "plume",
+    "vinyle",
+    "clap",
+    "loupe",
+    "lune",
+    "coeur",
+    "casque",
+    "camera",
 ]
 
 

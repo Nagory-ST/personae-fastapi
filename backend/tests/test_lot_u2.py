@@ -122,7 +122,6 @@ async def test_banniere_refus_et_compteur_partage(client_connecte: AsyncClient) 
         await client_connecte.put("/moi/avatar", json={"motif": "masque"})
 
 
-
 def _moitiés(taille: tuple[int, int]) -> str:
     """Image non uniforme : moitié gauche rouge, droite bleue, bande verte de
     10 % sur chaque bord — un mauvais centrage changerait les couleurs."""

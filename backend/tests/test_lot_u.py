@@ -212,7 +212,6 @@ async def test_motif_inconnu_et_anonyme_refuses(client: AsyncClient) -> None:
     ).status_code == 422
 
 
-
 async def test_profil_repasse_en_prive_et_suppression(
     client: AsyncClient, session: AsyncSession
 ) -> None:

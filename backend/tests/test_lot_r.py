@@ -14,7 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 pytestmark = pytest.mark.integration
 
 
-async def test_sources_utilisees_seulement(client: AsyncClient, session: AsyncSession) -> None:
+async def test_sources_utilisees_seulement(
+    client: AsyncClient, session: AsyncSession
+) -> None:
     # Négatif : une source déclarée mais rattachée à AUCUNE fiche ne doit pas
     # apparaître. Elle est créée pour le test, puis retirée.
     await session.execute(
@@ -33,11 +35,15 @@ async def test_sources_utilisees_seulement(client: AsyncClient, session: AsyncSe
         assert codes.get("manuel", 0) > 0
         assert "essai-inutilisee" not in codes
     finally:
-        await session.execute(text("DELETE FROM external_source WHERE code = 'essai-inutilisee'"))
+        await session.execute(
+            text("DELETE FROM external_source WHERE code = 'essai-inutilisee'")
+        )
         await session.commit()
 
 
-async def test_sources_comptes_coherents(client: AsyncClient, session: AsyncSession) -> None:
+async def test_sources_comptes_coherents(
+    client: AsyncClient, session: AsyncSession
+) -> None:
     attendu = dict(
         (
             await session.execute(
@@ -52,7 +58,9 @@ async def test_sources_comptes_coherents(client: AsyncClient, session: AsyncSess
     assert obtenu == attendu
 
 
-async def test_carte_porte_genre_principal(client: AsyncClient, session: AsyncSession) -> None:
+async def test_carte_porte_genre_principal(
+    client: AsyncClient, session: AsyncSession
+) -> None:
     attendu = dict(
         (
             await session.execute(
@@ -98,13 +106,21 @@ async def test_changer_statut_garde_coups_de_coeur_et_s_annule(
 ) -> None:
     # whiplash : vu, favori ET coup de cœur dans le jeu de démonstration.
     origine = await _ligne(session, COLLECTION, "whiplash")
-    assert origine is not None and origine[2] and origine[3], "témoin : favori + coup de cœur"
-    r = await client_connecte.put("/works/whiplash/collection", json={"statut": "to_consume"})
+    assert (
+        origine is not None and origine[2] and origine[3]
+    ), "témoin : favori + coup de cœur"
+    r = await client_connecte.put(
+        "/works/whiplash/collection", json={"statut": "to_consume"}
+    )
     assert r.status_code == 200
     apres = await _ligne(session, COLLECTION, "whiplash")
-    assert apres[2] and apres[3], "changer de statut ne doit pas effacer les coups de cœur"
+    assert (
+        apres[2] and apres[3]
+    ), "changer de statut ne doit pas effacer les coups de cœur"
     assert apres[5] is None
-    a = await client_connecte.post("/annulations", json={"jeton": r.json()["jeton_annulation"]})
+    a = await client_connecte.post(
+        "/annulations", json={"jeton": r.json()["jeton_annulation"]}
+    )
     assert a.status_code == 200
     assert await _ligne(session, COLLECTION, "whiplash") == origine
 
@@ -116,7 +132,9 @@ async def test_retrait_collection_annule_a_l_identique(
     r = await client_connecte.delete("/works/whiplash/collection")
     assert r.status_code == 200
     assert await _ligne(session, COLLECTION, "whiplash") is None
-    a = await client_connecte.post("/annulations", json={"jeton": r.json()["jeton_annulation"]})
+    a = await client_connecte.post(
+        "/annulations", json={"jeton": r.json()["jeton_annulation"]}
+    )
     assert a.status_code == 200
     assert await _ligne(session, COLLECTION, "whiplash") == origine
 
@@ -128,7 +146,9 @@ async def test_retrait_avis_annule_a_l_identique(
     assert origine is not None, "témoin : alexandre a noté Dune"
     r = await client_connecte.delete("/works/dune-livre/avis")
     assert r.status_code == 200
-    a = await client_connecte.post("/annulations", json={"jeton": r.json()["jeton_annulation"]})
+    a = await client_connecte.post(
+        "/annulations", json={"jeton": r.json()["jeton_annulation"]}
+    )
     assert a.status_code == 200
     # Même id, même date : l'avis ne remonte pas en tête du fil des abonnés.
     assert await _ligne(session, AVIS, "dune-livre") == origine
@@ -138,27 +158,38 @@ async def test_jeton_annulation_falsifie_ou_d_un_autre_compte(
     client_connecte: AsyncClient, session: AsyncSession
 ) -> None:
     origine = await _ligne(session, COLLECTION, "whiplash")
-    r = await client_connecte.put("/works/whiplash/collection", json={"statut": "dropped"})
+    r = await client_connecte.put(
+        "/works/whiplash/collection", json={"statut": "dropped"}
+    )
     jeton = r.json()["jeton_annulation"]
     entete, charge, signature = jeton.split(".")
     falsifie = f"{entete}.{charge}.{signature[:-2]}AA"
-    assert (await client_connecte.post("/annulations", json={"jeton": falsifie})).status_code == 400
+    assert (
+        await client_connecte.post("/annulations", json={"jeton": falsifie})
+    ).status_code == 400
     # Témoin positif : le vrai jeton passe (et remet l'état d'origine).
-    assert (await client_connecte.post("/annulations", json={"jeton": jeton})).status_code == 200
+    assert (
+        await client_connecte.post("/annulations", json={"jeton": jeton})
+    ).status_code == 200
     assert await _ligne(session, COLLECTION, "whiplash") == origine
     # Un autre compte ne peut pas s'en servir.
     await client_connecte.post("/auth/deconnexion")
     autre = await client_connecte.post(
-        "/auth/connexion", json={"email": "margaux@example.org", "mot_de_passe": "demo-personae-2026"}
+        "/auth/connexion",
+        json={"email": "margaux@example.org", "mot_de_passe": "demo-personae-2026"},
     )
     assert autre.status_code == 200
-    assert (await client_connecte.post("/annulations", json={"jeton": jeton})).status_code == 400
+    assert (
+        await client_connecte.post("/annulations", json={"jeton": jeton})
+    ).status_code == 400
 
 
 async def test_jeton_annulation_n_ouvre_pas_de_session(
     client: AsyncClient, client_connecte: AsyncClient
 ) -> None:
-    r = await client_connecte.put("/works/whiplash/collection", json={"statut": "consumed"})
+    r = await client_connecte.put(
+        "/works/whiplash/collection", json={"statut": "consumed"}
+    )
     jeton = r.json()["jeton_annulation"]
     await client_connecte.post("/auth/deconnexion")
     from app.config import get_settings

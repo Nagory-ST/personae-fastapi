@@ -93,7 +93,8 @@ def _filtres(
         )
     if decennie is not None:
         requete = requete.where(
-            (Work.release_date >= date(decennie, 1, 1)) & (Work.release_date < date(decennie + 10, 1, 1))
+            (Work.release_date >= date(decennie, 1, 1))
+            & (Work.release_date < date(decennie + 10, 1, 1))
         )
     return requete
 
@@ -102,7 +103,9 @@ def _filtres(
 async def lister(
     type_oeuvre: str | None = Query(default=None, alias="type"),
     genre: str | None = None,
-    tri: str = Query(default="recent", pattern="^(recent|ancien|titre|titre_desc|note)$"),
+    tri: str = Query(
+        default="recent", pattern="^(recent|ancien|titre|titre_desc|note)$"
+    ),
     decennie: int | None = Query(default=None, ge=1800, le=2100),
     limite: int = Query(default=24, ge=1, le=100),
     decalage: int = Query(default=0, ge=0),
@@ -202,9 +205,17 @@ async def facettes(
     total = select(func.count(Work.id))
     return {
         "total": (await session.execute(total)).scalar_one(),
-        "types": [{"code": c, "label": lab, "nombre": n} for c, lab, n in await session.execute(t)],
-        "genres": [{"slug": s, "label": lab, "nombre": n} for s, lab, n in await session.execute(g)],
-        "decennies": [{"decennie": int(x), "nombre": n} for x, n in await session.execute(d)],
+        "types": [
+            {"code": c, "label": lab, "nombre": n}
+            for c, lab, n in await session.execute(t)
+        ],
+        "genres": [
+            {"slug": s, "label": lab, "nombre": n}
+            for s, lab, n in await session.execute(g)
+        ],
+        "decennies": [
+            {"decennie": int(x), "nombre": n} for x, n in await session.execute(d)
+        ],
     }
 
 
@@ -287,7 +298,9 @@ async def fiche(
                 await session.execute(
                     select(Vitrine.work_id).where(Vitrine.user_id == utilisateur.id)
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
         dans_vitrine = oeuvre.id in epinglees
         vitrine_pleine = len(epinglees) >= profil_service.VITRINE_MAX

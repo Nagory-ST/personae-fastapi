@@ -64,17 +64,26 @@ def create_app() -> FastAPI:
         if request.method in ("POST", "PUT", "PATCH", "DELETE"):
             plafond = (
                 CORPS_MAX_AVATAR
-                if request.url.path.endswith(("/moi/avatar/image", "/moi/banniere/image"))
+                if request.url.path.endswith(
+                    ("/moi/avatar/image", "/moi/banniere/image")
+                )
                 else CORPS_MAX
             )
             longueur = request.headers.get("content-length")
             if longueur is None or not longueur.isdigit():
                 # DELETE sans corps : rien à borner.
-                if request.method == "DELETE" and request.headers.get("transfer-encoding") is None:
+                if (
+                    request.method == "DELETE"
+                    and request.headers.get("transfer-encoding") is None
+                ):
                     return await call_next(request)
-                return JSONResponse(status_code=411, content={"detail": "Longueur de requête requise."})
+                return JSONResponse(
+                    status_code=411, content={"detail": "Longueur de requête requise."}
+                )
             if int(longueur) > plafond:
-                return JSONResponse(status_code=413, content={"detail": "Requête trop volumineuse."})
+                return JSONResponse(
+                    status_code=413, content={"detail": "Requête trop volumineuse."}
+                )
         return await call_next(request)
 
     @app.middleware("http")

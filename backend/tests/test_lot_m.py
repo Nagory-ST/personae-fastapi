@@ -15,7 +15,9 @@ pytestmark = pytest.mark.integration
 
 
 def _cle(titre: str) -> str:
-    sans_accents = unicodedata.normalize("NFKD", titre).encode("ascii", "ignore").decode()
+    sans_accents = (
+        unicodedata.normalize("NFKD", titre).encode("ascii", "ignore").decode()
+    )
     return sans_accents.lower()
 
 
@@ -36,14 +38,20 @@ async def test_musique_est_un_domaine(client: AsyncClient) -> None:
 
 
 async def test_genres_de_la_musique(client: AsyncClient) -> None:
-    genres = {g["slug"] for g in (await client.get("/genres", params={"type": "album"})).json()}
+    genres = {
+        g["slug"]
+        for g in (await client.get("/genres", params={"type": "album"})).json()
+    }
     assert {"bande-originale", "jazz"} <= genres
     assert "roman" not in genres  # un genre de livre ne doit pas être proposé
 
 
 async def test_documentaire_est_un_genre_de_film(client: AsyncClient) -> None:
     docs = await _tout(client, genre="documentaire")
-    assert {d["slug"] for d in docs} == {"jodorowskys-dune", "les-glaneurs-et-la-glaneuse"}
+    assert {d["slug"] for d in docs} == {
+        "jodorowskys-dune",
+        "les-glaneurs-et-la-glaneuse",
+    }
     assert {d["type"] for d in docs} == {"film"}
 
 
@@ -66,7 +74,9 @@ async def test_pivots_musique_et_documentaire(
 
 async def test_fiche_album_credite_le_compositeur(client: AsyncClient) -> None:
     fiche = (await client.get("/works/blade-runner-bo")).json()
-    assert [(c["full_name"], c["role"]) for c in fiche["credits"]] == [("Vangelis", "compositeur")]
+    assert [(c["full_name"], c["role"]) for c in fiche["credits"]] == [
+        ("Vangelis", "compositeur")
+    ]
     assert fiche["source"]["code"] == "manuel"
 
 

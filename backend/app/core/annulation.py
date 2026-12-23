@@ -61,18 +61,24 @@ def creer(objet: str, ligne: CollectionEntry | Review, settings: Settings) -> st
         "aud": AUDIENCE,
         "objet": objet,
         "utilisateur": str(ligne.user_id),
-        "ligne": {c.key: _serialiser(getattr(ligne, c.key)) for c in ligne.__table__.columns},
+        "ligne": {
+            c.key: _serialiser(getattr(ligne, c.key)) for c in ligne.__table__.columns
+        },
         "iat": maintenant,
         "exp": maintenant + DUREE,
     }
-    return jwt.encode(charge, settings.jwt_secret.get_secret_value(), algorithm=settings.jwt_algorithm)
+    return jwt.encode(
+        charge, settings.jwt_secret.get_secret_value(), algorithm=settings.jwt_algorithm
+    )
 
 
 class JetonInvalide(Exception):
     pass
 
 
-async def restaurer(session: AsyncSession, jeton: str, utilisateur_id: uuid.UUID, settings: Settings) -> str:
+async def restaurer(
+    session: AsyncSession, jeton: str, utilisateur_id: uuid.UUID, settings: Settings
+) -> str:
     """Remet la ligne À L'IDENTIQUE. Renvoie l'objet restauré (« avis »…)."""
     try:
         charge = jwt.decode(
@@ -89,7 +95,9 @@ async def restaurer(session: AsyncSession, jeton: str, utilisateur_id: uuid.UUID
         raise JetonInvalide from erreur
 
     colonnes = {c.key: c for c in modele.__table__.columns}
-    valeurs = {cle: _relire(colonnes[cle], v) for cle, v in donnees.items() if cle in colonnes}
+    valeurs = {
+        cle: _relire(colonnes[cle], v) for cle, v in donnees.items() if cle in colonnes
+    }
     if valeurs.get("user_id") != utilisateur_id:
         raise JetonInvalide
 

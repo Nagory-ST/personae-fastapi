@@ -96,7 +96,9 @@ def import_permis(user_id: uuid.UUID, maintenant: float | None = None) -> bool:
 BANNIERE = (1500, 500)
 
 
-def normaliser(data_url: str, sortie_px: tuple[int, int] = (TAILLE, TAILLE)) -> tuple[bytes, str]:
+def normaliser(
+    data_url: str, sortie_px: tuple[int, int] = (TAILLE, TAILLE)
+) -> tuple[bytes, str]:
     """Image reçue (data URL) → (WebP aux dimensions `sortie_px`, recadré au
     centre à leur proportion, sans métadonnées ; empreinte)."""
     m = _DATA_URL.fullmatch(data_url.strip())
@@ -159,6 +161,3 @@ async def normaliser_async(
 ) -> tuple[bytes, str]:
     async with _un_a_la_fois:
         return await run_in_threadpool(normaliser, data_url, sortie_px)
-
-
-

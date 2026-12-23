@@ -113,7 +113,9 @@ async def test_profil_resume_les_badges(
     p = (await client.get(f"/users/{await _id(session, 'Alexandre')}/profil")).json()
     assert p["nb_badges_total"] == badges.NB_BADGES == 56
     d = (await client.get(f"/users/{p['id']}/badges")).json()
-    assert p["nb_badges"] == sum(1 for f in d["familles"] for b in f["badges"] if b["obtenu_le"])
+    assert p["nb_badges"] == sum(
+        1 for f in d["familles"] for b in f["badges"] if b["obtenu_le"]
+    )
     assert [b["code"] for b in p["badges_epingles"]] == ["film-10", "book-1", "serie-1"]
 
 

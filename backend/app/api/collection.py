@@ -45,7 +45,8 @@ async def ma_collection(
     statut: str | None = Query(default=None, pattern="^(to_consume|consumed|dropped)$"),
     coup_de_coeur: bool = False,
     tri: str = Query(
-        default="ajout", pattern="^(ajout|titre|titre_desc|sortie_recente|sortie_ancienne)$"
+        default="ajout",
+        pattern="^(ajout|titre|titre_desc|sortie_recente|sortie_ancienne)$",
     ),
     session: AsyncSession = Depends(get_session),
     utilisateur: AppUser = Depends(utilisateur_courant),
@@ -69,9 +70,7 @@ async def ma_collection(
         "sortie_recente": [Work.release_date.desc().nulls_last()],
         "sortie_ancienne": [Work.release_date.asc().nulls_last()],
     }[tri]
-    lignes = (
-        await session.execute(requete.order_by(*ordre, Work.id))
-    ).all()
+    lignes = (await session.execute(requete.order_by(*ordre, Work.id))).all()
     cartes = await catalogue.cartes(session, [w for _, w in lignes])
 
     return {
@@ -322,7 +321,9 @@ async def profil(
         theme_profil=Reglages.model_validate(utilisateur.reglages or {}).theme_profil,
         avatar=avatar_service.vue_avatar(utilisateur, visible=True),
         banniere_version=utilisateur.banniere_version,  # privé : sorti plus haut
-        vitrine=await catalogue.cartes(session, await profil_service.vitrine(session, user_id)),
+        vitrine=await catalogue.cartes(
+            session, await profil_service.vitrine(session, user_id)
+        ),
         gouts=await profil_service.stats_gouts(session, user_id),
         bio=utilisateur.bio,
         nb_avis=nb_avis,
@@ -376,7 +377,9 @@ async def suivre(
     if cible.visibilite != "public":
         # Suivre un compte privé exigerait son accord (demande d'abonnement,
         # lot G). En attendant : refus net, plutôt qu'un abonnement imposé.
-        raise HTTPException(status_code=403, detail="Ce compte est privé : on ne peut pas s'y abonner.")
+        raise HTTPException(
+            status_code=403, detail="Ce compte est privé : on ne peut pas s'y abonner."
+        )
 
     existe = (
         await session.execute(
@@ -442,8 +445,16 @@ async def _servir_image(
     # Jamais dans un cache partagé, et revalidée à chaque affichage : un profil
     # repassé en privé cesse aussitôt de la montrer. Profil privé (vu par son
     # seul titulaire) : pas même dans le cache disque (poste partagé).
-    cache = "private, no-store" if utilisateur.visibilite == "prive" else "private, no-cache"
-    entetes = {"ETag": etag, "Cache-Control": cache, "X-Content-Type-Options": "nosniff"}
+    cache = (
+        "private, no-store"
+        if utilisateur.visibilite == "prive"
+        else "private, no-cache"
+    )
+    entetes = {
+        "ETag": etag,
+        "Cache-Control": cache,
+        "X-Content-Type-Options": "nosniff",
+    }
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=entetes)
     return Response(content=image.webp, media_type="image/webp", headers=entetes)

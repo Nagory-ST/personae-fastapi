@@ -56,7 +56,9 @@ async def modifier_profil(
     session: AsyncSession = Depends(get_session),
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
-    if donnees.banniere_genre and donnees.banniere_genre not in await _genres_connus(session):
+    if donnees.banniere_genre and donnees.banniere_genre not in await _genres_connus(
+        session
+    ):
         raise HTTPException(status_code=422, detail="Ce genre n'existe pas.")
     utilisateur.display_name = donnees.display_name
     utilisateur.bio = donnees.bio
@@ -80,7 +82,10 @@ async def modifier_reglages(
     # Le thème du profil s'écrit avec le profil (PUT /moi/profil) : cette route
     # le conserve, pour qu'un client qui l'omet ne le remette pas à zéro (audit T).
     theme = Reglages.model_validate(utilisateur.reglages or {}).theme_profil
-    utilisateur.reglages = {**donnees.model_dump(exclude={"theme_profil"}), "theme_profil": theme}
+    utilisateur.reglages = {
+        **donnees.model_dump(exclude={"theme_profil"}),
+        "theme_profil": theme,
+    }
     await session.commit()
     return utilisateur
 
@@ -92,7 +97,9 @@ async def modifier_gouts(
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
     types = set((await session.execute(select(WorkType.code))).scalars().all())
-    inconnus = (set(donnees.types) - types) | (set(donnees.genres) - await _genres_connus(session))
+    inconnus = (set(donnees.types) - types) | (
+        set(donnees.genres) - await _genres_connus(session)
+    )
     if inconnus:
         raise HTTPException(status_code=422, detail="Domaine ou genre inconnu.")
     # Dédoublonné, ordre de saisie conservé.
@@ -106,15 +113,21 @@ async def modifier_gouts(
 
 async def _oeuvre(session: AsyncSession, slug: str) -> Work:
     oeuvre = (
-        await session.execute(select(Work).where(Work.attributes["slug"].astext == slug))
+        await session.execute(
+            select(Work).where(Work.attributes["slug"].astext == slug)
+        )
     ).scalar_one_or_none()
     if oeuvre is None:
         raise HTTPException(status_code=404, detail="Œuvre introuvable.")
     return oeuvre
 
 
-async def _vitrine_out(session: AsyncSession, utilisateur: AppUser) -> list[WorkBrefOut]:
-    return await catalogue.cartes(session, await profil.vitrine(session, utilisateur.id))
+async def _vitrine_out(
+    session: AsyncSession, utilisateur: AppUser
+) -> list[WorkBrefOut]:
+    return await catalogue.cartes(
+        session, await profil.vitrine(session, utilisateur.id)
+    )
 
 
 @router.put("/vitrine/{slug}", response_model=list[WorkBrefOut])
@@ -131,8 +144,14 @@ async def epingler(
         select(AppUser.id).where(AppUser.id == utilisateur.id).with_for_update()
     )
     places = (
-        await session.execute(select(Vitrine.work_id).where(Vitrine.user_id == utilisateur.id))
-    ).scalars().all()
+        (
+            await session.execute(
+                select(Vitrine.work_id).where(Vitrine.user_id == utilisateur.id)
+            )
+        )
+        .scalars()
+        .all()
+    )
     if oeuvre.id in places:
         return await _vitrine_out(session, utilisateur)  # idempotent
     if len(places) >= VITRINE_MAX:
@@ -160,10 +179,14 @@ async def desepingler(
 ) -> list[WorkBrefOut]:
     oeuvre = await _oeuvre(session, slug)
     resultat = await session.execute(
-        delete(Vitrine).where(Vitrine.user_id == utilisateur.id, Vitrine.work_id == oeuvre.id)
+        delete(Vitrine).where(
+            Vitrine.user_id == utilisateur.id, Vitrine.work_id == oeuvre.id
+        )
     )
     if resultat.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Cette œuvre n'est pas dans votre vitrine.")
+        raise HTTPException(
+            status_code=404, detail="Cette œuvre n'est pas dans votre vitrine."
+        )
     # Places renumérotées 1..n : la vitrine reste sans trou. On réécrit les
     # lignes restantes (au plus 3) plutôt que de les décaler une à une, ce qui
     # heurterait l'unicité (user, position) au passage.
@@ -178,7 +201,9 @@ async def desepingler(
     # La date d'épinglage suit l'œuvre (elle date le badge « Vitrine complète »).
     for i, (work_id, depuis) in enumerate(restantes, start=1):
         session.add(
-            Vitrine(user_id=utilisateur.id, work_id=work_id, position=i, created_at=depuis)
+            Vitrine(
+                user_id=utilisateur.id, work_id=work_id, position=i, created_at=depuis
+            )
         )
     await session.commit()
     return await _vitrine_out(session, utilisateur)
@@ -209,18 +234,24 @@ async def _codes_epingles(session: AsyncSession, utilisateur: AppUser) -> list[s
                 .where(BadgeEpingle.user_id == utilisateur.id)
                 .order_by(BadgeEpingle.position)
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
 
 
-async def _ranger_epingles(session: AsyncSession, utilisateur: AppUser, garder) -> list[str]:
+async def _ranger_epingles(
+    session: AsyncSession, utilisateur: AppUser, garder
+) -> list[str]:
     """Garde les épingles retenues, renumérotées 1..n sans trou, et les renvoie.
     On réécrit les lignes (au plus 5) plutôt que de les décaler une à une, ce
     qui heurterait l'unicité (compte, place) au passage."""
     avant = await _codes_epingles(session, utilisateur)
     restants = [c for c in avant if garder(c)]
     if restants != avant:
-        await session.execute(delete(BadgeEpingle).where(BadgeEpingle.user_id == utilisateur.id))
+        await session.execute(
+            delete(BadgeEpingle).where(BadgeEpingle.user_id == utilisateur.id)
+        )
         await session.flush()
         for i, c in enumerate(restants, start=1):
             session.add(BadgeEpingle(user_id=utilisateur.id, code=c, position=i))
@@ -251,7 +282,9 @@ async def epingler_badge(
                 status_code=409,
                 detail="Cinq badges sont déjà épinglés. Retirez-en un avant d'en épingler un autre.",
             )
-        session.add(BadgeEpingle(user_id=utilisateur.id, code=code, position=len(places) + 1))
+        session.add(
+            BadgeEpingle(user_id=utilisateur.id, code=code, position=len(places) + 1)
+        )
     await session.commit()
     return await badges.epingles(session, utilisateur.id, familles)
 
@@ -295,7 +328,9 @@ async def choisir_motif(
 ) -> AppUser:
     """Choisir un motif dessiné. Une photo importée est alors SUPPRIMÉE, pas
     seulement masquée : on ne garde pas une image qui ne sert plus."""
-    await session.execute(delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id))
+    await session.execute(
+        delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id)
+    )
     utilisateur.avatar = donnees.motif
     utilisateur.avatar_version = None
     await session.commit()
@@ -309,7 +344,9 @@ async def importer_image(
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
     if not avatar_service.import_permis(utilisateur.id):
-        raise HTTPException(status_code=429, detail="Trop d'imports d'image. Réessayez dans une heure.")
+        raise HTTPException(
+            status_code=429, detail="Trop d'imports d'image. Réessayez dans une heure."
+        )
     try:
         webp, empreinte = await avatar_service.normaliser_async(donnees.donnees)
     except avatar_service.ImageRefusee as e:
@@ -333,7 +370,9 @@ async def retirer_avatar(
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
     """Revenir au motif par défaut ; la photo éventuelle est supprimée."""
-    await session.execute(delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id))
+    await session.execute(
+        delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id)
+    )
     utilisateur.avatar = None
     utilisateur.avatar_version = None
     await session.commit()
@@ -352,14 +391,20 @@ async def importer_banniere(
     """Même chaîne que la photo : réencodée en WebP 1500 × 500, sans
     métadonnées. Même compteur d'imports que la photo."""
     if not avatar_service.import_permis(utilisateur.id):
-        raise HTTPException(status_code=429, detail="Trop d'imports d'image. Réessayez dans une heure.")
+        raise HTTPException(
+            status_code=429, detail="Trop d'imports d'image. Réessayez dans une heure."
+        )
     try:
-        webp, empreinte = await avatar_service.normaliser_async(donnees.donnees, avatar_service.BANNIERE)
+        webp, empreinte = await avatar_service.normaliser_async(
+            donnees.donnees, avatar_service.BANNIERE
+        )
     except avatar_service.ImageRefusee as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     image = await session.get(BanniereImage, utilisateur.id)
     if image is None:
-        session.add(BanniereImage(user_id=utilisateur.id, webp=webp, empreinte=empreinte))
+        session.add(
+            BanniereImage(user_id=utilisateur.id, webp=webp, empreinte=empreinte)
+        )
     else:
         image.webp = webp
         image.empreinte = empreinte
@@ -375,7 +420,9 @@ async def retirer_banniere(
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
     """Revenir à la bannière dessinée du genre ; l'image est supprimée."""
-    await session.execute(delete(BanniereImage).where(BanniereImage.user_id == utilisateur.id))
+    await session.execute(
+        delete(BanniereImage).where(BanniereImage.user_id == utilisateur.id)
+    )
     utilisateur.banniere_version = None
     await session.commit()
     return utilisateur

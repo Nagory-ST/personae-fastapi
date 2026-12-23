@@ -59,7 +59,9 @@ async def vitrine(session: AsyncSession, user_id: uuid.UUID) -> list[Work]:
 
 
 async def stats_gouts(session: AsyncSession, user_id: uuid.UUID) -> StatsGouts:
-    avis_du_compte = (Review.user_id == user_id) & (Review.status == notation.STATUT_COMPTABILISE)
+    avis_du_compte = (Review.user_id == user_id) & (
+        Review.status == notation.STATUT_COMPTABILISE
+    )
 
     genres = (
         await session.execute(
@@ -73,7 +75,9 @@ async def stats_gouts(session: AsyncSession, user_id: uuid.UUID) -> StatsGouts:
             .join(Review, Review.work_id == WorkGenre.work_id)
             .where(avis_du_compte)
             .group_by(Genre.slug, Genre.label)
-            .order_by(func.count(Review.id).desc(), func.avg(Review.rating).desc(), Genre.slug)
+            .order_by(
+                func.count(Review.id).desc(), func.avg(Review.rating).desc(), Genre.slug
+            )
             .limit(6)
         )
     ).all()
@@ -90,9 +94,15 @@ async def stats_gouts(session: AsyncSession, user_id: uuid.UUID) -> StatsGouts:
 
     # Décennies de ce qu'on a noté OU mis en collection (une œuvre comptée une fois).
     touchees = (
-        select(Review.work_id.label("wid")).where(avis_du_compte)
-    ).union(select(CollectionEntry.work_id).where(CollectionEntry.user_id == user_id)).subquery()
-    decennie = (func.floor(func.extract("year", Work.release_date) / 10) * 10).label("d")
+        (select(Review.work_id.label("wid")).where(avis_du_compte))
+        .union(
+            select(CollectionEntry.work_id).where(CollectionEntry.user_id == user_id)
+        )
+        .subquery()
+    )
+    decennie = (func.floor(func.extract("year", Work.release_date) / 10) * 10).label(
+        "d"
+    )
     decennies = (
         await session.execute(
             select(decennie, func.count(Work.id))
@@ -126,14 +136,19 @@ async def stats_gouts(session: AsyncSession, user_id: uuid.UUID) -> StatsGouts:
     )
 
     return StatsGouts(
-        genres=[GenreGout(slug=s, label=lab, nombre=n, moyenne=moy) for s, lab, n, moy in genres],
+        genres=[
+            GenreGout(slug=s, label=lab, nombre=n, moyenne=moy)
+            for s, lab, n, moy in genres
+        ],
         notes=[{"tranche": t, "nombre": int(tranches.get(t, 0))} for t in range(11)],
         decennies=[{"decennie": int(d), "nombre": n} for d, n in decennies],
         activite=[{"mois": cle, "nombre": int(par_mois.get(cle, 0))} for cle in mois],
     )
 
 
-async def suggestions(session: AsyncSession, utilisateur: AppUser) -> list[SuggestionOut]:
+async def suggestions(
+    session: AsyncSession, utilisateur: AppUser
+) -> list[SuggestionOut]:
     """Suggestions expliquées, dans cet ordre de confiance :
 
     1. une œuvre LIÉE à une œuvre aimée (adaptation, bande originale…) ;
@@ -143,13 +158,19 @@ async def suggestions(session: AsyncSession, utilisateur: AppUser) -> list[Sugge
     Jamais une œuvre déjà notée ou déjà en collection.
     """
     deja = set(
-        (await session.execute(select(Review.work_id).where(Review.user_id == utilisateur.id)))
+        (
+            await session.execute(
+                select(Review.work_id).where(Review.user_id == utilisateur.id)
+            )
+        )
         .scalars()
         .all()
     ) | set(
         (
             await session.execute(
-                select(CollectionEntry.work_id).where(CollectionEntry.user_id == utilisateur.id)
+                select(CollectionEntry.work_id).where(
+                    CollectionEntry.user_id == utilisateur.id
+                )
             )
         )
         .scalars()
@@ -230,11 +251,18 @@ async def suggestions(session: AsyncSession, utilisateur: AppUser) -> list[Sugge
         if gouts.get("types"):
             requete = requete.where(Work.work_type_code.in_(gouts["types"]))
         for oeuvre, moy, genre, domaine in (
-            await session.execute(requete.order_by(moyenne.c.moy.desc(), Work.id).limit(30))
+            await session.execute(
+                requete.order_by(moyenne.c.moy.desc(), Work.id).limit(30)
+            )
         ).all():
             quoi = genre.lower() if gouts.get("genres") else domaine.lower()
-            retenir(oeuvre, f"Vous aimez : {quoi} — {_note(moy)} de moyenne sur Personae")
+            retenir(
+                oeuvre, f"Vous aimez : {quoi} — {_note(moy)} de moyenne sur Personae"
+            )
 
     retenues = list(choisies.values())[:MAX_SUGGESTIONS]
     cartes = await catalogue.cartes(session, [o for o, _ in retenues])
-    return [SuggestionOut(work=c, raison=r) for c, (_, r) in zip(cartes, retenues, strict=True)]
+    return [
+        SuggestionOut(work=c, raison=r)
+        for c, (_, r) in zip(cartes, retenues, strict=True)
+    ]
