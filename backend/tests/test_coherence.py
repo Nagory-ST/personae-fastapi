@@ -35,7 +35,7 @@ async def test_moyenne_de_fiche_correspond_a_la_base(
             text("""
             SELECT round(avg(r.rating), 1), count(r.id)
             FROM review r JOIN work w ON w.id = r.work_id
-            WHERE w.attributes->>'slug' = 'blade-runner' AND r.status = 'publie'
+            WHERE w.slug = 'blade-runner' AND r.status = 'publie'
             """)
         )
     ).one()

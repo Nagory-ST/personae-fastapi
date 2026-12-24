@@ -171,6 +171,7 @@ async def test_activation_puis_connexion(console: AsyncClient) -> None:
         "nom": "Testeur",
         "codes_secours_restants": 8,
         "mode": get_reglages().environment.value,
+        "personae_url": get_reglages().personae_url or None,
     }
     assert (await console.post("/deconnexion")).status_code == 204
     assert (await console.get("/journal")).status_code == 401
@@ -500,8 +501,15 @@ async def test_l_api_publique_n_a_aucun_droit_sur_la_console(
     session: AsyncSession,
 ) -> None:
     # Toute table est classée, une seule fois : un oubli arrête ce test.
-    assert roles.TABLES_CONSOLE | roles.TABLES_APP == set(Base.metadata.tables)
-    assert not roles.TABLES_CONSOLE & roles.TABLES_APP
+    listes = (roles.TABLES_CONSOLE, roles.TABLES_APP_LECTURE, roles.TABLES_APP_ECRITURE)
+    assert sorted(t for liste in listes for t in liste) == sorted(Base.metadata.tables)
+    for table in roles.TABLES_APP_LECTURE:
+        for droit in ("INSERT", "UPDATE", "DELETE"):
+            oui = await session.scalar(
+                text("SELECT has_table_privilege(:r, :t, :d)"),
+                {"r": roles.ROLE_APP, "t": table, "d": droit},
+            )
+            assert not oui, (table, droit)
     for table in roles.TABLES_CONSOLE:
         for droit in ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"):
             oui = (

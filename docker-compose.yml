@@ -145,6 +145,8 @@ services:
       POSTGRES_PORT: 5432
       # Seul conteneur à la recevoir. À sauvegarder HORS de la base.
       ADMIN_TOTP_KEY: ${ADMIN_TOTP_KEY:?lancer bash scripts/env-admin.sh}
+      # Adresse du lien « Voir sur Personae ».
+      PERSONAE_URL: ${PERSONAE_URL-http://127.0.0.1:8080}
     depends_on:
       migrate:
         condition: service_completed_successfully

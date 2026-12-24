@@ -375,9 +375,9 @@ async def _slug_qualifiant(session: AsyncSession, pseudo: str) -> str:
         await session.execute(
             text(
                 """
-                SELECT w.attributes->>'slug' FROM qualification q
+                SELECT w.slug FROM qualification q
                 JOIN app_user u ON u.id = q.user_id JOIN work w ON w.id = q.work_id
-                WHERE u.pseudo = :p ORDER BY w.attributes->>'slug' LIMIT 1
+                WHERE u.pseudo = :p ORDER BY w.slug LIMIT 1
                 """
             ),
             {"p": pseudo},
@@ -401,7 +401,7 @@ async def test_re_dater_son_historique_ne_rapporte_rien(
         await session.execute(
             text(
                 "SELECT q.premiere_fois FROM qualification q JOIN work w ON w.id = q.work_id"
-                " WHERE q.user_id = :u AND w.attributes->>'slug' = :s"
+                " WHERE q.user_id = :u AND w.slug = :s"
             ),
             {"u": alex, "s": slug},
         )
@@ -425,7 +425,7 @@ async def test_re_dater_son_historique_ne_rapporte_rien(
             await session.execute(
                 text(
                     "SELECT q.premiere_fois FROM qualification q JOIN work w ON w.id = q.work_id"
-                    " WHERE q.user_id = :u AND w.attributes->>'slug' = :s"
+                    " WHERE q.user_id = :u AND w.slug = :s"
                 ),
                 {"u": alex, "s": slug},
             )
@@ -446,7 +446,7 @@ async def test_une_premiere_qualification_compte_ce_mois(
         await session.execute(
             text(
                 """
-                SELECT w.attributes->>'slug' FROM work w
+                SELECT w.slug FROM work w
                 WHERE w.work_type_code = 'film' AND w.id NOT IN (
                   SELECT work_id FROM review r JOIN app_user u ON u.id = r.user_id WHERE u.pseudo = 'Alexandre'
                   UNION SELECT work_id FROM collection_entry c JOIN app_user u ON u.id = c.user_id WHERE u.pseudo = 'Alexandre')
@@ -470,7 +470,7 @@ async def test_une_premiere_qualification_compte_ce_mois(
         await session.execute(
             text(
                 "DELETE FROM qualification q USING work w WHERE q.work_id = w.id"
-                " AND q.user_id = :u AND w.attributes->>'slug' = :s"
+                " AND q.user_id = :u AND w.slug = :s"
             ),
             {"u": alex, "s": slug},
         )

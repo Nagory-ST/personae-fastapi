@@ -139,7 +139,9 @@ if grep -rnE 'dangerouslySetInnerHTML|\.innerHTML\s*=|document\.write' frontend/
   exit 1
 fi
 # Copie assumée (deux images séparées) : elle ne doit pas dériver.
-cmp frontend/src/proxy.ts admin/src/proxy.ts || { echo "ECHEC : CSP différente entre les deux sites." >&2; exit 1; }
+for f in proxy.ts styles/tokens.css components/Jaquette.tsx; do
+  cmp "frontend/src/$f" "admin/src/$f" || { echo "ECHEC : $f diffère entre les deux sites." >&2; exit 1; }
+done
 docker run --rm -v "${PROJECT_DIR}/frontend:/app" -w /app node:20-slim sh -c "[ -d node_modules ] || npm ci --no-audit --no-fund; npx tsc --noEmit"
 docker run --rm -v "${PROJECT_DIR}/admin:/app" -w /app node:20-slim sh -c "[ -d node_modules ] || npm ci --no-audit --no-fund; npx tsc --noEmit"
 

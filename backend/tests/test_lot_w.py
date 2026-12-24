@@ -543,7 +543,7 @@ async def test_limite_avis_sur_la_route(
     slug, note, corps = (
         await session.execute(
             text(
-                "SELECT w.attributes->>'slug', r.rating, r.body FROM review r JOIN work w ON w.id = r.work_id"
+                "SELECT w.slug, r.rating, r.body FROM review r JOIN work w ON w.id = r.work_id"
                 " JOIN app_user u ON u.id = r.user_id WHERE u.pseudo = 'Alexandre' ORDER BY w.id LIMIT 1"
             )
         )

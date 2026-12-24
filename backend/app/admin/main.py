@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import Field
 from sqlalchemy import delete, func, select, text, update
@@ -16,7 +19,9 @@ from sqlalchemy.exc import DBAPIError
 from app.admin.auth import Admin, Entree, Session, journaliser
 from app.admin.auth import router as auth_router
 from app.admin.config import get_reglages
-from app.admin.db import get_moteur
+from app.admin.db import get_moteur, nouvelle_session
+from app.admin.oeuvres import purger
+from app.admin.oeuvres import router as oeuvres_router
 from app.core.http import erreur_base
 from app.core.schema import revision_attendue
 from app.models import AdminAccount, AdminActionLog, AppUser, AvatarImage, BanniereImage
@@ -36,6 +41,7 @@ class ActionOut(Base):
     moment: datetime
     acteur: str
     action: str
+    cible: str | None
     motif: str | None
 
 
@@ -58,7 +64,7 @@ async def journal(session: Session, _: Admin) -> list[ActionOut]:
     """Les vingt dernières actions. Filtres et pages : lot AD3."""
     lignes = await session.execute(
         select(AdminActionLog, AdminAccount.nom)
-        .join(AdminAccount, AdminAccount.id == AdminActionLog.actor_id)
+        .outerjoin(AdminAccount, AdminAccount.id == AdminActionLog.actor_id)
         .order_by(AdminActionLog.created_at.desc(), AdminActionLog.id)
         .limit(20)
     )
@@ -66,8 +72,9 @@ async def journal(session: Session, _: Admin) -> list[ActionOut]:
         ActionOut(
             id=a.id,
             moment=a.created_at,
-            acteur=nom,
+            acteur=nom or "Automatique",
             action=a.action_code,
+            cible=a.target_label,
             motif=a.motive,
         )
         for a, nom in lignes
@@ -115,10 +122,24 @@ async def retirer_banniere(
     await _retirer_image(session, admin, compte, donnees.motif, "banniere")
 
 
+async def _purge_horaire() -> None:
+    while True:
+        try:
+            async with nouvelle_session() as session:
+                await purger(session)
+        except Exception as erreur:  # noqa: BLE001 — base coupée : on réessaie plus tard
+            logging.getLogger("personae.admin").error(
+                "Purge de la corbeille impossible : %s", type(erreur).__name__
+            )
+        await asyncio.sleep(3600)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     get_reglages()  # refuse de démarrer si un secret manque
+    tache = asyncio.create_task(_purge_horaire())
     yield
+    tache.cancel()
     await get_moteur().dispose()
 
 
@@ -131,6 +152,13 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.add_exception_handler(DBAPIError, erreur_base)
+
+    @app.exception_handler(RequestValidationError)
+    async def saisie_refusee(_: Request, e: RequestValidationError) -> JSONResponse:
+        # Sans la valeur reçue, que FastAPI renvoie d'habitude : elle peut être un
+        # mot de passe, ou un texte impossible à renvoyer.
+        detail = [{"type": d["type"], "msg": d["msg"]} for d in e.errors()]
+        return JSONResponse(status_code=422, content={"detail": detail})
 
     @app.middleware("http")
     async def gardes(request: Request, call_next):
@@ -159,6 +187,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router, prefix="/api")
     app.include_router(router, prefix="/api")
+    app.include_router(oeuvres_router, prefix="/api")
     return app
 
 

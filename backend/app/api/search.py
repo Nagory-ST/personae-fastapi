@@ -58,7 +58,7 @@ async def rechercher(
                         Work.title_norm.like(f"%{normalise}%"),
                     )
                 )
-                .order_by(func.similarity(Work.title_norm, normalise).desc())
+                .order_by(func.similarity(Work.title_norm, normalise).desc(), Work.id)
                 .limit(limite)
             )
         )
@@ -80,7 +80,9 @@ async def rechercher(
                         Person.full_name_norm.like(f"%{normalise}%"),
                     )
                 )
-                .order_by(func.similarity(Person.full_name_norm, normalise).desc())
+                .order_by(
+                    func.similarity(Person.full_name_norm, normalise).desc(), Person.id
+                )
                 .limit(limite)
             )
         )

@@ -192,11 +192,11 @@ async def test_compte_desactive_sort_des_moyennes(
     slug, auteur = (
         await session.execute(
             text(
-                """SELECT w.attributes->>'slug', r.user_id FROM review r
+                """SELECT w.slug, r.user_id FROM review r
                    JOIN work w ON w.id = r.work_id
                    JOIN app_user u ON u.id = r.user_id
                    WHERE u.email <> 'alexandre@example.org'
-                   ORDER BY w.attributes->>'slug', r.user_id LIMIT 1"""
+                   ORDER BY w.slug, r.user_id LIMIT 1"""
             )
         )
     ).one()
@@ -278,7 +278,7 @@ async def test_tri_par_note_ignore_les_comptes_desactives(
         s
         for (s,) in await session.execute(
             text(
-                """SELECT w.attributes->>'slug' FROM review r JOIN work w ON w.id = r.work_id
+                """SELECT w.slug FROM review r JOIN work w ON w.id = r.work_id
                    WHERE r.user_id = :g AND r.status = 'publie'
                    GROUP BY w.id ORDER BY avg(r.rating) DESC, w.id LIMIT 5"""
             ),

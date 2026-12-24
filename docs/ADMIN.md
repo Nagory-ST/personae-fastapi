@@ -42,7 +42,7 @@ SQL libre, tâches récurrentes, notifications par e-mail.
    notes moyennes, suggestions, relations) doivent ignorer une œuvre en corbeille — un seul point de passage, prouvé par test sur chaque route.
 2. **Données personnelles** : l'admin n'affiche ni mot de passe ni empreinte ; l'e-mail n'apparaît que sur la fiche ; un profil
    privé n'est pas ouvert « par curiosité » (contenu privé masqué, seulement les compteurs).
-3. `admin_action_log.actor_id` et `work_field_override.set_by_user_id` pointent aujourd'hui sur `app_user` : migration.
+3. ~~`admin_action_log.actor_id` et `work_field_override.set_by_user_id` pointent sur `app_user`~~ : migrés (AD1, AD2).
 4. Une œuvre corrigée à la main ne doit pas être écrasée par un futur import (`work_field_override`).
 5. Deux personnes modifient en même temps : refus 409 si la fiche a changé depuis l'ouverture.
 
@@ -112,3 +112,13 @@ service `migrate`, réseaux Docker séparés. Les deux retraits d'image modéré
 **Écarts assumés :** pas de dossier `commun/` — un seul fichier est dupliqué (`proxy.ts`, CSP) et la CI échoue s'il diverge ;
 `work_field_override.set_by_user_id` sera repointé en AD2, avec son premier usage.
 **Ajouter une table de console :** `TABLES_CONSOLE` et `DROITS_ADMIN` dans `app/admin/roles.py` (sinon l'API publique la lirait ; un test l'arrête pour les noms en `admin_`).
+
+## Lot AD2 — livré le 24/12
+Œuvres (liste, ajout, modification) et corbeille. Personne sans autre œuvre visible : masquée avec elle (proposition faite à Kévin le 23/12, sans objection).
+- **Une nouvelle table fille de `work`** lue par l'API publique s'ajoute à `core/corbeille.py` ; `tests/test_corbeille.py` échoue si une route la trahit.
+- **Purge** : dans le processus `admin-api`, chaque heure (pas de cron à installer) ; journal « Automatique ».
+- **Un lien entre œuvres fait avancer la version des DEUX fiches** : sinon enregistrer l'une effacerait le lien posé depuis l'autre.
+- **Recharger le jeu de démonstration refuse** s'il existe des œuvres saisies ou modifiées dans la console (`--ecraser` pour forcer).
+**Écarts avec les planches :** l'ordre des genres n'est pas réglable (la couverture suit l'ordre du catalogue) ; équipe réordonnée par flèches, pas au glisser ;
+actions groupées limitées à la corbeille. **Limite connue :** le bouton Précédent du navigateur quitte une fiche sans prévenir.
+**AD2b :** pages Personnes (bio, dates, fusion de doubles), Genres (libellé, ordre), Sélections (texte, ordre).

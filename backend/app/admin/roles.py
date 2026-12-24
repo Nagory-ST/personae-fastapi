@@ -22,7 +22,7 @@ import app.models  # noqa: F401 — remplit Base.metadata
 from app.db import Base, get_engine
 
 ROLE_APP, ROLE_ADMIN = "personae_app", "personae_admin"
-# Toute table est dans UNE des deux listes (vérifié par tests/test_admin.py). Une
+# Toute table est dans UNE des trois listes (vérifié par tests/test_admin.py). Une
 # table oubliée n'est donnée à personne : l'erreur se voit, elle ne fuit pas.
 TABLES_CONSOLE = {
     "admin_account",
@@ -31,28 +31,17 @@ TABLES_CONSOLE = {
     "admin_essai",
     "admin_action_log",
 }
-TABLES_APP = {
-    "app_user",
-    "avatar_image",
-    "badge_epingle",
-    "banniere_image",
-    "collection_entry",
+# L'API publique ne fait que LIRE le catalogue : seule la console l'écrit.
+TABLES_APP_LECTURE = {
     "credit",
     "credit_role",
-    "erasure_log",
     "external_ref",
     "external_source",
-    "follow",
     "genre",
     "genre_mapping",
     "import_run",
     "person",
-    "qualification",
-    "report",
-    "review",
     "theme",
-    "user_consent",
-    "vitrine",
     "work",
     "work_field_override",
     "work_genre",
@@ -61,6 +50,20 @@ TABLES_APP = {
     "work_subtype",
     "work_theme",
     "work_type",
+}
+TABLES_APP_ECRITURE = {
+    "app_user",
+    "avatar_image",
+    "badge_epingle",
+    "banniere_image",
+    "collection_entry",
+    "erasure_log",
+    "follow",
+    "qualification",
+    "report",
+    "review",
+    "user_consent",
+    "vitrine",
 }
 
 # Au plus juste : chaque lot ajoute ici ce dont il a besoin, rien d'avance.
@@ -75,11 +78,22 @@ DROITS_ADMIN = [
     "UPDATE (avatar, avatar_version, banniere_version, lien_console, updated_at) ON app_user",
     "SELECT (user_id), DELETE ON avatar_image",
     "SELECT (user_id), DELETE ON banniere_image",
+    # AD2 — catalogue
+    "SELECT, INSERT, UPDATE, DELETE ON work",
+    "SELECT, INSERT, DELETE ON credit, work_genre, work_relation, work_theme",
+    # UPDATE sur une colonne : exigé par le verrou posé avant d'effacer une personne.
+    "SELECT, INSERT, DELETE, UPDATE (updated_at) ON person",
+    "SELECT, INSERT, UPDATE ON work_field_override",
+    "SELECT, INSERT ON external_ref",
+    "SELECT ON genre, theme, work_type, credit_role, work_relation_type",
+    # Des compteurs, jamais le contenu d'un avis.
+    "SELECT (id, work_id) ON review, collection_entry",
+    "SELECT, DELETE, UPDATE (position) ON vitrine",
 ]
 
 
 def droits_app() -> list[str]:
-    tables = TABLES_APP - {"app_user"}
+    tables = TABLES_APP_ECRITURE - {"app_user"}
     # `lien_console` : lisible, jamais écrit par l'API publique.
     colonnes = ", ".join(
         c.name
@@ -88,6 +102,7 @@ def droits_app() -> list[str]:
     )
     return [
         "SELECT ON alembic_version",
+        f"SELECT ON {', '.join(sorted(TABLES_APP_LECTURE))}",
         f"SELECT, INSERT, UPDATE, DELETE ON {', '.join(sorted(tables))}",
         f"SELECT, DELETE, INSERT ({colonnes}), UPDATE ({colonnes}) ON app_user",
     ]

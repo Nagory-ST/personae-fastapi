@@ -92,7 +92,7 @@ Persona d'exploitation : **le super admin** (Kévin) — administre les comptes,
 - **RG-13** — Un avis retiré par le super admin (signalement) est masqué avec motif visible par son auteur — jamais réécrit silencieusement.
 
 ### Catalogue et imports
-- **RG-20** — **Aucun processus automatique ne modifie ni ne supprime un contenu utilisateur** (avis, note, collection). Les imports n'écrivent QUE des métadonnées d'œuvres/personnes. C'est la traduction opérationnelle de la règle du brief « l'API n'a pas le droit de contredire la communauté ni de réécrire son contenu » — voir la désambiguïsation complète en Q-04 (`04-questions-arbitrage-kevin.md`).
+- **RG-20** — **Aucun processus automatique ne modifie ni ne supprime un contenu utilisateur** (avis, note, collection). **[Dérogation du 23/12/2026, Kévin : une œuvre mise à la corbeille par un admin est effacée au bout de 30 jours, avec ses avis et entrées de collection. L'admin voit ce nombre et la date limite avant de confirmer.]** Les imports n'écrivent QUE des métadonnées d'œuvres/personnes. C'est la traduction opérationnelle de la règle du brief « l'API n'a pas le droit de contredire la communauté ni de réécrire son contenu » — voir la désambiguïsation complète en Q-04 (`04-questions-arbitrage-kevin.md`).
 - **RG-21** — Toute œuvre/personne importée porte sa source (`ExternalRef` : source, id externe, date de synchro). Une œuvre = au plus une référence par source.
 - **RG-22** — Un refresh de métadonnées met à jour les champs importés mais ne touche jamais les données communautaires attachées (avis, notes, statuts de collection).
 - **RG-23** — L'attribution de la source (TMDB notamment) est affichée conformément à ses conditions (mention + logo non modifié, écran « À propos » + fiche). Voir §8.

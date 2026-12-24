@@ -72,7 +72,9 @@ async def fiche(
             .join(Credit, Credit.work_id == Work.id)
             .join(CreditRole, CreditRole.code == Credit.credit_role_code)
             .where(Credit.person_id == person_id)
-            .order_by(CreditRole.sort_order, Work.release_date.desc().nulls_last())
+            .order_by(
+                CreditRole.sort_order, Work.release_date.desc().nulls_last(), Work.id
+            )
         )
     ).all()
 

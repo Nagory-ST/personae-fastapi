@@ -261,7 +261,6 @@ async def charger_oeuvres(
         wid = uid("work", w["slug"])
         ids[w["slug"]] = wid
         attributs = dict(w.get("attributes", {}))
-        attributs["slug"] = w["slug"]
         # La précision de date vit dans les attributs : l'affichage ne doit pas
         # inventer un jour pour un livre dont on ne connaît que l'année.
         attributs["date_precision"] = w["date_precision"]
@@ -269,6 +268,7 @@ async def charger_oeuvres(
         session.add(
             Work(
                 id=wid,
+                slug=w["slug"],
                 work_type_code=w["type"],
                 title=w["title"],
                 title_norm=normaliser(w["title"]),
@@ -485,7 +485,7 @@ async def empreinte(session: AsyncSession) -> str:
     requetes = [
         (
             "work",
-            "SELECT id, work_type_code, title, release_date, synopsis FROM work ORDER BY id",
+            "SELECT id, slug, version, deleted_at, work_type_code, title, release_date, synopsis FROM work ORDER BY id",
         ),
         (
             "person",
@@ -508,7 +508,7 @@ async def empreinte(session: AsyncSession) -> str:
             # Lot P : réglages, goûts et visibilité font partie de l'état. Un test
             # qui les modifie sans les remettre change l'empreinte — c'est voulu.
             "SELECT id, email, pseudo, password_hash, display_name, bio, visibilite,"
-            " banniere_genre, reglages::text, gouts::text, avatar, avatar_version, banniere_version"
+            " banniere_genre, is_active, reglages::text, gouts::text, avatar, avatar_version, banniere_version"
             " FROM app_user ORDER BY id",
         ),
         # Lot U : une photo importée par un test et non retirée change l'empreinte.
@@ -522,7 +522,7 @@ async def empreinte(session: AsyncSession) -> str:
         ),
         (
             "review",
-            "SELECT id, user_id, work_id, rating, body, created_at FROM review ORDER BY id",
+            "SELECT id, user_id, work_id, rating, body, status, created_at FROM review ORDER BY id",
         ),
         (
             "collection_entry",
@@ -558,10 +558,28 @@ async def empreinte(session: AsyncSession) -> str:
     return hashlib.sha256("\n".join(morceaux).encode()).hexdigest()
 
 
-async def executer(afficher_hash: bool) -> int:
+async def refuser_si_travail(session: AsyncSession) -> None:
+    """Ne pas effacer ce que Kévin et son associé ont saisi dans la console (AD2) :
+    une œuvre ajoutée, corrigée ou jetée se reconnaît à sa source ou à sa version."""
+    n = await session.scalar(
+        text(
+            "SELECT count(*) FROM work w WHERE version > 1 OR EXISTS (SELECT 1 FROM"
+            " external_ref e WHERE e.work_id = w.id AND e.external_id LIKE 'console:%')"
+        )
+    )
+    if n:
+        raise SystemExit(
+            f"Refusé : {n} œuvre(s) ajoutée(s) ou modifiée(s) dans la console seraient"
+            " perdues. Pour les effacer quand même : --ecraser"
+        )
+
+
+async def executer(afficher_hash: bool, ecraser: bool = False) -> int:
     factory = get_session_factory()
     async with factory() as session:
         if not afficher_hash:
+            if not ecraser:
+                await refuser_si_travail(session)
             await vider(session)
             genres = await charger_reference(session)
             personnes = await charger_personnes(session)
@@ -590,8 +608,13 @@ def main() -> int:
         action="store_true",
         help="affiche seulement l'empreinte de l'état courant, sans recharger",
     )
+    parseur.add_argument(
+        "--ecraser",
+        action="store_true",
+        help="efface aussi les œuvres saisies ou modifiées dans la console",
+    )
     arguments = parseur.parse_args()
-    return asyncio.run(executer(arguments.hash))
+    return asyncio.run(executer(arguments.hash, arguments.ecraser))
 
 
 if __name__ == "__main__":

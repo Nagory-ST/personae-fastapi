@@ -48,7 +48,7 @@ async def cartes(
         resultat.append(
             WorkBrefOut(
                 id=o.id,
-                slug=o.attributes.get("slug", str(o.id)),
+                slug=o.slug,
                 title=o.title,
                 type=o.work_type_code,
                 type_label=types.get(o.work_type_code, o.work_type_code),
@@ -146,7 +146,7 @@ async def similaires(
         .join(WorkGenre, WorkGenre.work_id == Work.id)
         .where(WorkGenre.genre_id.in_(genres_ids), Work.id != oeuvre.id)
         .group_by(Work.id)
-        .order_by(communs.desc(), Work.release_date.desc().nulls_last())
+        .order_by(communs.desc(), Work.release_date.desc().nulls_last(), Work.id)
         .limit(limite)
     )
     return [ligne[0] for ligne in (await session.execute(requete)).all()]

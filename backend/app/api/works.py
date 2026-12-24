@@ -226,9 +226,7 @@ async def fiche(
     utilisateur: AppUser | None = Depends(utilisateur_optionnel),
 ) -> WorkDetailOut:
     oeuvre = (
-        await session.execute(
-            select(Work).where(Work.attributes["slug"].astext == slug)
-        )
+        await session.execute(select(Work).where(Work.slug == slug))
     ).scalar_one_or_none()
     if oeuvre is None:
         raise HTTPException(status_code=404, detail="Œuvre introuvable.")
@@ -256,7 +254,7 @@ async def fiche(
                 Review.work_id == oeuvre.id,
                 notation.avis_comptabilises(),
             )
-            .order_by(Review.created_at.desc())
+            .order_by(Review.created_at.desc(), Review.id)
         )
     ).all()
 
@@ -318,9 +316,7 @@ async def fiche(
         original_language=oeuvre.original_language,
         runtime_minutes=oeuvre.runtime_minutes,
         attributes={
-            c: v
-            for c, v in oeuvre.attributes.items()
-            if c not in ("slug", "date_precision")
+            c: v for c, v in oeuvre.attributes.items() if c != "date_precision"
         },
         genres=[
             GenreOut(slug=g.slug, label=g.label)
@@ -370,9 +366,7 @@ async def oeuvres_similaires(
     slug: str, session: AsyncSession = Depends(get_session)
 ) -> list:
     oeuvre = (
-        await session.execute(
-            select(Work).where(Work.attributes["slug"].astext == slug)
-        )
+        await session.execute(select(Work).where(Work.slug == slug))
     ).scalar_one_or_none()
     if oeuvre is None:
         raise HTTPException(status_code=404, detail="Œuvre introuvable.")

@@ -16,12 +16,13 @@ scénario de démonstration, et ce que ni Letterboxd ni Goodreads ne font.
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -143,6 +144,9 @@ class Work(UUIDPrimaryKey, Timestamps, Base):
 
     __tablename__ = "work"
 
+    # Adresse publique de la fiche. Unique corbeille comprise, et jamais
+    # recalculée quand le titre change : un lien partagé doit rester bon.
+    slug: Mapped[str] = mapped_column(String(160), nullable=False, unique=True)
     work_type_code: Mapped[str] = mapped_column(
         String(30), ForeignKey("work_type.code"), nullable=False, index=True
     )
@@ -186,6 +190,17 @@ class Work(UUIDPrimaryKey, Timestamps, Base):
 
     is_manual: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
+    )
+
+    # --- Console (lot AD2) ---
+    # Date de mise à la corbeille. L'API publique ne voit JAMAIS ces œuvres :
+    # filtre unique dans app/core/corbeille.py.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Augmente à chaque enregistrement de la fiche, genres et crédits compris
+    # (`updated_at` ne bouge que si la ligne `work` change) : c'est ce qui
+    # détecte que deux personnes modifient la même fiche.
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("1")
     )
 
     genres: Mapped[list["WorkGenre"]] = relationship(

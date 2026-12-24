@@ -101,9 +101,7 @@ async def enregistrer(
     settings: Settings = Depends(get_settings),
 ) -> dict:
     oeuvre = (
-        await session.execute(
-            select(Work).where(Work.attributes["slug"].astext == slug)
-        )
+        await session.execute(select(Work).where(Work.slug == slug))
     ).scalar_one_or_none()
     if oeuvre is None:
         raise HTTPException(status_code=404, detail="Œuvre introuvable.")
@@ -166,9 +164,7 @@ async def retirer(
     settings: Settings = Depends(get_settings),
 ) -> dict:
     oeuvre = (
-        await session.execute(
-            select(Work).where(Work.attributes["slug"].astext == slug)
-        )
+        await session.execute(select(Work).where(Work.slug == slug))
     ).scalar_one_or_none()
     if oeuvre is None:
         raise HTTPException(status_code=404, detail="Œuvre introuvable.")
@@ -273,7 +269,7 @@ async def profil(
                     CollectionEntry.user_id == user_id,
                     CollectionEntry.is_highlight.is_(True),
                 )
-                .order_by(CollectionEntry.added_at.desc())
+                .order_by(CollectionEntry.added_at.desc(), CollectionEntry.id)
                 .limit(8)
             )
         )

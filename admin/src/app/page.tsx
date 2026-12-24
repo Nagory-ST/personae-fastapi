@@ -15,6 +15,11 @@ const LIBELLES: Record<string, string> = {
   compte_desactive: 'Compte désactivé en ligne de commande',
   avatar_retire: 'a retiré une photo de profil',
   banniere_retiree: 'a retiré une bannière',
+  oeuvre_ajoutee: 'a ajouté',
+  oeuvre_modifiee: 'a modifié',
+  oeuvre_corbeille: 'a mis à la corbeille',
+  oeuvre_restauree: 'a restauré',
+  oeuvre_effacee: 'Effacement définitif de',
 }
 
 const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -53,7 +58,7 @@ export default function Journal() {
                 <th scope="col">Quand</th>
                 <th scope="col">Qui</th>
                 <th scope="col">Action</th>
-                <th scope="col">Motif</th>
+                <th scope="col">Détail</th>
               </tr>
             </thead>
             <tbody>
@@ -63,7 +68,10 @@ export default function Journal() {
                     <time dateTime={a.moment}>{quand.format(new Date(a.moment))}</time>
                   </td>
                   <td>{a.acteur}</td>
-                  <td>{LIBELLES[a.action] ?? a.action}</td>
+                  <td>
+                    {LIBELLES[a.action] ?? a.action}
+                    {a.cible && <em> {a.cible}</em>}
+                  </td>
                   <td>{a.motif}</td>
                 </tr>
               ))}

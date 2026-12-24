@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
-from app.models import CollectionEntry, Review
+from app.models import CollectionEntry, Review, Work
 from app.services.badges import noter_qualification
 
 AUDIENCE = "personae:annulation"
@@ -99,6 +99,10 @@ async def restaurer(
         cle: _relire(colonnes[cle], v) for cle, v in donnees.items() if cle in colonnes
     }
     if valeurs.get("user_id") != utilisateur_id:
+        raise JetonInvalide
+
+    # AD2 : l'œuvre a pu partir à la corbeille entre-temps.
+    if await session.get(Work, valeurs["work_id"], populate_existing=True) is None:
         raise JetonInvalide
 
     # Ce qui occupe la place aujourd'hui (même compte, même œuvre) est

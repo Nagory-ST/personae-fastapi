@@ -261,3 +261,15 @@
 - `grep "^CLE=.+"` prend le `\r` d'un `.env` Windows pour une valeur → `[^[:space:]]`.
 - Des tests sans filtre fermaient les vraies sessions admin → toute écriture de test est limitée aux comptes `test-ad1…`.
 - Test OTP qui échouait une fois sur dix : l'horloge passait la tranche de 30 s en plein test (prouvé en partant à la 27e seconde) → heure figée dans les tests.
+
+## 24/12/2026 — lot AD2 (œuvres et corbeille)
+- Kévin confirme AD1 par une capture : Docker et vrai téléphone passent.
+- Livré : `app/admin/oeuvres.py`, `app/core/corbeille.py`, migration `e7a42b9c1d35`, écrans Œuvres et Corbeille. Empreinte du jeu : `84ea21a8…`. Preuves : PLAN-BETA ligne AD2.
+
+## Erreurs → cause → solution (lot AD2)
+- **Méthode à garder : l'oracle.** Plutôt qu'un test par requête, comparer toutes les réponses « en corbeille » et « supprimée » dans une transaction annulée. A aussi révélé des listes à l'ordre instable (à note égale) → départage par `id` partout.
+- **Piège transverse : une relation lue des deux côtés doit faire avancer la version des deux fiches**, sinon l'enregistrement d'une fiche périmée efface le lien en silence.
+- **Piège transverse : `\x00`, demi-caractères `\ud800` et texte allongé par la normalisation (« ½ ») → 500.** Validateur commun à toutes les entrées ; réponse 422 SANS la valeur reçue (FastAPI la renvoie, mot de passe compris).
+- **Piège transverse (React) : `beforeunload` ne voit pas les liens internes ; une réponse 401 qui démonte la page perd la saisie ; une frappe pendant l'envoi est écrasée.** → interception des clics, page gardée montée derrière la connexion, `fieldset disabled`.
+- **Piège transverse : une liste de suggestions doit se vider dès que le texte change**, sinon Entrée choisit l'ancien résultat.
+- `<dialog>` : appeler `close()` dans `useLayoutEffect` (avant le retrait du DOM), sinon le focus est perdu.

@@ -14,6 +14,16 @@ class ReglagesAdmin(ReglagesBase):
     # les secrets OTP sont illisibles et il faut réactiver chaque compte.
     admin_totp_key: SecretStr = Field(default=SecretStr(""), validate_default=True)
 
+    # Adresse de Personae, pour le lien « Voir sur Personae ». Vide = pas de lien.
+    personae_url: str = ""
+
+    @field_validator("personae_url")
+    @classmethod
+    def _url_http(cls, v: str) -> str:
+        if v and not v.startswith(("http://", "https://")):
+            raise ValueError("PERSONAE_URL doit commencer par http:// ou https://.")
+        return v.rstrip("/")
+
     @field_validator("admin_totp_key", mode="after")
     @classmethod
     def _cle_solide(cls, v: SecretStr) -> SecretStr:

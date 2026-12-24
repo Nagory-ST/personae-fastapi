@@ -30,9 +30,7 @@ router = APIRouter(tags=["contribution"])
 
 async def _oeuvre_par_slug(session: AsyncSession, slug: str) -> Work:
     oeuvre = (
-        await session.execute(
-            select(Work).where(Work.attributes["slug"].astext == slug)
-        )
+        await session.execute(select(Work).where(Work.slug == slug))
     ).scalar_one_or_none()
     if oeuvre is None:
         raise HTTPException(status_code=404, detail="Œuvre introuvable.")

@@ -326,7 +326,7 @@ async def test_suggestions_expliquees_et_nouvelles(
         (
             await session.execute(
                 text(
-                    "SELECT w.attributes->>'slug' FROM work w WHERE w.id IN ("
+                    "SELECT w.slug FROM work w WHERE w.id IN ("
                     " SELECT work_id FROM review r JOIN app_user u ON u.id = r.user_id WHERE u.pseudo = 'Alexandre'"
                     " UNION SELECT work_id FROM collection_entry c JOIN app_user u ON u.id = c.user_id"
                     " WHERE u.pseudo = 'Alexandre')"

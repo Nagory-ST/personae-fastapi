@@ -10,7 +10,7 @@ from typing import Annotated
 
 import segno
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,8 +49,33 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 Reglages = Annotated[ReglagesAdmin, Depends(get_reglages)]
 
 
+def texte_sain(v: str) -> str:
+    """PostgreSQL refuse l'octet nul, et UTF-8 un demi-caractère isolé : les deux
+    finiraient en erreur 500."""
+    if "\x00" in v or any("\ud800" <= c <= "\udfff" for c in v):
+        raise ValueError("Caractère interdit dans le texte.")
+    return v
+
+
+def _sain(v):
+    if isinstance(v, str):
+        return texte_sain(v)
+    if isinstance(v, dict):
+        return {_sain(c): _sain(x) for c, x in v.items()}
+    if isinstance(v, list):
+        return [_sain(x) for x in v]
+    return v
+
+
 class Entree(BaseModel):
+    """Base de TOUTE entrée de la console."""
+
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _textes_sains(cls, donnees):
+        return _sain(donnees)
 
 
 class ConnexionIn(Entree):
@@ -74,6 +99,7 @@ class EtatOut(BaseModel):
     nom: str | None = None
     codes_secours_restants: int | None = None
     mode: str | None = None
+    personae_url: str | None = None
 
 
 class ActivationOut(BaseModel):
@@ -90,10 +116,11 @@ class CodesOut(BaseModel):
 
 def journaliser(
     session: AsyncSession,
-    acteur: uuid.UUID,
+    acteur: uuid.UUID | None,
     action: str,
     cible: tuple[str, uuid.UUID] | None = None,
     motif: str | None = None,
+    titre: str | None = None,
 ) -> None:
     type_cible, id_cible = cible or ("admin_account", acteur)
     session.add(
@@ -103,6 +130,7 @@ def journaliser(
             target_type=type_cible,
             target_id=id_cible,
             motive=motif,
+            target_label=titre,
         )
     )
 
@@ -345,6 +373,22 @@ async def _consommer_otp(
     ).scalar_one_or_none() is not None
 
 
+async def confirmer_par_code(
+    session: AsyncSession, admin: AdminAccount, reglages: ReglagesAdmin, code: str
+) -> None:
+    """Redemande un code OTP avant une action irréversible. Le code de connexion,
+    déjà consommé, ne repasse pas : il faut attendre le suivant."""
+    h = await _garde_essais(session, _cle_code(admin.id))
+    if not await _consommer_otp(session, admin, reglages, code.replace(" ", "")):
+        session.add(AdminEssai(cle=h))
+        await session.commit()
+        raise HTTPException(
+            status_code=422,
+            detail="Code incorrect ou déjà utilisé. Attendez le code suivant.",
+        )
+    await _reussite(session, h)
+
+
 async def _consommer_secours(
     session: AsyncSession, compte: uuid.UUID, saisie: str
 ) -> bool:
@@ -477,6 +521,7 @@ async def session_courante(
         nom=compte.nom,
         codes_secours_restants=restants,
         mode=reglages.environment.value,
+        personae_url=reglages.personae_url or None,
     )
 
 

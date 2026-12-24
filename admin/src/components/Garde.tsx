@@ -22,11 +22,23 @@ const MODES: Record<string, string> = {
   production: 'Production · données réelles',
 }
 
-const NAVIGATION = [{ href: '/', nom: 'Journal' }]
+const NAVIGATION = [
+  {
+    groupe: 'Catalogue',
+    liens: [
+      { href: '/oeuvres', nom: 'Œuvres' },
+      { href: '/corbeille', nom: 'Corbeille' },
+    ],
+  },
+  { groupe: 'Sécurité', liens: [{ href: '/', nom: 'Journal' }] },
+]
 
 export function Garde({ children }: { children: React.ReactNode }) {
   const chemin = usePathname()
   const [etat, setEtat] = useState<Etat | null>(null)
+  // Dernière session ouverte : si elle expire, la page reste montée derrière la
+  // connexion et une saisie en cours n'est pas perdue.
+  const [gardee, setGardee] = useState<Etat | null>(null)
   const [panne, setPanne] = useState<string | null>(null)
 
   const lire = useCallback(() => {
@@ -34,6 +46,7 @@ export function Garde({ children }: { children: React.ReactNode }) {
       .then((e) => {
         setPanne(null)
         setEtat(e)
+        if (e.etape === 'ouverte') setGardee(e)
       })
       .catch((e: ErreurApi) => setPanne(e.message))
   }, [])
@@ -51,10 +64,11 @@ export function Garde({ children }: { children: React.ReactNode }) {
       setPanne((e as ErreurApi).message)
       return
     }
+    setGardee(null)
     lire()
   }
 
-  if (panne)
+  if (panne && !gardee)
     return (
       <main className="attente">
         <h1>Console indisponible</h1>
@@ -65,36 +79,54 @@ export function Garde({ children }: { children: React.ReactNode }) {
       </main>
     )
   if (!etat) return <main className="attente" aria-busy="true"><p role="status">Chargement…</p></main>
-  if (etat.etape !== 'ouverte') return <Connexion depart={etat.etape} onOuverte={lire} />
+  const fermee = etat.etape !== 'ouverte'
+  if (!gardee) return fermee ? <Connexion depart={etat.etape} onOuverte={lire} /> : null
 
   return (
-    <EtatConsole.Provider value={etat}>
-      <a href="#contenu" className="evitement">
-        Aller au contenu
-      </a>
-      <div className="console">
-        <header className="cote">
-          <p className="marque-nom">Personae</p>
-          <p className="marque-role">Administration</p>
-          <nav aria-label="Console">
-            {NAVIGATION.map((n) => (
-              <Link key={n.href} href={n.href} aria-current={chemin === n.href ? 'page' : undefined}>
-                {n.nom}
-              </Link>
-            ))}
-          </nav>
-          <div className="moi">
-            <span>{etat.nom}</span>
-            <button onClick={sortir}>Se déconnecter</button>
+    <EtatConsole.Provider value={gardee}>
+      {fermee && <Connexion depart={etat.etape} onOuverte={lire} />}
+      {/* Une autre personne se connecte : page neuve, pas la saisie de la première. */}
+      <div key={gardee.nom} hidden={fermee}>
+        {panne && (
+          <p role="alert" className="alerte">
+            {panne}
+          </p>
+        )}
+        <a href="#contenu" className="evitement">
+          Aller au contenu
+        </a>
+        <div className="console">
+          <header className="cote">
+            <p className="marque-nom">Personae</p>
+            <p className="marque-role">Administration</p>
+            <nav aria-label="Console">
+              {NAVIGATION.map((g) => (
+                <div key={g.groupe} role="group" aria-label={g.groupe}>
+                  <p aria-hidden="true">{g.groupe}</p>
+                  {g.liens.map((n) => {
+                    const ici = n.href === '/' ? chemin === '/' : chemin.startsWith(n.href)
+                    return (
+                      <Link key={n.href} href={n.href} aria-current={ici ? 'page' : undefined}>
+                        {n.nom}
+                      </Link>
+                    )
+                  })}
+                </div>
+              ))}
+            </nav>
+            <div className="moi">
+              <span>{gardee.nom}</span>
+              <button data-quitte onClick={sortir}>Se déconnecter</button>
+            </div>
+          </header>
+          <div className="corps">
+            <aside aria-label="Environnement" className={gardee.mode === 'production' ? 'mode reel' : 'mode'}>
+              {MODES[gardee.mode ?? ''] ?? gardee.mode}
+            </aside>
+            <main id="contenu" tabIndex={-1}>
+              {children}
+            </main>
           </div>
-        </header>
-        <div className="corps">
-          <aside aria-label="Environnement" className={etat.mode === 'production' ? 'mode reel' : 'mode'}>
-            {MODES[etat.mode ?? ''] ?? etat.mode}
-          </aside>
-          <main id="contenu" tabIndex={-1}>
-            {children}
-          </main>
         </div>
       </div>
     </EtatConsole.Provider>

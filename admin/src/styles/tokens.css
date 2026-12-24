@@ -1,0 +1,251 @@
+/* =============================================================================
+ * Personae — tokens de design
+ * =============================================================================
+ * Source de vérité des valeurs visuelles. Généré à partir de la Direction
+ * Artistique (docs/DIRECTION-ARTISTIQUE.md, lot L2, 30/08/2026).
+ *
+ * Trois niveaux, et une règle : un composant lit un token SÉMANTIQUE, jamais
+ * un token global. C'est ce qui permet de retoucher la palette sans relire
+ * l'application — et ce que les maquettes ne permettaient pas, chaque écran
+ * redéfinissant ses couleurs pour son compte.
+ *
+ * Les contrastes sont vérifiés par `scripts/check-contrast.py`, qui LIT ce
+ * fichier. Modifier une couleur ici et casser l'accessibilité fait échouer
+ * la vérification — ce n'est pas une note dans un document, c'est un contrôle.
+ * ========================================================================== */
+
+:root {
+  /* ---------------------------------------------------------------------
+   * NIVEAU 1 — GLOBAL : valeurs brutes, aucune signification d'usage.
+   * Relevées dans l'objet `C` des 9 maquettes, sauf mention contraire.
+   * ------------------------------------------------------------------- */
+  --p-night: #0b132b;
+  --p-dark: #1c2541;
+  --p-rose: #f2d6d6;
+  --p-copper: #e9b1a6;
+  --p-text: #f0e6e6;
+
+  /* CORRIGÉ : le #6D5B6E d'origine donne 2.43:1 sur --p-dark, très en
+   * dessous du seuil AA de 4.5:1 — et il portait du texte de 9 à 12 px.
+   * Teinte (297°) et saturation (9 %) inchangées ; luminosité 39 % -> 57 %. */
+  --p-mauve: #9c889d;
+  /* La valeur d'origine, conservée pour le NON-TEXTUEL uniquement. */
+  --p-mauve-decor: #6d5b6e;
+
+  --p-green: #34d399;
+  --p-red: #f87171;
+  --p-amber: #fcd34d;
+
+  --p-glass: rgba(255, 255, 255, 0.05);
+  --p-glass-border: rgba(233, 177, 166, 0.12);
+
+  /* Lot K — métaux des badges : bronze (paliers 1 et 10), argent (25, 50),
+   * or (100, 250). Le palier est aussi ÉCRIT en chiffres sur le badge : la
+   * couleur n'est jamais la seule information. Vérifiés à 4.5:1 sur fond. */
+  --p-bronze: #c79a6b;
+  --p-argent: #c3c9d4;
+  --p-or: #e6c35c;
+  /* Lot W : platine du palier 1000 (avec l'étoile de 500 et le laurier). */
+  --p-platine: #b8e2ea;
+  /* Lot X : bande de navigation et papier des sous-menus (ticket, sommaire). */
+  --p-bande: #080d1f;
+  --p-pochette: #121a35;
+  --p-papier: #efe4d6;
+  --p-papier-survol: #e6d6c4;
+  --p-encre-papier-douce: #6d5b6e;
+
+  /* ---------------------------------------------------------------------
+   * NIVEAU 2 — SÉMANTIQUE : le rôle. C'est ce que lisent les composants.
+   * ------------------------------------------------------------------- */
+  --color-bg: var(--p-night);
+  --color-surface: var(--p-dark);
+  --color-surface-glass: var(--p-glass);
+  --color-border: var(--p-glass-border);
+
+  --color-text: var(--p-text);
+  --color-text-secondary: var(--p-mauve);
+  --color-text-accent: var(--p-copper);
+  --color-text-soft: var(--p-rose);
+
+  --color-accent: var(--p-copper);
+  --color-accent-hover: var(--p-rose);
+  --color-focus-ring: var(--p-copper);
+
+  --color-success: var(--p-green);
+  --color-danger: var(--p-red);
+  --color-warning: var(--p-amber);
+
+  /* Séparateurs, traits décoratifs, fonds. JAMAIS du texte. */
+  --color-decor-muted: var(--p-mauve-decor);
+  --badge-bronze: var(--p-bronze);
+  --badge-argent: var(--p-argent);
+  --badge-or: var(--p-or);
+  --badge-platine: var(--p-platine);
+  --bande-fond: var(--p-bande);
+  --pochette-fond: var(--p-pochette);
+  --papier: var(--p-papier);
+  --papier-survol: var(--p-papier-survol);
+  --encre-papier: var(--p-dark);
+  --encre-papier-douce: var(--p-encre-papier-douce);
+  /* Lot Y : trait des motifs de fond d'ambiance (posé à 6-7 % d'opacité). */
+  --motif-trait: var(--p-mauve);
+  --motif-marge: var(--p-copper);
+  /* Barres de l'histogramme des décennies (Explorer) : 5,6:1 sur le fond,
+   * au-dessus des 3:1 demandés aux éléments graphiques (WCAG 1.4.11). */
+  --graphique-barre: var(--p-mauve);
+  /* Chiffres de « Ma collection en bref » et puces arrondies (lot Y). */
+  --text-chiffre: 30px;
+  --radius-pill: 999px;
+  /* Lot Z : une couleur par domaine (barres du classement), reprise des
+   * encres de genre ; le détail reste écrit en toutes lettres à côté. */
+  --domaine-film: var(--p-copper);
+  --domaine-serie: var(--genre-thriller-encre);
+  --domaine-livre: var(--genre-science-fiction-encre);
+  --domaine-musique: var(--genre-jazz-encre);
+
+  /* ---------------------------------------------------------------------
+   * GENRES (lot V, 17/12) — retour de Kévin : « trop uniforme, fait
+   * application de garage ». Chaque genre a sa couleur de COUVERTURE (fond)
+   * et son ENCRE (motif, type écrit, liseré au survol). Couleurs à plat,
+   * sourdes, jamais fluo ; l'encre tient 4,5:1 sur son fond (vérifié par
+   * check_contrast.py) parce qu'elle porte le mot « Livre / Film / Série ».
+   * ------------------------------------------------------------------- */
+  --genre-science-fiction-fond: #0e3238;
+  --genre-science-fiction-encre: #7fd1c7;
+  --genre-fantasy-fond: #1d3527;
+  --genre-fantasy-encre: #a9d6a0;
+  --genre-drame-fond: #3a1b25;
+  --genre-drame-encre: #e9b1a6;
+  --genre-thriller-fond: #2d2412;
+  --genre-thriller-encre: #e8c170;
+  --genre-policier-fond: #1b2836;
+  --genre-policier-encre: #a7c0d8;
+  --genre-horreur-fond: #2b0d10;
+  --genre-horreur-encre: #f59393;
+  --genre-romance-fond: #3a1c2d;
+  --genre-romance-encre: #f2b8c9;
+  /* Lot M : documentaire (sable), bande originale (bleu acier), jazz (cuivre). */
+  --genre-documentaire-fond: #28261a;
+  --genre-documentaire-encre: #d9cd95;
+  --genre-bande-originale-fond: #14263a;
+  --genre-bande-originale-encre: #93bfe6;
+  --genre-jazz-fond: #2e1b10;
+  --genre-jazz-encre: #f0a878;
+  --genre-defaut-fond: #1c2541;
+  --genre-defaut-encre: #e9b1a6;
+
+  /* Halo d'arrière-plan (lot V2) : part de la couleur du genre mêlée au fond,
+   * au point le plus lumineux. check_contrast.py calcule ce mélange et vérifie
+   * que texte, métadonnées et accent y tiennent 4,5:1 pour CHAQUE genre. */
+  --halo-force: 70%;
+  /* Lot T : fondu de la bannière sous l'en-tête d'un profil en thème assorti. */
+  --fondu-force: 55%;
+  /* Grain de pellicule : opacité du bruit posé sur tout le fond. */
+  --grain-opacite: 0.05;
+
+  /* ---------------------------------------------------------------------
+   * TYPOGRAPHIE — 7 tailles. Le code des maquettes en comptait 15, dont
+   * du 7 px. Plancher absolu : 11 px.
+   * ------------------------------------------------------------------- */
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-ui: Inter, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --text-display: 38px;
+  /* Titre de page sur téléphone : 38 px y coupe « Portrait de la jeune fille en feu » en cinq lignes. */
+  --text-display-mobile: 28px;
+  --text-title: 22px;
+  --text-heading: 18px;
+  --text-body: 14px;
+  --text-ui: 13px;
+  --text-meta: 12px;
+  --text-micro: 11px;
+
+  --leading-body: 1.5;
+  --leading-title: 1.2;
+  --tracking-title: -0.3px;
+  --tracking-micro: 0.04em;
+
+  /* ---------------------------------------------------------------------
+   * ESPACEMENT — base 4 px.
+   * ------------------------------------------------------------------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* ---------------------------------------------------------------------
+   * RAYONS — jamais au-delà de 12 px hors pastilles.
+   * ------------------------------------------------------------------- */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-full: 50%;
+
+  /* ---------------------------------------------------------------------
+   * MOTION — 180 ms est la valeur dominante du code (33 occurrences).
+   * ------------------------------------------------------------------- */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 280ms;
+  --ease-out: ease-out;
+  /* Lot X : tout ce qui arrive (démarre vite, se pose en douceur) ; ce qui joue ou se remplit. */
+  --ease-sortie: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-douce: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-panel: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---------------------------------------------------------------------
+   * NIVEAU 3 — COMPOSANT : dérivé du sémantique, jamais du global.
+   * ------------------------------------------------------------------- */
+  --card-bg: var(--color-surface-glass);
+  --card-border: var(--color-border);
+  --card-radius: var(--radius-lg);
+  --card-padding: var(--space-4) var(--space-5);
+
+  --btn-padding: var(--space-3) var(--space-4);
+  --btn-radius: var(--radius-md);
+  --btn-bg-primary: var(--color-accent);
+  /* Texte sombre sur le cuivre : 9.90:1. L'inverse serait illisible. */
+  --btn-fg-primary: var(--p-night);
+
+  --tag-padding: var(--space-1) var(--space-2);
+  --tag-radius: var(--radius-sm);
+
+  /* Barre du haut (remplace la barre latérale de 240 px le 17/12). */
+  --entete-hauteur: 56px;
+  --content-max-width: 1100px;
+  /* Le plancher de 1440 px de la démo est levé (lot R) : l'application suit
+   * la largeur, de 375 px au grand écran. */
+  --tabbar-height: 60px;
+
+  --rating-color: var(--color-accent);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+}
+
+/* =============================================================================
+ * Règles de base non négociables (§3.2 et §7 de la DA)
+ * ========================================================================== */
+
+/* Un clavier doit toujours voir où il est. `outline: none` sans anneau de
+ * remplacement est interdit — les maquettes ne géraient aucun focus. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Exigence d'accessibilité, pas une option de confort : le mouvement peut
+ * provoquer des malaises vestibulaires. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

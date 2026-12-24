@@ -65,7 +65,7 @@ async def test_carte_porte_genre_principal(
         (
             await session.execute(
                 text(
-                    "SELECT DISTINCT ON (wg.work_id) w.attributes->>'slug', g.slug "
+                    "SELECT DISTINCT ON (wg.work_id) w.slug, g.slug "
                     "FROM work_genre wg JOIN genre g ON g.id = wg.genre_id "
                     "JOIN work w ON w.id = wg.work_id "
                     "ORDER BY wg.work_id, g.sort_order, g.slug"
@@ -87,12 +87,12 @@ COLLECTION = (
     "SELECT c.id, c.status, c.is_favorite, c.is_highlight, c.added_at, c.consumed_at "
     "FROM collection_entry c JOIN work w ON w.id = c.work_id "
     "JOIN app_user u ON u.id = c.user_id "
-    "WHERE w.attributes->>'slug' = :slug AND u.email = 'alexandre@example.org'"
+    "WHERE w.slug = :slug AND u.email = 'alexandre@example.org'"
 )
 AVIS = (
     "SELECT r.id, r.rating, r.body, r.status, r.created_at, r.updated_at FROM review r "
     "JOIN work w ON w.id = r.work_id JOIN app_user u ON u.id = r.user_id "
-    "WHERE w.attributes->>'slug' = :slug AND u.email = 'alexandre@example.org'"
+    "WHERE w.slug = :slug AND u.email = 'alexandre@example.org'"
 )
 
 

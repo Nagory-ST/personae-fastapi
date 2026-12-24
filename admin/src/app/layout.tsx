@@ -3,6 +3,7 @@ import '@fontsource/inter/400.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/playfair-display/600.css'
 import { Garde } from '@/components/Garde'
+import '@/styles/tokens.css'
 import './globals.css'
 
 // CSP à nonce neuf par requête (src/proxy.ts) : jamais de page en cache.

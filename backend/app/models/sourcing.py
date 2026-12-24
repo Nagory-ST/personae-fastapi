@@ -134,8 +134,10 @@ class WorkFieldOverride(UUIDPrimaryKey, Base):
     # Chemin du champ : « title », ou « attributes.isbn ».
     field_path: Mapped[str] = mapped_column(String(100), nullable=False)
     value: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    set_by_user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id"), nullable=False
+    set_by_admin_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("admin_account.id", ondelete="RESTRICT"),
+        nullable=False,
     )
     reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
@@ -229,14 +231,16 @@ class AdminActionLog(UUIDPrimaryKey, Base):
 
     __tablename__ = "admin_action_log"
 
-    actor_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("admin_account.id", ondelete="RESTRICT"),
-        nullable=False,
+    # NULL = action automatique (effacement après 30 jours de corbeille).
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("admin_account.id", ondelete="RESTRICT")
     )
     action_code: Mapped[str] = mapped_column(String(50), nullable=False)
     target_type: Mapped[str] = mapped_column(String(30), nullable=False)
     target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    # Titre d'une œuvre, pour rester lisible après son effacement. Jamais le nom
+    # d'un membre : le journal n'a pas à le conserver.
+    target_label: Mapped[str | None] = mapped_column(String(500))
     motive: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

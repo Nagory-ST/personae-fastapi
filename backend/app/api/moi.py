@@ -113,9 +113,7 @@ async def modifier_gouts(
 
 async def _oeuvre(session: AsyncSession, slug: str) -> Work:
     oeuvre = (
-        await session.execute(
-            select(Work).where(Work.attributes["slug"].astext == slug)
-        )
+        await session.execute(select(Work).where(Work.slug == slug))
     ).scalar_one_or_none()
     if oeuvre is None:
         raise HTTPException(status_code=404, detail="Œuvre introuvable.")
@@ -143,14 +141,24 @@ async def epingler(
     await session.execute(
         select(AppUser.id).where(AppUser.id == utilisateur.id).with_for_update()
     )
-    places = (
+    # Épinglée pendant sa mise à la corbeille, une œuvre peut avoir laissé une
+    # ligne invisible (AD2) : elle ne doit pas occuper une place.
+    await session.execute(
+        delete(Vitrine).where(
+            Vitrine.user_id == utilisateur.id,
+            Vitrine.work_id.in_(
+                select(Work.id).where(Work.deleted_at.is_not(None)).scalar_subquery()
+            ),
+        )
+    )
+    places = dict(
         (
             await session.execute(
-                select(Vitrine.work_id).where(Vitrine.user_id == utilisateur.id)
+                select(Vitrine.work_id, Vitrine.position).where(
+                    Vitrine.user_id == utilisateur.id
+                )
             )
-        )
-        .scalars()
-        .all()
+        ).all()
     )
     if oeuvre.id in places:
         return await _vitrine_out(session, utilisateur)  # idempotent
@@ -159,13 +167,8 @@ async def epingler(
             status_code=409,
             detail="Votre vitrine est pleine (4 œuvres). Retirez-en une avant d'en épingler une autre.",
         )
-    position = (
-        await session.execute(
-            select(func.coalesce(func.max(Vitrine.position), 0)).where(
-                Vitrine.user_id == utilisateur.id
-            )
-        )
-    ).scalar_one() + 1
+    prises = set(places.values())
+    position = next(p for p in range(1, VITRINE_MAX + 1) if p not in prises)
     session.add(Vitrine(user_id=utilisateur.id, work_id=oeuvre.id, position=position))
     await session.commit()
     return await _vitrine_out(session, utilisateur)

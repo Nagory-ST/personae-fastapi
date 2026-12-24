@@ -54,7 +54,7 @@ async def accueil(
                     select(Work)
                     .join(WorkTheme, WorkTheme.work_id == Work.id)
                     .where(WorkTheme.theme_id == theme.id)
-                    .order_by(WorkTheme.position)
+                    .order_by(WorkTheme.position, Work.id)
                 )
             )
             .scalars()
@@ -91,7 +91,7 @@ async def accueil(
                     # profil refuse justement de servir.
                     AppUser.visibilite == "public",
                 )
-                .order_by(Review.created_at.desc())
+                .order_by(Review.created_at.desc(), Review.id)
                 .limit(limite_activite)
             )
         ).all()
@@ -128,7 +128,7 @@ async def accueil(
                 await session.execute(
                     select(Work)
                     .join(moyenne, moyenne.c.wid == Work.id)
-                    .order_by(moyenne.c.moy.desc())
+                    .order_by(moyenne.c.moy.desc(), Work.title_norm, Work.id)
                     .limit(12)
                 )
             )
@@ -175,12 +175,7 @@ def _paires(oeuvres: list[Work], liens: set[tuple]) -> list[tuple[str, str]]:
         (p for p in liens if p[0] in rang and p[1] in rang),
         key=lambda p: (rang[p[0]], rang[p[1]]),
     )
-    return [(_slug(par_id[o]), _slug(par_id[a])) for o, a in dedans]
-
-
-def _slug(oeuvre: Work) -> str:
-    # Le slug n'est pas une colonne : il vient des attributs, comme pour les cartes.
-    return oeuvre.attributes.get("slug", str(oeuvre.id))
+    return [(par_id[o].slug, par_id[a].slug) for o, a in dedans]
 
 
 @router.get("/sources", response_model=list[SourceUtiliseeOut])

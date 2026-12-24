@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import DeclarativeBase
 
 from app.config import ReglagesBase, get_settings
+from app.core.corbeille import SessionPublique
 
 
 class Base(DeclarativeBase):
@@ -49,7 +50,11 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
     global _session_factory
     if _session_factory is None:
         _session_factory = async_sessionmaker(
-            get_engine(), expire_on_commit=False, class_=AsyncSession
+            get_engine(),
+            expire_on_commit=False,
+            class_=AsyncSession,
+            # Les œuvres en corbeille n'existent pas pour l'API publique (AD2).
+            sync_session_class=SessionPublique,
         )
     return _session_factory
 
