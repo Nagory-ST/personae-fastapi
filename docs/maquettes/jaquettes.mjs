@@ -195,6 +195,27 @@ function poser(t, large, haut, police, tailles) {
 const F = { titre: "font-family=\"'Playfair Display',Georgia,serif\" font-weight=\"700\"", etroit: "font-family=\"'Barlow Condensed','Arial Narrow',sans-serif\" font-weight=\"700\"", petit: "font-family=\"'Barlow Condensed','Arial Narrow',sans-serif\" font-weight=\"500\"" }
 const txt = (f, x, y, c, coul, s, a = '') => `<text ${F[f]} x="${n(x)}" y="${n(y)}" font-size="${c}" fill="${coul}"${a}>${esc(s)}</text>`
 
+const clair = (h) => [1, 3, 5].reduce((a, i, j) => a + parseInt(h.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][j], 0) > 120
+// Marques de Personae : on reconnaît le type avant de lire le titre.
+const MARQUE = {
+  // Pellicule : deux bandes perforées, en haut et en bas.
+  film: (H, nuit, trou) => [0, H - 11].map((y) => `<rect y="${y}" width="150" height="11" fill="${nuit}"/>` + Array.from({ length: 11 }, (_, i) => `<rect x="${n(3.5 + i * 13.7)}" y="${y + 3}" width="7" height="5" rx="1" fill="${trou}"/>`).join('')).join(''),
+  // Portée : quelques notes, différentes d'un album à l'autre.
+  album: (y, encre, acc, r) => {
+    let m = `<path d="${[0, 1, 2, 3, 4].map((i) => `M0 ${n(y + i * 4.2)}H150`).join('')}" stroke="${encre}" stroke-width=".7" opacity=".55"/>`
+    const k = 4 + Math.floor(r() * 2), v = Array.from({ length: k }, () => Math.floor(r() * 7)), j = Math.floor(r() * (k - 1))
+    const X = (i) => 20 + (i * 112) / (k - 1), Y = (i) => y + 1.5 + v[i] * 2.1
+    for (let i = 0; i < k; i++) { const lie = i === j || i === j + 1, t = lie ? Math.min(Y(j), Y(j + 1)) - 13 : Y(i) - 14; m += `<ellipse cx="${n(X(i))}" cy="${n(Y(i))}" rx="4" ry="2.9" transform="rotate(-20 ${n(X(i))} ${n(Y(i))})" fill="${i === j ? acc : encre}"/><path d="M${n(X(i) + 3.4)} ${n(Y(i) - 1)}V${n(t)}" stroke="${i === j ? acc : encre}" stroke-width="1.3"/>`; if (i === j) m += `<path d="M${n(X(i) + 2.8)} ${n(t + 1)}H${n(X(i + 1) + 4)}" stroke="${encre}" stroke-width="3"/>` }
+    return m
+  },
+  // Épisodes : quatre cases, la première vue.
+  serie: (encre, acc) => [0, 1, 2, 3].map((i) => `<rect x="${103 + i * 10}" y="8" width="7" height="7" fill="${i ? 'none' : acc}" stroke="${i ? encre : acc}" stroke-width="1.2"/>`).join(''),
+  // Tranche reliée : nerfs et charnière.
+  book: (H, acc, encre) => `<rect width="11" height="${H}" fill="${acc}"/>${[16, 22, H - 24, H - 18].map((y) => `<rect y="${y}" width="11" height="2" fill="${encre}" opacity=".55"/>`).join('')}<path d="M13.5 0V${H}" stroke="${encre}" stroke-width=".8" opacity=".35"/>`,
+  // Viseur : les coins du cadre. Pas de point central, qui ferait viseur d'arme.
+  viseur: (y, h, c) => `<path d="M12 ${n(y + 20)}V${n(y + 9)}H23M127 ${n(y + 9)}H138V${n(y + 20)}M12 ${n(y + h - 20)}V${n(y + h - 9)}H23M127 ${n(y + h - 9)}H138V${n(y + h - 20)}" fill="none" stroke="${c}" stroke-width="2.4"/>`,
+}
+
 export function jaquette({ t, k, an, g, c }, id = '') {
   const graine = hach(`${t}|${k}|${an}`), r = alea(graine), H = k === 'album' ? 150 : 220, W = 150
   // Le genre le plus parlant d'abord : « drame » ne sert que s'il est seul.
@@ -209,16 +230,17 @@ export function jaquette({ t, k, an, g, c }, id = '') {
   const boite = (x, y, w, h, s) => `<svg x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(w)} ${n(h)}" overflow="hidden">${s}</svg>`
   const court = (s, m) => (s && s.length > m ? s.slice(0, m - 1).trim() + '…' : s || '')
   let corps = ''
+  const nuit = sc ? pal[4] : clair(fond) ? encre : '#0d0f14', trou = clair(fond) ? fond : pal[2]
   if (k === 'film') {
     // Affiche : l'image occupe le haut ou le bas, le titre en capitales étroites.
-    const bas = r() < 0.65, T = t.toLocaleUpperCase('fr'), [s, l] = poser(T, 130, 66, 'capitales', [34, 29, 25, 21, 18, 15]), hT = l.length * s * 0.98, z = H - hT - 32
-    corps = boite(0, bas ? 0 : hT + 32, W, z, image(W, z)) + l.map((x, i) => txt('etroit', 10, (bas ? z + 8 : 10) + s * 0.8 + i * s * 0.98, s, encre, x)).join('')
-    const y = bas ? H - 9 : 10 + hT + 12
-    corps += txt('petit', 10, y, 10.5, encre, court(c ? `de ${c}` : '', 27)) + txt('petit', 140, y, 10.5, encre, anS, ' text-anchor="end"')
+    const B = 11, h = H - 2 * B, bas = r() < 0.65, T = t.toLocaleUpperCase('fr'), [s, l] = poser(T, 130, 62, 'capitales', [34, 29, 25, 21, 18, 15]), hT = l.length * s * 0.98, z = h - hT - 28, yI = bas ? B : B + hT + 28
+    corps = boite(0, yI, W, z, image(W, z)) + (doc ? MARQUE.viseur(yI, z, pal[4]) : '') + l.map((x, i) => txt('etroit', 10, (bas ? B + z + 6 : B + 7) + s * 0.8 + i * s * 0.98, s, encre, x)).join('')
+    const y = bas ? H - B - 7 : B + 7 + hT + 11
+    corps += txt('petit', 10, y, 10.5, encre, court(c ? `de ${c}` : '', 27)) + txt('petit', 140, y, 10.5, encre, anS, ' text-anchor="end"') + MARQUE.film(H, nuit, trou)
   } else if (k === 'serie') {
     // Série : quatre cases d'un même décor, qui avance d'un épisode à l'autre.
-    const [s, l] = poser(t, 130, 62, 'etroit', [29, 25, 21, 18, 15]), hT = l.length * s * 1.0, y0 = hT + 18, z = H - y0 - 22, cols = r() < 0.5 ? 2 : 1, e = 4, wC = (W - 20 - e * (cols - 1)) / cols, rg = 4 / cols, hC = (z - e * (rg - 1)) / rg, g2 = Math.floor(r() * 1e9)
-    corps = l.map((x, i) => txt('etroit', 10, 10 + s * 0.8 + i * s, s, encre, x)).join('')
+    const [s, l] = poser(t, 130, 58, 'etroit', [29, 25, 21, 18, 15]), hT = l.length * s * 1.0, y0 = hT + 26, z = H - y0 - 22, cols = r() < 0.5 ? 2 : 1, e = 4, wC = (W - 20 - e * (cols - 1)) / cols, rg = 4 / cols, hC = (z - e * (rg - 1)) / rg, g2 = Math.floor(r() * 1e9)
+    corps = MARQUE.serie(encre, acc) + l.map((x, i) => txt('etroit', 10, 19 + s * 0.8 + i * s, s, encre, x)).join('')
     if (sc) {
       // La scène en grand, puis trois épisodes dans les tons de la saison.
       const hP = z * 0.7, hE = z - hP - e, wE = (W - 20 - 2 * e) / 3
@@ -230,13 +252,12 @@ export function jaquette({ t, k, an, g, c }, id = '') {
     corps += txt('petit', 10, H - 8, 10.5, encre, court(c, 24)) + txt('petit', 140, H - 8, 10.5, encre, anS, ' text-anchor="end"')
   } else if (k === 'album') {
     // Pochette carrée : l'image d'abord, le titre dans un bandeau ou un cartouche.
-    const m = Math.floor(r() * (sc ? 2 : 3)), [s, l] = poser(t, m === 2 ? 64 : 130, m === 2 ? 100 : 34, 'etroit', [24, 20, 17, 14, 12]), hT = l.length * s
-    if (m === 2) corps = boite(76, 0, 74, 150, image(74, 150)) + l.map((x, i) => txt('etroit', 8, 10 + s * 0.8 + i * s, s, encre, x)).join('') + poser(c || '', 64, 36, 'etroit', [10.5])[1].map((x, i, a) => txt('petit', 8, 142 - (a.length - 1 - i) * 11, 10.5, encre, x)).join('')
-    else { const z = 150 - hT - 24, y = m ? hT + 24 : 0, yt = m ? 8 : z + 6; corps = boite(0, y, 150, z, image(150, z)) + l.map((x, i) => txt('etroit', 10, yt + s * 0.8 + i * s, s, encre, x)).join('') + txt('petit', 10, yt + hT + 8, 10.5, encre, court(c, 24)) + txt('petit', 140, yt + hT + 8, 10.5, encre, anS, ' text-anchor="end"') }
+    const [s, l] = poser(t, 130, 34, 'etroit', [24, 20, 17, 14, 12]), hT = l.length * s, z = 150 - hT - 46
+    corps = l.map((x, i) => txt('etroit', 10, 7 + s * 0.8 + i * s, s, encre, x)).join('') + txt('petit', 10, hT + 16, 10.5, encre, court(c, 24)) + txt('petit', 140, hT + 16, 10.5, encre, anS, ' text-anchor="end"') + boite(0, hT + 21, 150, z, image(150, z)) + MARQUE.album(129, encre, clair(fond) === clair(acc) ? encre : acc, r)
   } else {
     // Livre : l'auteur en tête, le titre en romain, un filet, la tranche à gauche.
     const [s, l] = poser(t, 116, 80, 'titre', [24, 21, 18, 16, 14, 12]), hT = l.length * s * 1.08, y0 = 34 + hT + 8, z = H - y0
-    corps = txt('petit', 22, 20, 11, encre, court(c, 23)) + l.map((x, i) => txt('titre', 22, 32 + s * 0.8 + i * s * 1.08, s, encre, x)).join('') + boite(11, y0, W - 11, z, image(W - 11, z)) + `<rect width="11" height="${H}" fill="${acc}"/>`
+    corps = txt('petit', 22, 20, 11, encre, court(c, 23)) + l.map((x, i) => txt('titre', 22, 32 + s * 0.8 + i * s * 1.08, s, encre, x)).join('') + boite(11, y0, W - 11, z, image(W - 11, z)) + MARQUE.book(H, acc, encre)
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 ${H}" role="img" aria-label="${esc(`Couverture : ${t}`)}" style="display:block;width:100%;height:auto"><clipPath id="${cid}"><rect width="150" height="${H}" rx="3"/></clipPath><g clip-path="url(#${cid})"><rect width="150" height="${H}" fill="${fond}"/>${corps}</g></svg>`
 }

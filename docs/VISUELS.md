@@ -13,6 +13,7 @@ Décision : **images libres quand il y en a, jaquettes maison sinon**. Pas d'aff
 ## V1 : ce que le code devra respecter
 - Prototype : `docs/maquettes/jaquettes.mjs` et `scenes.mjs` (aucune dépendance). L'attribution œuvre → scène est une table faite à la main : dans l'application, un champ de l'œuvre, modifiable dans la console ; une œuvre sans scène prend un décor de genre.
 - **S'inspirer du récit, jamais de l'affiche, de la pochette ou d'un personnage** (demande de Kévin du 28/12, cadrée) : pas de passage piéton pour Abbey Road, pas de mur pour The Wall.
+- **Marques de type, à garder sur chaque couverture** (demande de Kévin du 28/12 : c'est ce qui distingue Personae) : film = pellicule perforée ; musique = portée et notes ; livre = tranche reliée ; série = quatre cases d'épisodes ; documentaire = pellicule et coins de viseur, sans point central. Testées à 92 px de large (planche « Sélections avec les jaquettes »).
 - Musique : l'instrument du genre, un album sur quatre reste abstrait.
 - Livre ancien : la même maquette, avec l'image d'époque de V2 à la place de la scène. À porter dans `Jaquette.tsx`.
 - Même œuvre, même dessin. Mesuré sur le vrai catalogue : 513 dessins différents sur 513 avec les décors de genre (à remesurer avec les scènes), un titre d'album coupé (Ziggy Stardust), encre sur fond de 4,7:1 au moins, 2,5 Ko en moyenne (22 Ko au plus, trame de points).
