@@ -331,3 +331,11 @@
 - Une attente polie se compte pour tout l'import, pas par requête : 35 s répétées faisaient 50 minutes.
 - Gestionnaire d'erreurs imprévues : le serveur écrit quand même la trace AVEC le message → filtre sur `uvicorn.error`.
 - Banc : un script qui lance des services et dont la sortie est lue par `| tail` ne rend jamais la main → sortie vers un fichier.
+
+## 28/12 (soir) — F1 : premier contact avec les vraies API
+- Essai de Kévin (Docker, son PC) : 20 films sur 20, titres français, résumés, équipes et genres justes (un film sans genre). Service `import`, écriture du dossier et rapport : prouvés.
+- Import complet : arrêté à la première des recherches restantes par `cirrussearch-too-busy-error` (moteur de recherche de Wikidata surchargé), alors que 461 œuvres étaient déjà reconnues.
+- **Erreur → cause → solution** : un refus passager inconnu de la liste était pris pour définitif, et un refus sur la recherche arrêtait tout → code ajouté aux refus passagers ; recherche refusée = lignes « à relancer », le reste entre. **Piège transverse : une étape accessoire ne doit jamais retenir le résultat principal.**
+- L'année de la liste, vérifiée à la main, l'emporte sur une date fausse de Wikidata (« Here, My Dear » : 1970 au lieu de 1978).
+- 14 lignes tranchées avec les vraies réponses ; « Scenes from a Marriage » devient la mini-série de 1973 (seule fiche avec article). « Doctor Who » 2005 (Q39243484) : choisi sur la description, fiche NON TESTÉE.
+- Niveau d'audit : Léger, sans auditeur. Tests : suite complète verte avant l'ajout du code d'erreur, puis 62 tests d'import après. NON TESTÉ : l'import complet réel.

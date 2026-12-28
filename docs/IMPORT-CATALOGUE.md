@@ -30,7 +30,7 @@ Wikidata (CC0) : titre français, titre original, première sortie, équipe, gen
 2. **Rien n'est écrasé ni supprimé.** Une correction faite dans la console reste, un lien retiré ne revient pas. Exception : une œuvre **effacée définitivement** revient au prochain import ; pour l'éviter, mettre `-` dans la colonne `wikidata`.
 3. **Deux homonymes restent deux fiches**, sauf même année de naissance : la console sait réunir, pas séparer.
 4. **Un résumé de Wikipédia cite toujours son article et sa licence**, « texte modifié » s'il l'est. Entièrement réécrit : cocher la case dans la fiche, la mention part (refusé si le texte est encore celui de l'article).
-5. Une requête à la fois, contact dans l'en-tête, attente demandée respectée. Quota atteint : arrêt propre, relancer plus tard. Un seul import à la fois.
+5. Une requête à la fois, contact dans l'en-tête, attente demandée respectée. Quota atteint : arrêt propre, relancer plus tard. Recherche refusée ou surchargée : les œuvres déjà reconnues entrent, les autres sont notées « à relancer ». Un seul import à la fois.
 6. Le service `import` lit des sites tiers : il ne reçoit ni `JWT_SECRET`, ni les mots de passe des deux autres rôles. Il garde le compte propriétaire de la base : un rôle plus étroit est à prévoir au lot I.
 
 ## La liste

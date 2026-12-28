@@ -59,6 +59,9 @@ class FauxWikimedia:
         self.recus: list[httpx.Request] = []
         # Réponses à servir avant les vraies : pannes, quotas.
         self.pannes: list[httpx.Response] = []
+        # Refus rendu à toute recherche dont le texte contient la clé : statut, ou code
+        # d'erreur dans une réponse 200.
+        self.recherches_refusees: dict[str, int | str] = {}
 
     def ajouter(self, e: dict, **textes: str) -> dict:
         self.entites[e["id"]] = e
@@ -79,6 +82,12 @@ class FauxWikimedia:
         if self.pannes:
             return self.pannes.pop(0)
         p = dict(requete.url.params)
+        cherche = p.get("search") or p.get("srsearch") or ""
+        for cle, refus in self.recherches_refusees.items():
+            if cherche and cle in cherche:
+                if isinstance(refus, int):
+                    return httpx.Response(refus)
+                return httpx.Response(200, json={"error": {"code": refus}})
         langue = requete.url.host.split(".")[0]
         if p["action"] == "wbgetentities":
             ids = p["ids"].split("|")

@@ -38,7 +38,7 @@ film	1985	Ran	Akira Kurosawa
 film	2001	I Am Sam	Jessie Nelson		
 film	2017	Only the Brave	Joseph Kosinski		
 film	2010	Blue Valentine	Derek Cianfrance		
-film	1974	Scenes from a Marriage	Ingmar Bergman		
+serie	1973	Scenes from a Marriage	Ingmar Bergman	Q901217	Notion : film 1974 (version cinéma de la mini-série)
 film	2021	The Worst Person in the World	Joachim Trier		
 film	2017	A Ghost Story	David Lowery		
 film	1998	What Dreams May Come	Vincent Ward		
@@ -101,7 +101,7 @@ film	2013	Enemy	Denis Villeneuve
 film	2011	The Tree of Life	Terrence Malick		
 serie	1997	Daria	Glenn Eichler;Susie Lewis		
 serie	2007	Gossip Girl	Josh Schwartz;Stephanie Savage		
-serie	1989	Dragon Ball Z	Akira Toriyama;Daisuke Nishio		
+serie	1989	Dragon Ball Z	Akira Toriyama;Daisuke Nishio	Q477916	
 serie	2014	The 100	Jason Rothenberg		
 serie	2003	Arrested Development	Mitchell Hurwitz		
 serie	1999	One Piece	Eiichiro Oda;Kōnosuke Uda;Munehisa Sakai		
@@ -115,7 +115,7 @@ serie	2018	Succession	Jesse Armstrong
 serie	2005	Avatar: The Last Airbender	Michael Dante DiMartino;Bryan Konietzko		
 serie	1967	The Prisoner	Patrick McGoohan;George Markstein		
 serie	2002	Firefly	Joss Whedon		
-serie	2011	Hunter × Hunter	Yoshihiro Togashi;Hiroshi Kōjina		
+serie	2011	Hunter × Hunter	Yoshihiro Togashi;Hiroshi Kōjina	Q70209136	
 serie	2006	The IT Crowd	Graham Linehan		
 serie	1959	The Twilight Zone	Rod Serling		
 serie	1992	Batman: The Animated Series	Bruce Timm;Paul Dini;Eric Radomski		
@@ -134,7 +134,7 @@ serie	2017	The Handmaid's Tale	Bruce Miller
 serie	2007	Californication	Tom Kapinos		
 serie	2005	Prison Break	Paul Scheuring		
 serie	2007	Skins	Jamie Brittain;Bryan Elsley		
-serie	2006	Death Note	Tsugumi Ohba;Tetsurō Araki		
+serie	2006	Death Note	Tsugumi Ohba;Tetsurō Araki	Q718624	
 serie	2010	Downton Abbey	Julian Fellowes		
 serie	2009	Parks and Recreation	Greg Daniels;Michael Schur		
 serie	2011	Shameless	John Wells;Paul Abbott		Notion : date 2010
@@ -168,7 +168,7 @@ serie	2013	Vikings	Michael Hirst
 serie	2013	Utopia	Dennis Kelly		Notion : date 2016
 serie	2015	Mr. Robot	Sam Esmail		
 serie	2016	Stranger Things	Matt Duffer;Ross Duffer;Duffer Brothers		
-serie	1998	Cowboy Bebop	Shinichirō Watanabe		
+serie	1998	Cowboy Bebop	Shinichirō Watanabe	Q101244908	
 serie	2004	House	David Shore		
 serie	2014	Fargo	Noah Hawley		
 serie	2002	The Shield	Shawn Ryan		
@@ -183,9 +183,9 @@ serie	1997	Oz	Tom Fontana
 serie	1997	South Park	Trey Parker;Matt Stone		
 serie	2000	Malcolm in the Middle	Linwood Boomer		
 serie	2005	How I Met Your Mother	Carter Bays;Craig Thomas		
-serie	2005	Doctor Who	Russell T Davies		
+serie	2005	Doctor Who	Russell T Davies	Q39243484	
 serie	2011	Black Mirror	Charlie Brooker		
-serie	2005	The Office	Greg Daniels		
+serie	2005	The Office	Greg Daniels	Q23831	
 serie	2010	The Walking Dead	Frank Darabont		
 serie	2010	Sherlock	Mark Gatiss;Steven Moffat		
 serie	2004	Lost	Damon Lindelof;J. J. Abrams;Jeffrey Lieber		
@@ -208,7 +208,7 @@ book	1855	Leaves of Grass	Walt Whitman		Notion : date 1891
 book	-19	Énéide	Virgile		
 book		Ramayana	Valmiki		
 book	1884	Adventures of Huckleberry Finn	Mark Twain		
-book		Les Mille et Une Nuits			Notion : date 1704
+book		Les Mille et Une Nuits		Q8258	Notion : date 1704
 book		Nouvelles	Anton Tchekhov		Notion : date 1993 (recueil)
 book	1886	La Mort d'Ivan Ilitch	Léon Tolstoï		
 book	1877	Anna Karénine	Léon Tolstoï		
@@ -228,13 +228,13 @@ book	1258	Masnavi	Djalâl ad-Dîn Rûmî;Rumi
 book	8	Métamorphoses	Ovide		Notion : date 1471
 book	1955	Pedro Páramo	Juan Rulfo		
 book	1534	Gargantua	François Rabelais		
-book	1913	À la recherche du temps perdu	Marcel Proust		Notion : date 1927
+book	1913	À la recherche du temps perdu	Marcel Proust	Q464928	Notion : date 1927
 book	1856	Histoires extraordinaires	Edgar Allan Poe		Notion : date 1845
 book	1982	Le Livre de l'intranquillité	Fernando Pessoa		
 book	1949	Nineteen Eighty-Four	George Orwell		
 book		Saga de Njáll le Brûlé			
 book	1955	Lolita	Vladimir Nabokov		
-book	1930	Der Mann ohne Eigenschaften	Robert Musil		
+book	1930	Der Mann ohne Eigenschaften	Robert Musil	Q1195668	
 book	1008	Le Dit du Genji	Murasaki Shikibu		Notion : auteur Yoshitaka Amano
 book	1987	Beloved	Toni Morrison		
 book	1580	Essais	Michel de Montaigne		Notion : date 1595
@@ -242,7 +242,7 @@ book	1851	Moby-Dick	Herman Melville
 book	1924	Der Zauberberg	Thomas Mann		
 book	1901	Buddenbrooks	Thomas Mann		
 book		Mahabharata	Vyasa		Notion : date 2001, auteur Jean-Claude Carrière (adaptation)
-book	1959	Children of Gebelawi	Naguib Mahfouz		
+book	1959	Children of Gebelawi	Naguib Mahfouz	Q2275911	
 book	1918	Diary of a Madman	Lu Xun		
 book	1945	Fifi Brindacier	Astrid Lindgren		
 book	1962	The Golden Notebook	Doris Lessing		
@@ -298,7 +298,7 @@ book	1835	Contes d'Andersen	Hans Christian Andersen
 book	1813	Pride and Prejudice	Jane Austen		
 book	1958	Things Fall Apart	Chinua Achebe		
 book	1605	Don Quichotte	Miguel de Cervantes		Notion : date 1615
-album	1978	Here, My Dear	Marvin Gaye		
+album	1978	Here, My Dear	Marvin Gaye	Q914440	
 album	2006	Continuum	John Mayer		
 album	2011	Born This Way	Lady Gaga		
 album	1996	Sheryl Crow	Sheryl Crow		
@@ -411,7 +411,7 @@ doc_film	1996	Weed	Doug Wolens
 doc_film	2006	The U.S. vs. John Lennon	David Leaf		
 doc_film	2007	Beyond Belief	Beth Murphy		
 doc_film	2005	The Gits	Kerri O'Kane		
-doc_film	2009	Don't You Forget About Me	Matt Austin Sadowski		
+doc_film	2009	Don't You Forget About Me	Matt Austin Sadowski	Q5292079	
 doc_film	2005	Reel Paradise	Steve James		
 doc_film	2002	Cinemania	Angela Christlieb		
 doc_film	2010	My Trip to Al-Qaeda	Alex Gibney		
@@ -429,7 +429,7 @@ doc_film	1997	4 Little Girls	Spike Lee
 doc_film	2004	Fahrenheit 9/11	Michael Moore		
 doc_film	2009	Capitalism: A Love Story	Michael Moore		
 doc_film	2010	Inside Job	Charles Ferguson		
-doc_film	2003	February One: The Story of the Greensboro Four	Rebecca Cerese;Daniel Blake Smith		
+doc_film	2003	February One: The Story of the Greensboro Four	Rebecca Cerese;Daniel Blake Smith	Q5439860	
 doc_film	2000	Scottsboro: An American Tragedy	Daniel Anker;Barak Goodman		
 doc_film	2006	Shut Up & Sing	Barbara Kopple;Cecilia Peck		
 doc_film	2003	The Wild Parrots of Telegraph Hill	Judy Irving		

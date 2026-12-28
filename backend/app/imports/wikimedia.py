@@ -33,6 +33,8 @@ UTILES = frozenset(
 VIE = frozenset(("P569", "P570"))
 # Au-delà, on s'arrête proprement plutôt que d'attendre des heures.
 ATTENTE_MAX = 90
+# Refus qui passent en attendant. Le dernier : le moteur de recherche est surchargé.
+PASSAGERES = ("maxlag", "ratelimited", "cirrussearch-too-busy-error")
 
 
 class QuotaAtteint(Exception):
@@ -106,7 +108,7 @@ class Wikimedia:
                     erreur = corps.get("error")
                     if not erreur:
                         return corps
-                    if erreur.get("code") not in ("maxlag", "ratelimited"):
+                    if erreur.get("code") not in PASSAGERES:
                         raise ApiIndisponible(f"refus « {erreur.get('code')} »")
                     dernier = erreur["code"]
                     if dernier == "maxlag":

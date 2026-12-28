@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import csv
 from collections.abc import AsyncGenerator
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -114,7 +115,7 @@ async def _un(session: AsyncSession, sql: str, **p):
 def test_la_liste_est_lisible() -> None:
     lignes = r.lire_liste()
     par_type = {t: sum(x.type == t for x in lignes) for t in r.PROPRIETES}
-    assert par_type == {"film": 196, "serie": 104, "book": 99, "album": 100}
+    assert par_type == {"film": 195, "serie": 105, "book": 99, "album": 100}
     assert sum(x.documentaire for x in lignes) == 100
     cles = {(x.type, x.documentaire, x.annee, r.cle(x.titre)) for x in lignes}
     assert len(cles) == len(lignes)
@@ -453,6 +454,7 @@ async def test_pannes_passageres(faux: FauxWikimedia) -> None:
         httpx.Response(503),
         httpx.Response(429, headers={"retry-after": "1"}),
         httpx.Response(200, json={"error": {"code": "maxlag"}}),
+        httpx.Response(200, json={"error": {"code": "cirrussearch-too-busy-error"}}),
     ]
     (s,) = await importer(faux, ligne(), essai=True)
     assert s.statut == "importée"
@@ -476,6 +478,56 @@ async def test_arret_propre(
     assert s.statut == ""
     x = await _un(session, "SELECT status, error_code, finished_at FROM import_run")
     assert (x.status, x.error_code) == ("failed", code) and x.finished_at
+
+
+@pytest.mark.parametrize(
+    ("refus", "cherches"), [(429, 1), (400, 2), ("cirrussearch-too-busy-error", 2)]
+)
+async def test_recherche_refusee(
+    faux: FauxWikimedia, refus: int | str, cherches: int
+) -> None:
+    """La recherche a ses limites : les œuvres déjà reconnues entrent quand même."""
+    faux.ajouter(film(), fr=RESUME)
+    faux.recherches_refusees = {"Test F1 Inconnu": refus}
+    inconnus = [ligne(f"Test F1 Inconnu {n}") for n in "ABC"]
+    *refuses, s = await importer(faux, *inconnus, ligne())
+    assert s.statut == "importée"
+    assert all("à relancer" in x.detail for x in refuses)
+    textes = {q.url.params.get("search") for q in faux.recus} - {None}
+    assert len(textes) == cherches
+
+
+async def test_un_seul_titre_refuse(faux: FauxWikimedia) -> None:
+    faux.ajouter(film(), fr=RESUME)
+    faux.recherches_refusees = {"Test F1 Inconnu A": 400}
+    a, b = await importer(
+        faux, ligne("Test F1 Inconnu A"), ligne("Test F1 Phar"), essai=True
+    )
+    assert "à relancer" in a.detail
+    assert b.statut == "à vérifier" and "Q9000100" in b.detail
+
+
+async def test_relance_apres_un_choix_a_la_main(
+    faux: FauxWikimedia, tmp_path: Path
+) -> None:
+    """Trancher une ligne ne fait pas redemander les titres de toutes les autres."""
+    faux.ajouter(film())
+    faux.ajouter(film("Q9000101", "Test F1 Digue"))
+    deux = [ligne(), ligne("Test F1 Digue")]
+    await importer(faux, *deux, essai=True, cache=tmp_path)
+    faux.recus.clear()
+    deux[0] = replace(deux[0], wikidata="Q9000100")
+    await importer(faux, *deux, essai=True, cache=tmp_path)
+    assert not [q for q in faux.recus if q.url.params.get("prop") == "pageprops"]
+
+
+async def test_annee_de_la_liste(faux: FauxWikimedia, client: AsyncClient) -> None:
+    """Ligne tranchée à la main : une date fausse chez Wikidata ne passe pas."""
+    faux.ajouter(film(P577=[jour("+1970-01-01", 9)]), fr=RESUME)
+    (s,) = await importer(faux, replace(ligne(), wikidata="Q9000100"))
+    assert s.statut == "importée"
+    v = (await client.get("/works/test-f1-phare")).json()
+    assert (v["release_date"], v["date_precision"]) == ("2010-01-01", "year")
 
 
 async def test_politesse(faux: FauxWikimedia) -> None:

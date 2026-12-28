@@ -172,7 +172,9 @@ async def _nommer(api: Wikimedia, ids: Iterable[str], d: Donnees) -> None:
 async def rapprocher(api: Wikimedia, suivis: list[Suivi], d: Donnees) -> None:
     libres = [s for s in suivis if not s.ligne.wikidata]
     for langue in ("en", "fr"):
-        titres = [t for s in libres for t in _variantes(s.ligne)[langue]]
+        # Toutes les lignes, même déjà tranchées : les lots restent les mêmes d'une
+        # relance à l'autre, et se relisent sur le disque.
+        titres = [t for s in suivis for t in _variantes(s.ligne)[langue]]
         trouves = await api.par_titres(langue, titres)
         for s in libres:
             s.par_titre |= {
@@ -182,8 +184,7 @@ async def rapprocher(api: Wikimedia, suivis: list[Suivi], d: Donnees) -> None:
     await _juger(api, suivis, d)
     restants = [s for s in libres if not s.qid and not any(a.sur for a in s.avis)]
     print(f"  {len(restants)} à chercher autrement", flush=True)
-    for s in restants:
-        s.autres = await api.chercher(s.ligne.titre, " ".join(s.ligne.createurs[:1]))
+    non_cherches = await _chercher(api, restants)
     if restants:
         await _juger(api, restants, d)
     for s in suivis:
@@ -200,7 +201,30 @@ async def rapprocher(api: Wikimedia, suivis: list[Suivi], d: Donnees) -> None:
             )
         else:
             detail = "rien trouvé"
+        if s.ligne.titre in non_cherches:
+            detail = f"recherche refusée par l'API, à relancer ; {detail}"
         s.finir(A_VERIFIER, detail)
+
+
+async def _chercher(api: Wikimedia, restants: list[Suivi]) -> set[str]:
+    """Rend les titres non cherchés. La recherche a ses propres limites : un refus ne
+    doit pas retenir les centaines d'œuvres déjà reconnues."""
+    refus = 0
+    faits = set()
+    for n, s in enumerate(restants, 1):
+        print(f"  recherche {n}/{len(restants)} : {s.ligne.titre}", flush=True)
+        try:
+            s.autres = await api.chercher(
+                s.ligne.titre, " ".join(s.ligne.createurs[:1])
+            )
+            faits.add(s.ligne.titre)
+        except (QuotaAtteint, ApiIndisponible) as e:
+            print(f"  recherche refusée : {e}", flush=True)
+            refus += 1
+            # Un titre peut déplaire à lui seul ; deux refus, c'est la recherche.
+            if isinstance(e, QuotaAtteint) or refus == 2:
+                break
+    return {s.ligne.titre for s in restants} - faits
 
 
 async def completer(

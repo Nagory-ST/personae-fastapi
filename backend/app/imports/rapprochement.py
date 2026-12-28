@@ -222,12 +222,11 @@ def premiere(lues: list[DateLue]) -> DateLue | None:
 
 
 def date_retenue(ligne: Ligne, entite: dict) -> DateLue | None:
-    """La première sortie qui concorde avec la liste : une date isolée et fausse chez
-    Wikidata ne doit pas l'emporter sur celle qui a servi à reconnaître l'œuvre."""
+    """La première sortie qui concorde avec la liste, sinon rien : l'année de la liste,
+    vérifiée à la main, l'emporte sur une date fausse chez Wikidata."""
     lues = dates_oeuvre(entite, ligne.type)
     if ligne.annee is not None:
-        proches = [d for d in lues if abs(d.annee - ligne.annee) <= _marge(ligne)]
-        lues = proches or lues
+        lues = [d for d in lues if abs(d.annee - ligne.annee) <= _marge(ligne)]
     return premiere(lues)
 
 
