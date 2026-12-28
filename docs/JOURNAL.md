@@ -339,3 +339,10 @@
 - L'année de la liste, vérifiée à la main, l'emporte sur une date fausse de Wikidata (« Here, My Dear » : 1970 au lieu de 1978).
 - 14 lignes tranchées avec les vraies réponses ; « Scenes from a Marriage » devient la mini-série de 1973 (seule fiche avec article). « Doctor Who » 2005 (Q39243484) : choisi sur la description, fiche NON TESTÉE.
 - Niveau d'audit : Léger, sans auditeur. Tests : suite complète verte avant l'ajout du code d'erreur, puis 62 tests d'import après. NON TESTÉ : l'import complet réel.
+
+## 28/12 (soir) — Import réel réussi, lot V (visuels) ouvert
+- Import complet sur le PC de Kévin : **466 importées, 17 déjà au catalogue, 16 à vérifier** (surtout des documentaires sans fiche Wikidata). 513 œuvres en tout, 509 avec résumé. « Doctor Who » 2005 est entré sans genre, résumé ni équipe : à compléter dans la console.
+- Constat sur le vrai catalogue : 21 genres sur 31 n'avaient ni couleur ni motif ; les albums et les 89 documentaires partageaient une couverture.
+- Décision de Kévin : images libres et jaquettes maison ; les quatre chantiers visuels. Plan : `docs/VISUELS.md`.
+- **Piège transverse : un composant réglé sur le jeu de démonstration se juge sur les vraies données** → rejouer les réponses gardées dans `import/cache` donne le catalogue réel sur le banc.
+- Tests : 77 (images et import) ; point d'entrée passé sur la base réelle avec un faux réseau. NON TESTÉ : l'inventaire contre le vrai Commons.

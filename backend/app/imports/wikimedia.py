@@ -72,8 +72,13 @@ class Wikimedia:
     async def __aexit__(self, *_) -> None:
         await self._http.aclose()
 
-    async def lire(self, url: str, garder: bool = True, **params: str | int) -> dict:
-        """``garder=False`` : ne rien écrire sur le disque."""
+    async def lire(
+        self, url: str, garder: bool = True, brut: bool = False, **params: str | int
+    ) -> dict:
+        """``garder=False`` : ne rien écrire sur le disque. ``brut`` : ne rien retirer,
+        donc jamais avec ``garder``."""
+        if brut and garder:
+            raise ValueError("une réponse brute ne s'écrit pas")
         envoi = {
             "format": "json",
             "formatversion": 2,
@@ -85,7 +90,9 @@ class Wikimedia:
         fichier = self._cache / f"{cle}.json" if self._cache and garder else None
         if fichier and fichier.exists():
             return json.loads(fichier.read_text(encoding="utf-8"))
-        corps = _alleger(await self._demander(url, envoi), garder)
+        corps = await self._demander(url, envoi)
+        if not brut:
+            corps = _alleger(corps, garder)
         if fichier:
             # Écrit à côté puis renommé : une coupure ne laisse pas un fichier tronqué.
             provisoire = fichier.with_suffix(".tmp")
@@ -133,13 +140,32 @@ class Wikimedia:
         raise ApiIndisponible(dernier)
 
     async def _telecharger(self, url: str, envoi: dict):
-        async with self._http.stream("GET", url, params=envoi) as r:
+        async with self._http.stream("GET", url, params=envoi or None) as r:
             recu = bytearray()
             async for bloc in r.aiter_bytes():
                 recu += bloc
                 if len(recu) > REPONSE_MAX:
                     raise ApiIndisponible("réponse démesurée")
             return r.status_code, r.headers, bytes(recu)
+
+    async def image(self, url: str) -> bytes:
+        """Un fichier de Commons, et de nulle part ailleurs."""
+        if not url.startswith("https://upload.wikimedia.org/"):
+            raise ApiIndisponible("adresse inattendue")
+        for essai in range(3):
+            try:
+                statut, _, octets = await self._telecharger(url, {})
+            except httpx.HTTPError as e:
+                raise ApiIndisponible(type(e).__name__) from None
+            await asyncio.sleep(self._pause * 2)
+            if statut == 200:
+                return octets
+            if statut != 429:
+                break
+            await asyncio.sleep(30 * (essai + 1) if self._pause else 0)
+        if statut == 429:
+            raise QuotaAtteint("trop d'images demandées")
+        raise ApiIndisponible(f"HTTP {statut}")
 
     # --- Ce que l'import demande ------------------------------------------------------
 

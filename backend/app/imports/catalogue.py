@@ -637,13 +637,13 @@ async def _cloturer(fabrique, cycle: uuid.UUID, suivis: list[Suivi], code) -> No
         await session.commit()
 
 
-def rapport(suivis: list[Suivi], chemin: Path) -> None:
+def cellule(v) -> str:
     """Un tableur ne doit pas prendre un titre pour une formule."""
+    v = str(v if v is not None else "")
+    return f"'{v}" if v[:1] in ("=", "+", "-", "@", "\t") else v
 
-    def cellule(v) -> str:
-        v = str(v if v is not None else "")
-        return f"'{v}" if v[:1] in ("=", "+", "-", "@", "\t") else v
 
+def rapport(suivis: list[Suivi], chemin: Path) -> None:
     with chemin.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
         w.writerow(
