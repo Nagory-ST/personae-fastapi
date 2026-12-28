@@ -33,6 +33,13 @@ const NAVIGATION = [
       { href: '/corbeille', nom: 'Corbeille' },
     ],
   },
+  {
+    groupe: 'Communauté',
+    liens: [
+      { href: '/comptes', nom: 'Comptes' },
+      { href: '/avis', nom: 'Avis' },
+    ],
+  },
   { groupe: 'Sécurité', liens: [{ href: '/', nom: 'Journal' }] },
 ]
 
@@ -59,6 +66,11 @@ export function Garde({ children }: { children: React.ReactNode }) {
     window.addEventListener(SESSION_FINIE, lire)
     return () => window.removeEventListener(SESSION_FINIE, lire)
   }, [lire])
+
+  // Au téléphone, le menu défile : la page ouverte doit s'y voir.
+  useEffect(() => {
+    document.querySelector('nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  }, [chemin, gardee])
 
   async function sortir() {
     try {

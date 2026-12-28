@@ -508,7 +508,7 @@ async def empreinte(session: AsyncSession) -> str:
             # Lot P : réglages, goûts et visibilité font partie de l'état. Un test
             # qui les modifie sans les remettre change l'empreinte — c'est voulu.
             "SELECT id, email, pseudo, password_hash, display_name, bio, visibilite,"
-            " banniere_genre, is_active, reglages::text, gouts::text, avatar, avatar_version, banniere_version"
+            " banniere_genre, is_active, formule, reglages::text, gouts::text, avatar, avatar_version, banniere_version"
             " FROM app_user ORDER BY id",
         ),
         # Lot U : une photo importée par un test et non retirée change l'empreinte.

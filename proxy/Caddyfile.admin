@@ -24,6 +24,13 @@
 
 	log {
 		output stdout
-		format console
+		# Sans ce qui suit le « ? » : une recherche peut contenir un nom.
+		format filter {
+			wrap console
+			fields {
+				request>uri regexp "\?.*" ""
+				request>headers>Referer delete
+			}
+		}
 	}
 }

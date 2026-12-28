@@ -80,7 +80,7 @@ puis « En cours d'examen » ; statuts `en_vote`, `a_decider`, `ajoutee`, `refus
 
 - **Trois comptes, deux logiques** (précisé par Kévin le 23/12) : **Prime** = abonnement le plus haut des membres classiques ;
   **Créateur** = personne ou groupe **référencé dans l'application** pour ce qu'il crée (musique, vidéo, documentaire…). Ce n'est pas un palier sous Prime.
-- **Formule** : `app_user.formule` (`gratuite` / `prime` / `createur`), vérifiée côté serveur, changée seulement depuis l'admin et journalisée.
+- **Formule** : `app_user.formule` (`gratuite` / `prime` ; « créateur » est à part, voir le lot CR), vérifiée côté serveur, changée seulement depuis l'admin et journalisée.
   **Aucun paiement** ici : la bêta est gratuite, l'encaissement attend la société. Une formule perdue ne retire pas les propositions en cours.
 - **Données** : `proposition` (type, titre, année, personne, lien, motif 280 caractères, auteur, statut, œuvre créée) et `proposition_vote` (clé unique compte + proposition).
 - **Doublons** : contrôle sur titre normalisé + type + année, contre le catalogue (corbeille comprise, sans la révéler) et les propositions ouvertes.
@@ -93,18 +93,59 @@ puis « En cours d'examen » ; statuts `en_vote`, `a_decider`, `ajoutee`, `refus
   auteur privé jamais nommé, sur toutes les routes ; l'API publique ne peut pas écrire `formule`.
 - **Accès** : page sous Explorer, et depuis une recherche sans résultat. Le menu validé (Accueil, Explorer, Ma collection) ne change pas.
 
-**Ordre :** AD1 → AD2 → AD3 → **CR** → **PR** → AD4 → AD5. PR vient après AD3, qui apporte la fiche d'un compte et donc sa formule.
+**Ordre :** voir « Rôle de la console » (28/12). PR vient après AD3 et CR : le droit de proposer est `prime` OU créateur validé.
 Cet ajout est postérieur à l'audit du plan : **à faire auditer avant de coder les lots CR et PR**.
 - **Conflit d'intérêts** : un créateur peut proposer sa propre œuvre ; c'est déclaré, affiché publiquement et signalé dans l'admin ; il ne vote pas pour elle (contrôle serveur).
   Son lien officiel (site, chaîne) remplace alors Wikidata ; ce domaine libre s'affiche comme lien externe `nofollow`, jamais ouvert par le serveur.
 
-## Créateurs référencés — lot CR (à cadrer, avant PR)
+## Créateurs référencés — lot CR (plan audité le 28/12)
 - `fiche_createur` : compte (unique), domaines, lien officiel, `person_id` (sa fiche dans le catalogue, donc ses œuvres), vérifiée par / le.
-- **Vérification d'identité par un admin avant tout référencement** : sinon n'importe qui se fait passer pour un artiste. Journalisée, révocable.
+- **Vérification d'identité par les deux fondateurs avant tout référencement** : sinon n'importe qui se fait passer pour un artiste. Journalisée, révocable.
 - Une page de créateur est publique par nature, alors que les profils sont privés par défaut : consentement explicite, et le profil personnel (avis, collection) garde sa propre visibilité.
 - **Catalogue** : « documentaire » existe comme genre ; **« vidéo » n'existe pas** : nouveau type d'œuvre (valeur en base, onglet Explorer, jaquette, badges).
 - Personae référence et renvoie vers l'œuvre ; **aucun hébergement** de musique ou de vidéo (droits, coût, statut d'hébergeur).
-- **À trancher :** page publique de créateur dès la bêta ou après ; créateur payant ou non ; type « vidéo ».
+
+**Décisions de Kévin (28/12) :** page publique **dès la bêta**, en version simple ; compte Créateur **gratuit**, accordé
+seulement quand **les deux fondateurs** l'ont validé ; **badge Créateur** ; type d'œuvre **« Vidéo »** accepté.
+
+**Plan du lot CR, après audit (28/12, GO SOUS CONDITIONS ; les 3 bloquants sont intégrés ici) :**
+- **Créateur n'est pas une formule.** `app_user.formule` vaut `gratuite` ou `prime` ; un créateur garde la sienne. Est créateur un
+  compte dont la `fiche_createur` est validée.
+- **Fondateur = attribut** `admin_account.fondateur`, posé en ligne de commande et journalisé. « Deux comptes admin » ne suffirait pas :
+  une seule personne peut en ouvrir deux. Il faut l'accord de **deux fondateurs distincts et actifs**, vérifiés dans la transaction du second accord.
+  Limite de confiance : qui a accès au serveur peut créer un fondateur.
+- **Un accord porte sur l'empreinte de la fiche lue**, pris sous verrou. **Tout** champ public modifié (nom, lien, texte, œuvres rattachées) remet les
+  accords à zéro ; la version déjà validée reste en ligne jusqu'au nouvel accord. `person_id` ne se règle que depuis la console, est unique, et peut être vide.
+- **Refuser ou révoquer : un seul fondateur suffit**, avec un motif montré au membre et un recours. Effet immédiat.
+- **Fondateur désactivé** : son accord ne compte plus sur une demande en attente ; une fiche déjà validée le reste, avec une alerte.
+- **États montrés au membre** : demandée, en attente du second accord, validée, refusée (motif), révoquée (motif).
+- **Preuve** : code aléatoire propre à la fiche, qui expire et change avec le lien, affiché par le membre sur sa page officielle. Il prouve le contrôle du lien,
+  pas que c'est le bon : le fondateur part d'une source indépendante. Nouveau contrôle possible à tout moment. Le serveur n'ouvre jamais le lien.
+- **Lien** : `https` seulement, sans identifiants, domaine réel affiché, `rel="nofollow noopener noreferrer"`.
+- **Page publique** : nom, badge, texte court, lien, œuvres visibles du catalogue. Jamais le pseudo, l'identifiant du compte ni un lien vers le profil.
+- **Fusion et suppression d'une personne** (AD2b) : la fusion déplace la fiche créateur, et refuse si les deux en ont une ; la suppression refuse une personne liée.
+- **Groupe** : un seul compte représentant.
+- **Compte désactivé ou supprimé** : page en 404, badge masqué, droit de proposer suspendu (à couvrir par l'oracle « désactivé = supprimé »).
+- **Accord du membre** : case séparée, horodatée (`user_consent`, donc `policy_version` du lot H) ; la retirer dépublie aussitôt. Durée de conservation des demandes : lot D.
+- **Signalement** : `report` doit pouvoir viser une page de créateur et une proposition. Bloquant avant l'ouverture, comme pour PR.
+- **Droits de base** : l'API publique n'écrit ni le statut, ni les accords.
+
+**Type « Vidéo »** (`video`), par migration (une base réelle ne passe pas par le jeu de test), `is_enabled = false` jusqu'à ce que tout soit prêt :
+- limite : vidéo = publiée d'abord en ligne ; film = sortie en salle, télévision ou plateforme. Un documentaire garde son genre, quel que soit le type ;
+- durée en minutes, arrondie, 1 au minimum ; lien officiel contrôlé comme celui du créateur ; aucun hébergement, aucun lecteur intégré ;
+- à toucher : `admin/oeuvres.py` (`ATTRIBUTS`, `Literal`), rôles de crédit, `FormulaireOeuvre`, `TYPES`, `Jaquette` (deux copies), `Icon`, Explorer, Collection,
+  menu, `statuts.ts`, Classement et jetons `--domaine-*`, `schemas/social.py` (4 domaines de goûts au maximum), `badges.py` (56 → 64) et les tests où « 56 » est écrit en dur, `check_integrity`.
+
+**À trancher par Kévin avant de coder CR** (recommandation entre parenthèses) :
+1. Un fondateur peut-il être créateur ? (oui, si les deux l'approuvent, comme pour les autres ; la console l'affiche clairement)
+2. Associé absent longtemps : que devient une demande ? (elle attend, le membre est prévenu)
+3. Un créateur peut-il noter ses propres œuvres ? (non)
+4. Badge Créateur sur les avis d'un compte au profil privé ? (non, il révélerait qui il est)
+5. Les 8 badges à gagner du domaine Vidéo : tout de suite ou plus tard ? (plus tard)
+
+**Précisions pour le lot PR, après audit :** plafond de 3 propositions compté sous verrou, plus un quota par mois ; « en cours d'examen » calculé à la lecture, sans
+tâche planifiée ; un doublon avec une œuvre à la corbeille n'est dit qu'à l'admin ; « un membre » et « c'est mon œuvre » jamais affichés ensemble ; compte désactivé ou
+créateur révoqué : ses propositions en cours sont retirées ; liens vidéo : règle propre, Wikidata et MusicBrainz n'en couvrent presque aucune.
 
 ## Lot AD1 — livré le 23/12
 Connexion (mot de passe + OTP), activation par QR code, codes de secours, sessions, journal (20 dernières actions), lien « Console », rôles PostgreSQL,
@@ -123,8 +164,7 @@ service `migrate`, réseaux Docker séparés. Les deux retraits d'image modéré
 actions groupées limitées à la corbeille. **Limite connue :** le bouton Précédent du navigateur quitte une fiche sans prévenir.
 ## Rôle de la console (28/12, demande de Kévin)
 « Gérer l'ensemble des évolutions et le bon fonctionnement de l'application. » Conséquences :
-- **Ordre changé** : AD3 → **AD4 → AD5** → CR → PR. Le pilotage passe avant les créateurs et les propositions, qui
-  attendent de toute façon trois réponses de Kévin et l'audit de leur plan.
+- **Ordre changé** : AD3 → **AD4 → AD5** → CR → PR. Le pilotage passe avant les créateurs et les propositions.
 - **AD4 (évolutions)** : suivi par lots prérempli avec `docs/PLAN-BETA.md`, tâches, notes et idées.
 - **AD5 (bon fonctionnement)** : tableau de bord avec l'état de chaque service, la version du schéma, les erreurs
   récentes sans donnée personnelle, la dernière purge et la dernière sauvegarde (à partir du lot I pour celle-ci).
@@ -140,3 +180,17 @@ actions groupées limitées à la corbeille. **Limite connue :** le bouton Préc
 - **Saisies simultanées** : une **empreinte** de ce que l'admin a lu, recalculée sous verrou avant d'écrire. Pas de
   colonne de version à tenir, et un changement venu d'un autre écran est vu aussi.
 - Une correction marque la personne (`attributes.corriges`) : l'import du lot F ne devra pas l'écraser.
+
+## Lot AD3 — livré le 28/12
+- **Comptes** : liste (pseudo, formule, état), fiche, désactiver et réactiver, formule Gratuite ou Prime, retrait d'une photo ou d'une bannière.
+  L'adresse e-mail est masquée ; l'afficher, ou chercher un compte par son adresse, est noté au journal. Elle ne passe jamais dans une URL.
+- **Avis** : liste et retrait avec motif. L'auteur voit le motif sur la fiche de l'œuvre et ne peut ni modifier, ni supprimer, ni republier
+  l'avis retiré (« Annuler » compris). Les avis d'un profil privé ne se listent pas ensemble.
+- **Journal** : filtres (qui, quoi, dates à l'heure de Paris), pages, lien vers la fiche. Un membre n'y est jamais nommé.
+- **Compte désactivé = compte supprimé aux yeux des autres** : prouvé par l'oracle de la corbeille sur toutes les routes publiques.
+- **Pas encore là** : effacement RGPD (lot D), signalements et contestation d'un retrait (lot E), e-mail au membre (lot C).
+- **Une action de modération porte sur ce qui a été LU** : empreinte de l'avis, version de l'image ; sinon 409.
+- **Limites assumées** : l'auteur d'un avis est affiché même si son profil est privé (l'avis est public sur la fiche de l'œuvre), donc la liste générale permet de les
+  recouper ; une session d'avant la désactivation revit si on réactive dans les 30 minutes (réinitialisation de mot de passe : lot C).
+- **Bloquant avant l'ouverture (lots C, D, E)** : motif et recours envoyés au membre dont le compte est désactivé ou l'image retirée ; effacement par
+  l'auteur du texte d'un avis retiré.

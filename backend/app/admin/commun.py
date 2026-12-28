@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import HTTPException, Path
 from pydantic import AfterValidator, BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.auth import Entree, texte_sain
@@ -64,11 +64,22 @@ def echapper(terme: str) -> str:
     return re.sub(r"([\\%_])", r"\\\1", terme)
 
 
-async def historique(session: AsyncSession, genre: str, cible) -> list[HistoriqueOut]:
+async def historique(
+    session: AsyncSession, genre: str, cible, *aussi
+) -> list[HistoriqueOut]:
+    """Les dix dernières actions sur `cible`, et celles que `aussi` y rattache."""
     r = await session.execute(
         select(AdminActionLog, AdminAccount.nom)
         .outerjoin(AdminAccount, AdminAccount.id == AdminActionLog.actor_id)
-        .where(AdminActionLog.target_type == genre, AdminActionLog.target_id == cible)
+        .where(
+            or_(
+                and_(
+                    AdminActionLog.target_type == genre,
+                    AdminActionLog.target_id == cible,
+                ),
+                *aussi,
+            )
+        )
         .order_by(AdminActionLog.created_at.desc(), AdminActionLog.id)
         .limit(10)
     )

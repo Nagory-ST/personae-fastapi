@@ -74,8 +74,11 @@ DROITS_ADMIN = [
     "SELECT, INSERT, UPDATE, DELETE ON admin_code_secours",
     "SELECT, INSERT, DELETE ON admin_essai",
     "SELECT, INSERT ON admin_action_log",
-    "SELECT (id, pseudo, avatar, avatar_version, banniere_version, lien_console) ON app_user",
-    "UPDATE (avatar, avatar_version, banniere_version, lien_console, updated_at) ON app_user",
+    # Ni mot de passe, ni biographie, ni réglages, ni goûts.
+    "SELECT (id, pseudo, display_name, email, is_active, visibilite, formule,"
+    " created_at, avatar, avatar_version, banniere_version, lien_console) ON app_user",
+    "UPDATE (avatar, avatar_version, banniere_version, lien_console, is_active,"
+    " formule, updated_at) ON app_user",
     "SELECT (user_id), DELETE ON avatar_image",
     "SELECT (user_id), DELETE ON banniere_image",
     # AD2 — catalogue
@@ -92,25 +95,29 @@ DROITS_ADMIN = [
     "SELECT, UPDATE (label, sort_order) ON genre",
     "SELECT, INSERT, DELETE, UPDATE (label, description, is_published, sort_order)"
     " ON theme",
-    # Des compteurs, jamais le contenu d'un avis.
-    "SELECT (id, work_id) ON review, collection_entry",
+    # Collections : de quoi compter, ni statut ni favoris. Avis : le contenu, public, pour le modérer (AD3).
+    "SELECT (id, user_id, work_id) ON collection_entry",
+    "SELECT, UPDATE (status, removal_reason, updated_at) ON review",
     "SELECT, DELETE, UPDATE (position) ON vitrine",
 ]
 
 
 def droits_app() -> list[str]:
-    tables = TABLES_APP_ECRITURE - {"app_user"}
-    # `lien_console` : lisible, jamais écrit par l'API publique.
+    tables = TABLES_APP_ECRITURE - {"app_user", "review"}
+    # Lisibles, jamais écrites par l'API publique.
     colonnes = ", ".join(
         c.name
         for c in Base.metadata.tables["app_user"].columns
-        if c.name != "lien_console"
+        if c.name not in ("lien_console", "formule")
     )
     return [
         "SELECT ON alembic_version",
         f"SELECT ON {', '.join(sorted(TABLES_APP_LECTURE))}",
         f"SELECT, INSERT, UPDATE, DELETE ON {', '.join(sorted(tables))}",
-        f"SELECT, DELETE, INSERT ({colonnes}), UPDATE ({colonnes}) ON app_user",
+        # Lever une sanction (compte désactivé, avis retiré) : la console seule.
+        "SELECT, INSERT, DELETE, UPDATE (rating, body, updated_at) ON review",
+        f"SELECT, DELETE, INSERT ({colonnes}),"
+        f" UPDATE ({colonnes.replace('is_active, ', '')}) ON app_user",
     ]
 
 

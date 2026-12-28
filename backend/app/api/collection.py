@@ -281,14 +281,16 @@ async def profil(
         await session.execute(
             select(func.count())
             .select_from(Follow)
-            .where(Follow.follower_id == user_id)
+            .join(AppUser, AppUser.id == Follow.followee_id)
+            .where(Follow.follower_id == user_id, AppUser.is_active.is_(True))
         )
     ).scalar_one()
     nb_abonnes = (
         await session.execute(
             select(func.count())
             .select_from(Follow)
-            .where(Follow.followee_id == user_id)
+            .join(AppUser, AppUser.id == Follow.follower_id)
+            .where(Follow.followee_id == user_id, AppUser.is_active.is_(True))
         )
     ).scalar_one()
 

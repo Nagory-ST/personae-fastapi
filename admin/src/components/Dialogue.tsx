@@ -106,3 +106,60 @@ export function MettreALaCorbeille({
     </Dialogue>
   )
 }
+
+/** Une action de modération : ce qu'elle fait, puis un motif obligatoire. */
+export function AvecMotif({
+  titre,
+  explication,
+  lecteur,
+  bouton,
+  danger = false,
+  onEnvoyer,
+  onFermer,
+}: {
+  titre: string
+  explication: string
+  /** Qui lira le motif : à dire AVANT de l'écrire. */
+  lecteur: string
+  bouton: string
+  danger?: boolean
+  onEnvoyer: (motif: string) => Promise<void>
+  onFermer: () => void
+}) {
+  const [motif, setMotif] = useState('')
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [enCours, setEnCours] = useState(false)
+  return (
+    <Dialogue titre={titre} onFermer={onFermer}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          setErreur(null)
+          setEnCours(true)
+          onEnvoyer(motif).catch((x: ErreurApi) => {
+            setErreur(x.message)
+            setEnCours(false)
+          })
+        }}
+      >
+        <p>{explication}</p>
+        <label className="champ">
+          <span>Motif</span>
+          <textarea required autoFocus rows={3} minLength={3} maxLength={500} value={motif} onChange={(e) => setMotif(e.target.value)} />
+          <small>{lecteur}</small>
+        </label>
+        <p role="alert" className="erreur">
+          {erreur}
+        </p>
+        <div className="actions">
+          <button type="button" className="bouton trait" onClick={onFermer}>
+            Annuler
+          </button>
+          <button className={danger ? 'bouton danger' : 'bouton plein'} disabled={enCours}>
+            {bouton}
+          </button>
+        </div>
+      </form>
+    </Dialogue>
+  )
+}

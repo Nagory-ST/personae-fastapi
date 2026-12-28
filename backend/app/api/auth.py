@@ -100,7 +100,7 @@ async def connexion(
     empreinte = utilisateur.password_hash if utilisateur else _EMPREINTE_FACTICE
     mot_de_passe_correct = verifier_mot_de_passe(donnees.mot_de_passe, empreinte)
 
-    if utilisateur is None or not mot_de_passe_correct or not utilisateur.is_active:
+    if utilisateur is None or not mot_de_passe_correct:
         limites.noter_echec(donnees.email)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -108,6 +108,12 @@ async def connexion(
         )
 
     limites.effacer(donnees.email)
+    if not utilisateur.is_active:
+        # Dit seulement à qui connaît le mot de passe : ce n'est pas une énumération.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Ce compte a été désactivé par l’équipe de Personae.",
+        )
     poser_cookie(response, creer_jeton(utilisateur.id, settings), settings)
     return utilisateur
 

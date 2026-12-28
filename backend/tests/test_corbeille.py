@@ -98,9 +98,9 @@ async def _adresses(s: AsyncSession) -> list[str]:
     return adresses
 
 
-async def _photo(adresses: list[str]) -> dict:
+async def _photo(adresses: list[str], comptes=COMPTES) -> dict:
     vues = {}
-    for compte in COMPTES:
+    for compte in comptes:
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test"
         ) as c:

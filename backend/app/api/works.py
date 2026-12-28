@@ -267,7 +267,7 @@ async def fiche(
     ).scalar_one_or_none()
 
     # État personnel : ce que l'utilisateur connecté a déjà dit de cette œuvre.
-    ma_note = mon_avis = mon_statut = None
+    ma_note = mon_avis = mon_avis_retire = mon_statut = None
     dans_vitrine = False
     vitrine_pleine = False
     if utilisateur is not None:
@@ -280,6 +280,8 @@ async def fiche(
         ).scalar_one_or_none()
         if propre is not None:
             ma_note, mon_avis = propre.rating, propre.body
+            if propre.status != notation.STATUT_COMPTABILISE:
+                mon_avis_retire = propre.removal_reason or "Motif non précisé."
         entree = (
             await session.execute(
                 select(CollectionEntry).where(
@@ -355,6 +357,7 @@ async def fiche(
         source=SourceOut.model_validate(source) if source else None,
         ma_note=ma_note,
         mon_avis=mon_avis,
+        mon_avis_retire=mon_avis_retire,
         mon_statut_collection=mon_statut,
         dans_ma_vitrine=dans_vitrine,
         vitrine_pleine=vitrine_pleine,

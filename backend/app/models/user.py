@@ -78,6 +78,13 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
         Boolean, nullable=False, server_default=text("false")
     )
 
+    # AD3 : abonnement. Changé seulement par la console (l'API publique n'a pas le
+    # droit d'écrire la colonne) ; aucun paiement ici. « Créateur » n'est PAS une
+    # formule : c'est un référencement validé par les deux fondateurs (lot CR).
+    formule: Mapped[str] = mapped_column(
+        String(10), nullable=False, server_default=text("'gratuite'")
+    )
+
     # --- Profil et personnalisation (lot P, 17/12/2026) ---------------------
     # Privé PAR DÉFAUT (décision de Kévin pour la bêta) : rendre son profil
     # public est un geste explicite, jamais un réglage subi.
@@ -131,6 +138,7 @@ class AppUser(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint(
             f"avatar IS NULL OR avatar IN ({AVATARS_SQL})", name="ck_app_user_avatar"
         ),
+        CheckConstraint("formule IN ('gratuite', 'prime')", name="ck_app_user_formule"),
         # Unicité insensible à la casse : « Kevin » et « kevin » sont le même
         # pseudo. Un index fonctionnel unique, pas une contrainte de colonne.
         Index("uq_app_user_email_lower", func.lower(email), unique=True),

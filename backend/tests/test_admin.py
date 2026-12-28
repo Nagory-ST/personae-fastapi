@@ -183,7 +183,7 @@ async def test_activation_puis_connexion(console: AsyncClient) -> None:
     assert (await console.get("/activation")).status_code == 401
     r = await console.post("/code", json={"code": await _code()})
     assert r.status_code == 200
-    actions = [a["action"] for a in (await console.get("/journal")).json()]
+    actions = [a["action"] for a in (await console.get("/journal")).json()["items"]]
     assert actions[:4] == ["connexion", "deconnexion", "compte_active", "compte_cree"]
 
 
@@ -251,7 +251,9 @@ async def test_code_de_secours(console: AsyncClient) -> None:
     saisie = code.lower().replace("-", " ")  # recopié à la main
     assert (await console.post("/code", json={"code": saisie})).status_code == 200
     assert (await console.get("/session")).json()["codes_secours_restants"] == 7
-    assert (await console.get("/journal")).json()[0]["action"] == "connexion_secours"
+    assert (await console.get("/journal")).json()["items"][0][
+        "action"
+    ] == "connexion_secours"
     await _mdp(console)
     assert (await console.post("/code", json={"code": code})).status_code == 401
 
@@ -464,12 +466,18 @@ async def test_retirer_une_image(console: AsyncClient, session: AsyncSession) ->
                 {"u": margaux},
             )
             await session.commit()
-            url = f"/comptes/{margaux}/{table}"
-            assert (await console.request("DELETE", url, json={})).status_code == 422
-            r = await console.request("DELETE", url, json={"motif": "Image signalée"})
-            assert r.status_code == 204, r.text
-            r = await console.request("DELETE", url, json={"motif": "Encore"})
-            assert r.status_code == 404
+            url = f"/comptes/{margaux}/{table}/retirer"
+            assert (await console.post(url, json={})).status_code == 422
+            # Une autre image que celle jugée (le membre l'a remplacée) : refusé.
+            autre = {"motif": "Image signalée", "version": "autre"}
+            assert (await console.post(url, json=autre)).status_code == 409
+            vue = {"motif": "Image signalée", "version": "v"}
+            assert (await console.get(f"/comptes/{margaux}")).json()[
+                "photo" if table == "avatar" else table
+            ] == "v"
+            r = await console.post(url, json=vue)
+            assert r.status_code == 200, r.text
+            assert (await console.post(url, json=vue)).status_code == 409
             reste = (
                 await session.execute(
                     text(f"SELECT count(*) FROM {table}_image WHERE user_id = :u"),  # noqa: S608
@@ -477,7 +485,7 @@ async def test_retirer_une_image(console: AsyncClient, session: AsyncSession) ->
                 )
             ).scalar_one()
             assert reste == 0
-        journal = (await console.get("/journal")).json()
+        journal = (await console.get("/journal")).json()["items"]
         assert [a["action"] for a in journal[:2]] == [
             "banniere_retiree",
             "avatar_retire",

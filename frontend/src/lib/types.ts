@@ -57,6 +57,8 @@ export type WorkDetail = {
   source: { code: string; label: string; attribution_text: string } | null
   ma_note: string | null
   mon_avis: string | null
+  /** Motif, si la modération a retiré mon avis. */
+  mon_avis_retire: string | null
   mon_statut_collection: string | null
   dans_ma_vitrine: boolean
   vitrine_pleine: boolean

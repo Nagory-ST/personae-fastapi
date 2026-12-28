@@ -842,6 +842,81 @@ h3 {
   margin: 0;
 }
 
+/* Comptes et avis (AD3) */
+.ok {
+  color: var(--dev);
+  font-weight: 600;
+}
+.ko {
+  color: var(--danger);
+  font-weight: 600;
+}
+.par-adresse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.par-adresse .erreur {
+  width: 100%;
+}
+.fiche {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  margin: 0;
+}
+.fiche > * {
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--trait);
+}
+.fiche > :nth-child(-n + 2) {
+  border-top: 0;
+}
+.fiche dt {
+  color: var(--texte-doux);
+}
+.fiche dd {
+  overflow-wrap: anywhere;
+}
+.fiche .lien,
+.sous-titre .lien {
+  padding: 0;
+}
+.fiche small {
+  display: block;
+}
+.avis {
+  list-style: none;
+  margin: 0;
+  padding: 4px 20px;
+  gap: 0;
+}
+.avis li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--trait);
+}
+.avis li:first-child {
+  border-top: 0;
+}
+.avis li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.avis small {
+  display: block;
+}
+.avis .texte {
+  max-width: 70ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 1180px) {
   .edition {
     grid-template-columns: minmax(0, 1fr);

@@ -6,18 +6,19 @@ import asyncio
 import logging
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import date, datetime
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
+from fastapi import APIRouter, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import Field
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
-from app.admin.auth import Admin, Entree, Session, journaliser
+from app.admin.auth import Admin, Session
 from app.admin.auth import router as auth_router
+from app.admin.comptes import router as comptes_router
 from app.admin.config import get_reglages
 from app.admin.db import get_moteur, nouvelle_session
 from app.admin.oeuvres import purger
@@ -26,16 +27,13 @@ from app.admin.personnes import router as personnes_router
 from app.admin.rangement import router as rangement_router
 from app.core.http import erreur_base
 from app.core.schema import revision_attendue
-from app.models import AdminAccount, AdminActionLog, AppUser, AvatarImage, BanniereImage
+from app.models import AdminAccount, AdminActionLog, Review
 from app.schemas.common import Base
 
 CORPS_MAX = 64 * 1024
+PAR_PAGE = 25
 
 router = APIRouter()
-
-
-class MotifIn(Entree):
-    motif: str = Field(min_length=3, max_length=500)
 
 
 class ActionOut(Base):
@@ -44,7 +42,22 @@ class ActionOut(Base):
     acteur: str
     action: str
     cible: str | None
+    cible_type: str
+    cible_id: uuid.UUID
+    # Auteur de l'avis concerné, pour ouvrir sa fiche. Jamais son nom.
+    cible_compte: uuid.UUID | None
     motif: str | None
+
+
+class ActeurOut(Base):
+    id: uuid.UUID
+    nom: str
+
+
+class JournalOut(Base):
+    items: list[ActionOut]
+    total: int
+    admins: list[ActeurOut]
 
 
 @router.get("/health")
@@ -61,67 +74,75 @@ async def sante(response: Response, session: Session) -> dict:
     return {"service": "personae-admin", "status": "ok" if sain else "degraded"}
 
 
-@router.get("/journal", response_model=list[ActionOut])
-async def journal(session: Session, _: Admin) -> list[ActionOut]:
-    """Les vingt dernières actions. Filtres et pages : lot AD3."""
-    lignes = await session.execute(
-        select(AdminActionLog, AdminAccount.nom)
-        .outerjoin(AdminAccount, AdminAccount.id == AdminActionLog.actor_id)
-        .order_by(AdminActionLog.created_at.desc(), AdminActionLog.id)
-        .limit(20)
+# Une action se range d'après ce qu'elle touche.
+CATEGORIES = {
+    "securite": ("admin_account",),
+    "communaute": ("app_user", "review"),
+    "catalogue": ("work", "person", "genre", "theme"),
+}
+
+
+@router.get("/journal", response_model=JournalOut)
+async def journal(
+    session: Session,
+    _: Admin,
+    acteur: uuid.UUID | None = None,
+    automatique: bool = False,
+    categorie: Literal["securite", "communaute", "catalogue"] | None = None,
+    du: date | None = None,
+    au: date | None = None,
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+) -> JournalOut:
+    conditions = []
+    if automatique:
+        conditions.append(AdminActionLog.actor_id.is_(None))
+    elif acteur:
+        conditions.append(AdminActionLog.actor_id == acteur)
+    if categorie:
+        conditions.append(AdminActionLog.target_type.in_(CATEGORIES[categorie]))
+    # Jours de France : « le 28 » n'est pas le 28 à Londres.
+    jour = func.date(func.timezone("Europe/Paris", AdminActionLog.created_at))
+    if du:
+        conditions.append(jour >= du)
+    if au:
+        conditions.append(jour <= au)
+    total = await session.scalar(
+        select(func.count(AdminActionLog.id)).where(*conditions)
     )
-    return [
-        ActionOut(
-            id=a.id,
-            moment=a.created_at,
-            acteur=nom or "Automatique",
-            action=a.action_code,
-            cible=a.target_label,
-            motif=a.motive,
+    lignes = await session.execute(
+        select(AdminActionLog, AdminAccount.nom, Review.user_id)
+        .outerjoin(AdminAccount, AdminAccount.id == AdminActionLog.actor_id)
+        .outerjoin(
+            Review,
+            (AdminActionLog.target_type == "review")
+            & (Review.id == AdminActionLog.target_id),
         )
-        for a, nom in lignes
-    ]
-
-
-async def _retirer_image(
-    session: Session, admin: AdminAccount, compte: uuid.UUID, motif: str, quoi: str
-) -> None:
-    """Retire la photo ou la bannière importée d'un compte, avec motif. Le compte
-    revient à son dessin par défaut."""
-    if quoi == "avatar":
-        modele, condition = AvatarImage, AppUser.avatar == "image"
-        valeurs, action = {"avatar": None, "avatar_version": None}, "avatar_retire"
-    else:
-        modele, condition = BanniereImage, AppUser.banniere_version.is_not(None)
-        valeurs, action = {"banniere_version": None}, "banniere_retiree"
-    touche = (
-        await session.execute(
-            update(AppUser)
-            .where(AppUser.id == compte, condition)
-            .values(**valeurs, updated_at=func.now())
-            .returning(AppUser.id)
-            .execution_options(synchronize_session=False)
-        )
-    ).scalar_one_or_none()
-    if touche is None:
-        raise HTTPException(status_code=404, detail="Aucune image à retirer.")
-    await session.execute(delete(modele).where(modele.user_id == compte))
-    journaliser(session, admin.id, action, ("app_user", compte), motif)
-    await session.commit()
-
-
-@router.delete("/comptes/{compte}/avatar", status_code=204, response_model=None)
-async def retirer_avatar(
-    compte: uuid.UUID, donnees: MotifIn, session: Session, admin: Admin
-) -> None:
-    await _retirer_image(session, admin, compte, donnees.motif, "avatar")
-
-
-@router.delete("/comptes/{compte}/banniere", status_code=204, response_model=None)
-async def retirer_banniere(
-    compte: uuid.UUID, donnees: MotifIn, session: Session, admin: Admin
-) -> None:
-    await _retirer_image(session, admin, compte, donnees.motif, "banniere")
+        .where(*conditions)
+        .order_by(AdminActionLog.created_at.desc(), AdminActionLog.id)
+        .limit(PAR_PAGE)
+        .offset((page - 1) * PAR_PAGE)
+    )
+    admins = await session.execute(
+        select(AdminAccount.id, AdminAccount.nom).order_by(AdminAccount.nom)
+    )
+    return JournalOut(
+        total=total,
+        admins=[ActeurOut(id=i, nom=nom) for i, nom in admins],
+        items=[
+            ActionOut(
+                id=a.id,
+                moment=a.created_at,
+                acteur=nom or "Automatique",
+                action=a.action_code,
+                cible=a.target_label,
+                cible_type=a.target_type,
+                cible_id=a.target_id,
+                cible_compte=auteur,
+                motif=a.motive,
+            )
+            for a, nom, auteur in lignes
+        ],
+    )
 
 
 async def _purge_horaire() -> None:
@@ -191,6 +212,7 @@ def create_app() -> FastAPI:
     app.include_router(router, prefix="/api")
     # `oeuvres` d'abord : « /personnes/suggestions » passe avant « /personnes/{id} ».
     app.include_router(oeuvres_router, prefix="/api")
+    app.include_router(comptes_router, prefix="/api")
     app.include_router(personnes_router, prefix="/api")
     app.include_router(rangement_router, prefix="/api")
     return app

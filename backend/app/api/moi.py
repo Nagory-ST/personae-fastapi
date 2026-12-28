@@ -320,6 +320,14 @@ async def mon_classement(
     return ClassementOut(**await badges.classement(session, utilisateur, periode))
 
 
+async def _seul(session: AsyncSession, utilisateur: AppUser) -> None:
+    """Relit le compte sous verrou avant de toucher à son image : un import et un
+    retrait par la modération passent l'un après l'autre, jamais mélangés."""
+    await session.refresh(utilisateur, with_for_update=True)
+    if not utilisateur.is_active:
+        raise HTTPException(status_code=401, detail="Connexion requise.")
+
+
 # --- Avatar (lot U) ----------------------------------------------------------
 
 
@@ -331,6 +339,7 @@ async def choisir_motif(
 ) -> AppUser:
     """Choisir un motif dessiné. Une photo importée est alors SUPPRIMÉE, pas
     seulement masquée : on ne garde pas une image qui ne sert plus."""
+    await _seul(session, utilisateur)
     await session.execute(
         delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id)
     )
@@ -354,6 +363,7 @@ async def importer_image(
         webp, empreinte = await avatar_service.normaliser_async(donnees.donnees)
     except avatar_service.ImageRefusee as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    await _seul(session, utilisateur)
     image = await session.get(AvatarImage, utilisateur.id)
     if image is None:
         session.add(AvatarImage(user_id=utilisateur.id, webp=webp, empreinte=empreinte))
@@ -373,6 +383,7 @@ async def retirer_avatar(
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
     """Revenir au motif par défaut ; la photo éventuelle est supprimée."""
+    await _seul(session, utilisateur)
     await session.execute(
         delete(AvatarImage).where(AvatarImage.user_id == utilisateur.id)
     )
@@ -403,6 +414,7 @@ async def importer_banniere(
         )
     except avatar_service.ImageRefusee as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    await _seul(session, utilisateur)
     image = await session.get(BanniereImage, utilisateur.id)
     if image is None:
         session.add(
@@ -423,6 +435,7 @@ async def retirer_banniere(
     utilisateur: AppUser = Depends(utilisateur_courant),
 ) -> AppUser:
     """Revenir à la bannière dessinée du genre ; l'image est supprimée."""
+    await _seul(session, utilisateur)
     await session.execute(
         delete(BanniereImage).where(BanniereImage.user_id == utilisateur.id)
     )

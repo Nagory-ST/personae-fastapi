@@ -37,6 +37,17 @@ async def _oeuvre_par_slug(session: AsyncSession, slug: str) -> Work:
     return oeuvre
 
 
+def _refuser_si_retire(avis: Review | None) -> None:
+    """Un avis retiré par la modération ne se modifie ni ne se supprime : sinon il
+    suffirait de le publier à nouveau. Il n'est plus visible que de son auteur, et
+    part avec son compte."""
+    if avis is not None and avis.status != notation.STATUT_COMPTABILISE:
+        raise HTTPException(
+            status_code=403,
+            detail="Votre avis a été retiré par l’équipe de Personae : il ne peut plus être modifié.",
+        )
+
+
 @router.put("/works/{slug}/avis", response_model=dict)
 async def enregistrer(
     slug: str,
@@ -54,12 +65,13 @@ async def enregistrer(
 
     avis = (
         await session.execute(
-            select(Review).where(
-                Review.work_id == oeuvre.id, Review.user_id == utilisateur.id
-            )
+            select(Review)
+            .where(Review.work_id == oeuvre.id, Review.user_id == utilisateur.id)
+            .with_for_update()
         )
     ).scalar_one_or_none()
 
+    _refuser_si_retire(avis)
     if avis is None:
         # Lot W : un nombre borné d'avis CRÉÉS par heure (garde-fou des badges).
         if not badges.avis_permis(utilisateur.id):
@@ -105,13 +117,14 @@ async def supprimer(
     oeuvre = await _oeuvre_par_slug(session, slug)
     avis = (
         await session.execute(
-            select(Review).where(
-                Review.work_id == oeuvre.id, Review.user_id == utilisateur.id
-            )
+            select(Review)
+            .where(Review.work_id == oeuvre.id, Review.user_id == utilisateur.id)
+            .with_for_update()
         )
     ).scalar_one_or_none()
     if avis is None:
         raise HTTPException(status_code=404, detail="Aucun avis à supprimer.")
+    _refuser_si_retire(avis)
     # L'avis restauré par « Annuler » garde son identifiant, sa date et son
     # statut de modération : il ne remonte pas en tête du fil, et un avis
     # retiré par la modération ne revient pas publié.

@@ -61,8 +61,49 @@ export type Action = {
   acteur: string
   action: string
   cible: string | null
+  cible_type: string
+  cible_id: string
+  cible_compte: string | null
   motif: string | null
 }
+export type PageJournal = { items: Action[]; total: number; admins: { id: string; nom: string }[] }
+
+export type LigneCompte = {
+  id: string
+  pseudo: string
+  nom: string | null
+  formule: 'gratuite' | 'prime'
+  profil: 'prive' | 'public'
+  actif: boolean
+  avis: number
+  collection: number
+  inscrit_le: string
+}
+export type PageComptes = { items: LigneCompte[]; total: number; actifs: number; desactives: number }
+export type Compte = LigneCompte & {
+  avis_retires: number
+  photo: string | null
+  banniere: string | null
+  lien_console: boolean
+  historique: Historique
+}
+export type AvisModere = {
+  id: string
+  compte_id: string
+  pseudo: string
+  compte_actif: boolean
+  oeuvre_id: string
+  oeuvre: string
+  corbeille: boolean
+  empreinte: string
+  note: number
+  texte: string | null
+  publie_le: string
+  retire: boolean
+  motif: string | null
+}
+export type PageAvis = { items: AvisModere[]; total: number; publies: number; retires: number }
+export const FORMULES = { gratuite: 'Gratuite', prime: 'Prime' }
 
 export type Reference = { code: string; label: string }
 export type References = {

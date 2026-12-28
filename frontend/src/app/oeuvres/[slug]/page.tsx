@@ -585,7 +585,20 @@ export default function PageFicheOeuvre() {
 
       <section id="avis" style={{ scrollMarginTop: 'calc(var(--entete-totale, var(--entete-hauteur)) + var(--space-8))' }}>
         <EnTeteSection titre="Avis" />
-        {connecte ? (
+        {oeuvre.mon_avis_retire ? (
+          <div className="rounded-lg border border-border bg-glass" style={{ padding: 'var(--card-padding)', marginBottom: 'var(--space-6)' }}>
+            <p style={{ fontSize: 'var(--text-ui)', fontWeight: 600 }}>Votre avis a été retiré par l&apos;équipe de Personae</p>
+            <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-2)', whiteSpace: 'pre-line' }}>
+              Motif : {oeuvre.mon_avis_retire}
+            </p>
+            <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-2)' }}>
+              Votre note était de {formaterNote(oeuvre.ma_note)}.{oeuvre.mon_avis && ` Votre texte : « ${oeuvre.mon_avis} »`}
+            </p>
+            <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-2)' }}>
+              Ce message n&apos;est visible que de vous. Votre note ne compte plus dans la moyenne.
+            </p>
+          </div>
+        ) : connecte ? (
           <div style={{ marginBottom: 'var(--space-6)' }}>
             <SaisieNote
               valeurInitiale={oeuvre.ma_note}

@@ -288,3 +288,16 @@
 - **Piège transverse : une exception créée une fois et relancée** (`CONFLIT = HTTPException(…)`) garde une trace qui grossit → une fonction qui la crée.
 - **Piège transverse (React) : `fieldset disabled` et `disabled` sur le bouton d'envoi font perdre le focus** → `aria-disabled` et focus rendu après l'envoi (`useEnvoi`).
 - Un test de verrou peut réussir grâce à un AUTRE verrou : retirer chaque protection une par une le montre.
+
+## 28/12/2026 — lot AD3 (comptes, avis, journal) et décisions sur les créateurs
+- Kévin : page publique de créateur dès la bêta ; compte Créateur gratuit, validé par les deux fondateurs ; badge Créateur ; type « Vidéo » accepté. Plan CR et PR audité et réécrit (`docs/ADMIN.md`).
+- Livré : `app/admin/comptes.py`, migration `b6e02d94f1a8`, écrans Comptes, Avis, Journal filtrable. Empreinte du jeu : `304e03b2…`. Preuves : PLAN-BETA ligne AD3.
+
+## Erreurs → cause → solution (lot AD3)
+- L'oracle « désactivé = supprimé » a trouvé des compteurs d'abonnés qui comptaient les comptes désactivés → jointure sur `is_active`.
+- **Piège transverse : décider d'après un écran déjà vieux.** L'admin retirait un avis que son auteur venait de corriger → la requête porte l'empreinte de ce qui a été lu.
+- **Piège transverse : un champ de recherche dont la valeur entre dans l'URL finit dans les journaux** du proxy et du serveur → adresse refusée dans ce champ, requête et `Referer` retirés des journaux de la console.
+- **Piège transverse : une course jouée au hasard ne prouve rien.** Six tours de `gather` passaient sans verrou → transaction ouverte à la main, action lancée pendant, puis validation : la mutation est vue à chaque fois.
+- **Un nettoyage de test qui remet « tous actifs, tous publiés »** lèverait de vraies sanctions → remettre l'état relevé avant.
+- **Casse-tests sur une base à part** (`personae_mut`, copie) : un test muté qui s'arrête en route abîme la base partagée (vu à l'audit, réparé).
+- Parcours : lire une ligne pendant que la liste change → attendre la disparition de l'ancien contenu.

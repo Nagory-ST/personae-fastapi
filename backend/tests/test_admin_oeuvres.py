@@ -146,7 +146,9 @@ async def test_ajouter_puis_voir_dans_personae(
     dystopies = next(s for s in accueil if s["slug"] == "dystopies")
     assert dystopies["oeuvres"][-1]["slug"] == slug
     assert (await client.get("/search", params={"q": "test ad2 ete"})).json()["oeuvres"]
-    journal = [(a["action"], a["cible"]) for a in (await admin.get("/journal")).json()]
+    journal = [
+        (a["action"], a["cible"]) for a in (await admin.get("/journal")).json()["items"]
+    ]
     assert ("oeuvre_ajoutee", vue["title"]) in journal
 
 
@@ -539,7 +541,7 @@ async def test_effacer_demande_un_code_neuf(
         text("SELECT count(*) FROM person WHERE full_name = 'Test AD2 Seule'")
     )
     assert n == 0
-    j = (await admin.get("/journal")).json()[0]
+    j = (await admin.get("/journal")).json()["items"][0]
     assert (j["action"], j["cible"]) == ("oeuvre_effacee", "Test AD2 film")
 
 
@@ -562,5 +564,5 @@ async def test_purge_apres_trente_jours(
         assert await oeuvres.purger(s) == 0
     assert (await admin.get(f"/oeuvres/{vieux['id']}")).status_code == 404
     assert (await admin.get(f"/oeuvres/{recent['id']}")).status_code == 200
-    j = (await admin.get("/journal")).json()[0]
+    j = (await admin.get("/journal")).json()["items"][0]
     assert (j["acteur"], j["cible"]) == ("Automatique", "Test AD2 vieux")

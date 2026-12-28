@@ -39,7 +39,7 @@ docker compose run --rm migrate python -m app.seed.seed   # base vide seulement 
 - `ENVIRONMENT=demo` dans `.env` est le nom technique du mode local ouvert. Le garder : `production` ferme la
   documentation de l'API, l'inscription et le chargement du jeu de test.
 - Recharger le jeu de test est **refusé** si quelque chose a été saisi dans la console (`--ecraser` passe outre).
-- Empreinte attendue du jeu : `4a9be0d9…` (depuis le lot AD2b, qui y fait entrer biographies, genres et sélections). Format d'un jeu : `docs/CONTRAT-JEU-DE-DONNEES.md`.
+- Empreinte attendue du jeu : `304e03b2…` (depuis le lot AD3, qui y fait entrer la formule). Format d'un jeu : `docs/CONTRAT-JEU-DE-DONNEES.md`.
 
 ## Vérifier
 

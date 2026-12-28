@@ -3,34 +3,14 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Pages } from '@/components/Pages'
-import { api, dateEcrite, ErreurApi, pluriel, type PagePersonnes, type References } from '@/lib/api'
-import { useFiltres } from '@/lib/filtres'
-
-const PAR_PAGE = 25
+import { api, dateEcrite, pluriel, type PagePersonnes, type References } from '@/lib/api'
+import { useListe } from '@/lib/liste'
 
 export default function Personnes() {
-  const { params, requete, filtrer, recherche, setRecherche } = useFiltres()
-  const [page, setPage] = useState<PagePersonnes | null>(null)
+  const { params, filtrer, recherche, setRecherche, page, erreur, pagination } = useListe<PagePersonnes>('/personnes')
   const [roles, setRoles] = useState<References['roles']>([])
-  const [erreur, setErreur] = useState<string | null>(null)
   const doubles = params.get('doubles') === 'true'
 
-  useEffect(() => {
-    let perime = false
-    api<PagePersonnes>('GET', `/personnes?${requete}`)
-      .then((r) => {
-        if (perime) return
-        if (!r.items.length && r.total) filtrer('page', String(Math.ceil(r.total / PAR_PAGE)))
-        else {
-          setPage(r)
-          setErreur(null)
-        }
-      })
-      .catch((e: ErreurApi) => !perime && setErreur(e.message))
-    return () => {
-      perime = true
-    }
-  }, [requete, filtrer])
   useEffect(() => {
     api<References>('GET', '/references')
       .then((r) => setRoles(r.roles))
@@ -107,7 +87,7 @@ export default function Personnes() {
           </table>
         </div>
       )}
-      <Pages numero={Number(params.get('page') ?? 1)} pages={page ? Math.ceil(page.total / PAR_PAGE) : 1} onAller={(n) => filtrer('page', n)} />
+      <Pages {...pagination} />
     </>
   )
 }

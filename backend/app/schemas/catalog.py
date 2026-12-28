@@ -68,6 +68,8 @@ class WorkDetailOut(Base):
     # État de l'utilisateur connecté sur cette œuvre, si quelqu'un l'est.
     ma_note: Decimal | None = None
     mon_avis: str | None = None
+    # Motif du retrait par la modération, servi à l'auteur seul (AD3).
+    mon_avis_retire: str | None = None
     mon_statut_collection: str | None = None
     dans_ma_vitrine: bool = False
     # Vitrine à 4 œuvres : la fiche le dit AVANT le clic plutôt que d'essuyer un refus.

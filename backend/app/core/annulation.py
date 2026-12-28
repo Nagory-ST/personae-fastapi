@@ -109,11 +109,17 @@ async def restaurer(
     # remplacé : « Annuler » ramène l'état d'avant, quel que soit l'entre-deux.
     actuelle = (
         await session.execute(
-            select(modele).where(
+            select(modele)
+            .where(
                 modele.user_id == utilisateur_id, modele.work_id == valeurs["work_id"]
             )
+            .with_for_update()
         )
     ).scalar_one_or_none()
+    if isinstance(actuelle, Review) and actuelle.status != "publie":
+        # Retiré par la modération depuis : un jeton d'avant le retrait ne le
+        # republie pas.
+        raise JetonInvalide
     if actuelle is not None and actuelle.id != valeurs["id"]:
         await session.delete(actuelle)
         await session.flush()
