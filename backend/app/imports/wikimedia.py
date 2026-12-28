@@ -149,9 +149,11 @@ class Wikimedia:
             return r.status_code, r.headers, bytes(recu)
 
     async def image(self, url: str) -> bytes:
-        """Un fichier de Commons, et de nulle part ailleurs."""
-        if not url.startswith("https://upload.wikimedia.org/"):
-            raise ApiIndisponible("adresse inattendue")
+        """Un fichier de Wikimedia, et de nulle part ailleurs : les vignettes et les
+        originaux ne sont pas toujours servis par le même hôte."""
+        lue = httpx.URL(url)
+        if lue.scheme != "https" or not lue.host.endswith(".wikimedia.org"):
+            raise ApiIndisponible(f"adresse inattendue ({lue.host[:60]})")
         for essai in range(3):
             try:
                 statut, _, octets = await self._telecharger(url, {})

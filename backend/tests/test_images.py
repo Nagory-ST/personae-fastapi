@@ -47,6 +47,7 @@ class FauxCommons:
             "Affiche_a.jpg": ("pd", "image/jpeg", f"{HAUT}a.jpg"),
             "Portrait.jpg": ("cc-by-sa-4.0", "image/jpeg", f"{HAUT}p.jpg"),
             "Couverture.jpg": ("cc-by-nc-4.0", "image/jpeg", f"{HAUT}c.jpg"),
+            "Vignette.jpg": ("cc0", "image/jpeg", "https://vignettes.wikimedia.org/v"),
             "Trace.svg": ("cc0", "image/svg+xml", f"{HAUT}t.svg"),
             "Ailleurs.jpg": ("pd", "image/jpeg", "https://ailleurs.test/x.jpg"),
         }
@@ -56,12 +57,13 @@ class FauxCommons:
             "Q2": {"P18": [_declaration("Couverture.jpg")]},
             "Q3": {"P18": [_declaration("Trace.svg")]},
             "Q4": {"P18": [_declaration("Portrait.jpg", "deprecated")]},
+            "Q6": {"P18": [_declaration("Vignette.jpg")]},
             "Q5": {"P18": [_declaration("Ailleurs.jpg")]},
         }
 
     def __call__(self, q: httpx.Request) -> httpx.Response:
         self.recus.append(str(q.url))
-        if q.url.host == "upload.wikimedia.org":
+        if q.url.host in ("upload.wikimedia.org", "vignettes.wikimedia.org"):
             return httpx.Response(self.statut_image, content=b"image")
         p = q.url.params
         if p["action"] == "wbgetentities":
@@ -97,7 +99,7 @@ class FauxCommons:
 
 
 def _oeuvres() -> list[tuple]:
-    return [(f"Q{n}", f"oeuvre-{n}", f"Œuvre {n}", "film") for n in range(1, 6)]
+    return [(f"Q{n}", f"oeuvre-{n}", f"Œuvre {n}", "film") for n in range(1, 7)]
 
 
 async def test_inventaire(tmp_path: Path) -> None:
@@ -105,11 +107,11 @@ async def test_inventaire(tmp_path: Path) -> None:
     async with Wikimedia("a@b.c", None, httpx.MockTransport(faux), 0) as api:
         bilan = await images.inventorier(api, _oeuvres(), tmp_path)
     assert dict(bilan) == {
-        "gardée": 1,
+        "gardée": 2,
         "licence écartée": 1,
         "format écarté": 1,
         "sans image": 1,
-        "échec : adresse inattendue": 1,
+        "échec : adresse inattendue (ailleurs.test)": 1,
     }
     # L'affiche passe avant l'image ; rien n'est demandé hors de Commons.
     assert [u for u in faux.recus if u.startswith(HAUT)] == [f"{HAUT}a.jpg"]
@@ -117,6 +119,7 @@ async def test_inventaire(tmp_path: Path) -> None:
     assert sorted(x.name for x in tmp_path.iterdir()) == [
         "inventaire.csv",
         "oeuvre-1.jpg",
+        "oeuvre-6.jpg",
     ]
     with (tmp_path / "inventaire.csv").open(encoding="utf-8-sig") as f:
         ligne = next(csv.DictReader(f, delimiter=";"))
@@ -140,6 +143,8 @@ async def test_trop_de_demandes(tmp_path: Path) -> None:
             await images.inventorier(api, _oeuvres(), tmp_path)
         with pytest.raises(ApiIndisponible):
             await api.image("http://upload.wikimedia.org/x.jpg")
+        with pytest.raises(ApiIndisponible):
+            await api.image("https://faux-wikimedia.org/x.jpg")
 
 
 async def test_brut_jamais_sur_le_disque(tmp_path: Path) -> None:

@@ -346,3 +346,5 @@
 - Décision de Kévin : images libres et jaquettes maison ; les quatre chantiers visuels. Plan : `docs/VISUELS.md`.
 - **Piège transverse : un composant réglé sur le jeu de démonstration se juge sur les vraies données** → rejouer les réponses gardées dans `import/cache` donne le catalogue réel sur le banc.
 - Tests : 77 (images et import) ; point d'entrée passé sur la base réelle avec un faux réseau. NON TESTÉ : l'inventaire contre le vrai Commons.
+- Retour de Kévin sur les jaquettes : « inspire-toi quand même des films et séries, et pour les livres et musiques tu peux reprendre des choses » → 47 scènes tirées des récits, instruments pour la musique, vraies images anciennes pour les livres du domaine public.
+- **Erreur → cause → solution** : au premier inventaire réel, 107 images refusées pour « adresse inattendue » : les vignettes ne viennent pas toutes de `upload.wikimedia.org` → tout hôte `*.wikimedia.org` en https, et l'hôte refusé est écrit dans le rapport. **Piège transverse : une liste blanche écrite de mémoire se vérifie sur une vraie réponse.**

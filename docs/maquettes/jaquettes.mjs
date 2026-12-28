@@ -1,4 +1,5 @@
 // Couvertures de collection : même œuvre, même dessin. Aucune image tierce.
+import { S, scene, palette } from './scenes.mjs'
 const hach = (s) => { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
 const alea = (g) => () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 const n = (x) => +x.toFixed(1)
@@ -201,7 +202,9 @@ export function jaquette({ t, k, an, g, c }, id = '') {
   const doc = gs.includes('documentaire'), choix = doc ? ['documentaire'] : rares.length ? rares : gs
   const [ds, ps] = choix.length ? DECOR[choix[Math.floor(r() * choix.length)]] : DEFAUT[k]
   const pick = (s) => { const l = s.split(' '); return l[Math.floor(r() * l.length)] }
-  const decor = pick(ds), pal = P[pick(ps)], [fond, , , acc, encre] = pal
+  // Une scène du récit si l'œuvre en a une, sinon un décor de genre.
+  const sc = scene({ t, k, g }, r), decor = pick(ds), pal = sc ? palette(sc, r) : P[pick(ps)]
+  const [fond, , , acc] = pal, encre = pal[5] || pal[4], image = (w, h) => (sc ? S[sc] : D[decor])(w, h, pal, r)
   const cid = `j${id || graine.toString(36)}`, anS = an == null ? '' : an < 0 ? `${-an} av. J.-C.` : String(an)
   const boite = (x, y, w, h, s) => `<svg x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(w)} ${n(h)}" overflow="hidden">${s}</svg>`
   const court = (s, m) => (s && s.length > m ? s.slice(0, m - 1).trim() + '…' : s || '')
@@ -209,24 +212,31 @@ export function jaquette({ t, k, an, g, c }, id = '') {
   if (k === 'film') {
     // Affiche : l'image occupe le haut ou le bas, le titre en capitales étroites.
     const bas = r() < 0.65, T = t.toLocaleUpperCase('fr'), [s, l] = poser(T, 130, 66, 'capitales', [34, 29, 25, 21, 18, 15]), hT = l.length * s * 0.98, z = H - hT - 32
-    corps = boite(0, bas ? 0 : hT + 32, W, z, D[decor](W, z, pal, r)) + l.map((x, i) => txt('etroit', 10, (bas ? z + 8 : 10) + s * 0.8 + i * s * 0.98, s, encre, x)).join('')
+    corps = boite(0, bas ? 0 : hT + 32, W, z, image(W, z)) + l.map((x, i) => txt('etroit', 10, (bas ? z + 8 : 10) + s * 0.8 + i * s * 0.98, s, encre, x)).join('')
     const y = bas ? H - 9 : 10 + hT + 12
     corps += txt('petit', 10, y, 10.5, encre, court(c ? `de ${c}` : '', 27)) + txt('petit', 140, y, 10.5, encre, anS, ' text-anchor="end"')
   } else if (k === 'serie') {
     // Série : quatre cases d'un même décor, qui avance d'un épisode à l'autre.
     const [s, l] = poser(t, 130, 62, 'etroit', [29, 25, 21, 18, 15]), hT = l.length * s * 1.0, y0 = hT + 18, z = H - y0 - 22, cols = r() < 0.5 ? 2 : 1, e = 4, wC = (W - 20 - e * (cols - 1)) / cols, rg = 4 / cols, hC = (z - e * (rg - 1)) / rg, g2 = Math.floor(r() * 1e9)
     corps = l.map((x, i) => txt('etroit', 10, 10 + s * 0.8 + i * s, s, encre, x)).join('')
-    for (let i = 0; i < 4; i++) { const q = i === 3 ? [pal[3], pal[1], pal[2], pal[0], pal[4]] : i % 2 ? [pal[1], pal[2], pal[0], pal[3], pal[4]] : [pal[2], pal[1], pal[0], pal[3], pal[4]]; const x = 10 + (i % cols) * (wC + e), y = y0 + Math.floor(i / cols) * (hC + e); corps += boite(x, y, wC, hC, `<rect width="${n(wC)}" height="${n(hC)}" fill="${q[0]}"/>` + D[decor](wC, hC, q, alea(g2 + i))) }
+    if (sc) {
+      // La scène en grand, puis trois épisodes dans les tons de la saison.
+      const hP = z * 0.7, hE = z - hP - e, wE = (W - 20 - 2 * e) / 3
+      corps += boite(10, y0, 130, hP, `<rect width="130" height="${n(hP)}" fill="${pal[2]}"/>` + S[sc](130, hP, [pal[2], pal[1], pal[0], pal[3], pal[4]], r))
+      for (let i = 0; i < 3; i++) { const q = [[pal[1], pal[2], pal[4], pal[3]], [pal[4], pal[1], pal[3], pal[2]], [pal[3], pal[4], pal[2], pal[1]]][i]; corps += boite(10 + i * (wE + e), y0 + hP + e, wE, hE, `<rect width="${n(wE)}" height="${n(hE)}" fill="${q[0]}"/>` + D[['disques', 'arcs', 'dunes', 'eclats', 'pieces'][(g2 + i) % 5]](wE, hE, [...q, pal[4]], alea(g2 + i))) }
+    } else {
+      for (let i = 0; i < 4; i++) { const q = i === 3 ? [pal[3], pal[1], pal[2], pal[0], pal[4]] : i % 2 ? [pal[1], pal[2], pal[0], pal[3], pal[4]] : [pal[2], pal[1], pal[0], pal[3], pal[4]]; const x = 10 + (i % cols) * (wC + e), y = y0 + Math.floor(i / cols) * (hC + e); corps += boite(x, y, wC, hC, `<rect width="${n(wC)}" height="${n(hC)}" fill="${q[0]}"/>` + D[decor](wC, hC, q, alea(g2 + i))) }
+    }
     corps += txt('petit', 10, H - 8, 10.5, encre, court(c, 24)) + txt('petit', 140, H - 8, 10.5, encre, anS, ' text-anchor="end"')
   } else if (k === 'album') {
     // Pochette carrée : l'image d'abord, le titre dans un bandeau ou un cartouche.
-    const m = Math.floor(r() * 3), [s, l] = poser(t, m === 2 ? 64 : 130, m === 2 ? 100 : 34, 'etroit', [24, 20, 17, 14, 12]), hT = l.length * s
-    if (m === 2) corps = boite(76, 0, 74, 150, D[decor](74, 150, pal, r)) + l.map((x, i) => txt('etroit', 8, 10 + s * 0.8 + i * s, s, encre, x)).join('') + poser(c || '', 64, 36, 'etroit', [10.5])[1].map((x, i, a) => txt('petit', 8, 142 - (a.length - 1 - i) * 11, 10.5, encre, x)).join('')
-    else { const z = 150 - hT - 24, y = m ? hT + 24 : 0, yt = m ? 8 : z + 6; corps = boite(0, y, 150, z, D[decor](150, z, pal, r)) + l.map((x, i) => txt('etroit', 10, yt + s * 0.8 + i * s, s, encre, x)).join('') + txt('petit', 10, yt + hT + 8, 10.5, encre, court(c, 24)) + txt('petit', 140, yt + hT + 8, 10.5, encre, anS, ' text-anchor="end"') }
+    const m = Math.floor(r() * (sc ? 2 : 3)), [s, l] = poser(t, m === 2 ? 64 : 130, m === 2 ? 100 : 34, 'etroit', [24, 20, 17, 14, 12]), hT = l.length * s
+    if (m === 2) corps = boite(76, 0, 74, 150, image(74, 150)) + l.map((x, i) => txt('etroit', 8, 10 + s * 0.8 + i * s, s, encre, x)).join('') + poser(c || '', 64, 36, 'etroit', [10.5])[1].map((x, i, a) => txt('petit', 8, 142 - (a.length - 1 - i) * 11, 10.5, encre, x)).join('')
+    else { const z = 150 - hT - 24, y = m ? hT + 24 : 0, yt = m ? 8 : z + 6; corps = boite(0, y, 150, z, image(150, z)) + l.map((x, i) => txt('etroit', 10, yt + s * 0.8 + i * s, s, encre, x)).join('') + txt('petit', 10, yt + hT + 8, 10.5, encre, court(c, 24)) + txt('petit', 140, yt + hT + 8, 10.5, encre, anS, ' text-anchor="end"') }
   } else {
     // Livre : l'auteur en tête, le titre en romain, un filet, la tranche à gauche.
     const [s, l] = poser(t, 116, 80, 'titre', [24, 21, 18, 16, 14, 12]), hT = l.length * s * 1.08, y0 = 34 + hT + 8, z = H - y0
-    corps = txt('petit', 22, 20, 11, encre, court(c, 23)) + l.map((x, i) => txt('titre', 22, 32 + s * 0.8 + i * s * 1.08, s, encre, x)).join('') + boite(11, y0, W - 11, z, D[decor](W - 11, z, pal, r)) + `<rect width="11" height="${H}" fill="${acc}"/>`
+    corps = txt('petit', 22, 20, 11, encre, court(c, 23)) + l.map((x, i) => txt('titre', 22, 32 + s * 0.8 + i * s * 1.08, s, encre, x)).join('') + boite(11, y0, W - 11, z, image(W - 11, z)) + `<rect width="11" height="${H}" fill="${acc}"/>`
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 ${H}" role="img" aria-label="${esc(`Couverture : ${t}`)}" style="display:block;width:100%;height:auto"><clipPath id="${cid}"><rect width="150" height="${H}" rx="3"/></clipPath><g clip-path="url(#${cid})"><rect width="150" height="${H}" fill="${fond}"/>${corps}</g></svg>`
 }
