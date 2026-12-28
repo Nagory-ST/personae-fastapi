@@ -161,8 +161,11 @@ class Work(UUIDPrimaryKey, Timestamps, Base):
     original_title: Mapped[str | None] = mapped_column(String(500))
     # Précision variable assumée : un livre peut n'avoir qu'une année.
     release_date: Mapped[date | None] = mapped_column(Date)
+    # Ce qu'un champ date ne sait pas écrire : « 431 av. J.-C. ».
+    date_libelle: Mapped[str | None] = mapped_column(String(40))
     original_language: Mapped[str | None] = mapped_column(String(8))
-    # Réécrit maison (RG-27) — jamais copié de la source.
+    # Écrit maison, ou extrait de Wikipédia : dans ce cas une référence
+    # `wikipedia` existe et la fiche cite l'article (RG-27, amendée le 28/12/2026).
     synopsis: Mapped[str | None] = mapped_column(Text)
 
     # poster_url reste au modèle pour la production ; en démo, seul

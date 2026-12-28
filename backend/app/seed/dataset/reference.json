@@ -51,7 +51,18 @@
     { "slug": "bande-originale", "label": "Bande originale", "sort_order": 17 },
     { "slug": "jazz", "label": "Jazz", "sort_order": 18 },
     { "slug": "electronique", "label": "Électronique", "sort_order": 19 },
-    { "slug": "pop", "label": "Pop", "sort_order": 20 }
+    { "slug": "pop", "label": "Pop", "sort_order": 20 },
+    { "slug": "comedie", "label": "Comédie", "sort_order": 21 },
+    { "slug": "guerre", "label": "Guerre", "sort_order": 22 },
+    { "slug": "theatre", "label": "Théâtre", "sort_order": 23 },
+    { "slug": "poesie", "label": "Poésie", "sort_order": 24 },
+    { "slug": "nouvelles", "label": "Contes et nouvelles", "sort_order": 25 },
+    { "slug": "essai", "label": "Essai", "sort_order": 26 },
+    { "slug": "rock", "label": "Rock", "sort_order": 27 },
+    { "slug": "hip-hop", "label": "Hip-hop", "sort_order": 28 },
+    { "slug": "soul", "label": "Soul et R&B", "sort_order": 29 },
+    { "slug": "folk", "label": "Folk et country", "sort_order": 30 },
+    { "slug": "reggae", "label": "Reggae", "sort_order": 31 }
   ],
 
   "_note_sources": "L'attribution est due DÈS LA DÉMO (RG-23) : c'est une condition de licence des métadonnées, indépendante du fait qu'on affiche ou non des images tierces (on n'en affiche aucune).",
@@ -73,7 +84,9 @@
       "label": "Saisie Personae",
       "attribution_text": "Fiche constituée et rédigée par Personae.",
       "is_enabled": true
-    }
+    },
+    { "code": "wikidata", "label": "Wikidata", "attribution_text": "Titres, dates, équipes et genres de certaines fiches proviennent de Wikidata, publié sous licence CC0.", "is_enabled": true },
+    { "code": "wikipedia", "label": "Wikipédia", "attribution_text": "Certains résumés sont des extraits d'articles de Wikipédia, sous licence CC BY-SA 4.0. L'article d'origine est cité sous chaque résumé ; une version modifiée reste sous la même licence.", "is_enabled": true }
   ],
 
   "_note_genre_mapping": "Risque B-09 : le mapping est ÉDITORIAL et MANUEL. Vocabulaire fermé côté TMDB, sujets en texte libre côté OpenLibrary. Borné au jeu de démonstration, comme prévu. genre_id null = valeur source ignorée volontairement (on distingue le choix conscient de l'oubli).",

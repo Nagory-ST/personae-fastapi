@@ -319,7 +319,7 @@ async def test_genres_nom_et_ordre(admin: AsyncClient, client: AsyncClient) -> N
 
     lu = (await admin.get("/genres")).json()
     genres = [{"code": g["code"], "label": g["label"]} for g in lu["genres"]]
-    assert len(genres) == 20 and sum(g["oeuvres"] for g in lu["genres"]) > 47
+    assert len(genres) == 31 and sum(g["oeuvres"] for g in lu["genres"]) > 47
     avant = await couleur()
     # Un autre genre de la même œuvre passe en tête : la couverture change de couleur.
     fiche = (await admin.get("/oeuvres", params={"q": "dune 1965"})).json()["items"][0]

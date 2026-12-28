@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import DBAPIError
 
 from app.admin.auth import Admin, Session
@@ -27,13 +27,16 @@ from app.admin.oeuvres import router as oeuvres_router
 from app.admin.organisation import router as organisation_router
 from app.admin.personnes import router as personnes_router
 from app.admin.rangement import router as rangement_router
+from app.admin.tableau import router as tableau_router
+from app.core.exploitation import Exploitation
 from app.core.http import erreur_base
 from app.core.schema import revision_attendue
-from app.models import AdminAccount, AdminActionLog, Review
+from app.models import AdminAccount, AdminActionLog, ErreurApp, Review
 from app.schemas.common import Base
 
 CORPS_MAX = 64 * 1024
 PAR_PAGE = 25
+GARDE_ERREURS = 30  # jours
 
 router = APIRouter()
 
@@ -80,7 +83,7 @@ async def sante(response: Response, session: Session) -> dict:
 CATEGORIES = {
     "securite": ("admin_account",),
     "communaute": ("app_user", "review"),
-    "catalogue": ("work", "person", "genre", "theme"),
+    "catalogue": ("work", "person", "genre", "theme", "import_run"),
     "equipe": ("equipe_projet", "equipe_lot", "equipe_tache", "equipe_note"),
 }
 
@@ -148,11 +151,18 @@ async def journal(
     )
 
 
-async def _purge_horaire() -> None:
+async def _purge_horaire(exploitation: Exploitation) -> None:
     while True:
         try:
             async with nouvelle_session() as session:
                 await purger(session)
+                await session.execute(
+                    delete(ErreurApp).where(
+                        ErreurApp.jour < func.current_date() - GARDE_ERREURS
+                    )
+                )
+                await session.commit()
+            await exploitation.battre(purge=True)
         except Exception as erreur:  # noqa: BLE001 — base coupée : on réessaie plus tard
             logging.getLogger("personae.admin").error(
                 "Purge de la corbeille impossible : %s", type(erreur).__name__
@@ -163,8 +173,9 @@ async def _purge_horaire() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     get_reglages()  # refuse de démarrer si un secret manque
-    tache = asyncio.create_task(_purge_horaire())
-    yield
+    tache = asyncio.create_task(_purge_horaire(app.state.exploitation))
+    async with app.state.exploitation.en_marche():
+        yield
     tache.cancel()
     await get_moteur().dispose()
 
@@ -178,6 +189,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.add_exception_handler(DBAPIError, erreur_base)
+    Exploitation("personae-admin", get_moteur).brancher(app)
 
     @app.exception_handler(RequestValidationError)
     async def saisie_refusee(_: Request, e: RequestValidationError) -> JSONResponse:
@@ -219,6 +231,7 @@ def create_app() -> FastAPI:
     app.include_router(personnes_router, prefix="/api")
     app.include_router(rangement_router, prefix="/api")
     app.include_router(organisation_router, prefix="/api")
+    app.include_router(tableau_router, prefix="/api")
     return app
 
 

@@ -9,7 +9,7 @@ import { Chercheur } from './Chercheur'
 import { Jaquette } from './Jaquette'
 import { deplacer, Ordre, Pied, quitterLigne, useEnvoi, useRetenir } from './Saisie'
 
-type Saisie = Omit<Fiche, 'id' | 'slug' | 'version' | 'supprimee_le' | 'effacee_le' | 'historique'>
+type Saisie = Omit<Fiche, 'id' | 'slug' | 'version' | 'supprimee_le' | 'effacee_le' | 'historique' | 'resume'> & { resume_reecrit: boolean }
 
 const VIDE: Saisie = {
   type: 'film',
@@ -17,6 +17,7 @@ const VIDE: Saisie = {
   titre_original: null,
   date_sortie: null,
   precision: 'day',
+  date_libelle: null,
   langue: null,
   synopsis: null,
   duree: null,
@@ -25,6 +26,7 @@ const VIDE: Saisie = {
   credits: [],
   relations: [],
   selections: [],
+  resume_reecrit: false,
 }
 
 /** Champs propres au type, et rôle proposé à la première personne ajoutée. */
@@ -40,8 +42,8 @@ const nomLangue = new Intl.DisplayNames(['fr'], { type: 'language' })
 const sansAccent = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim()
 
 function depuis(f: Fiche): Saisie {
-  const { id: _i, slug: _s, version: _v, supprimee_le: _d, effacee_le: _e, historique: _h, ...saisie } = f
-  return saisie
+  const { id: _i, slug: _s, version: _v, supprimee_le: _d, effacee_le: _e, historique: _h, resume: _r, ...saisie } = f
+  return { ...saisie, resume_reecrit: false }
 }
 
 export function FormulaireOeuvre({
@@ -166,6 +168,12 @@ export function FormulaireOeuvre({
               ) : (
                 <ChampAnnee date={s.date_sortie} onChange={(date_sortie) => maj({ date_sortie })} />
               )}
+              {s.precision === 'year' && !s.date_sortie && (
+                <label className="champ">
+                  <span>Ou en texte</span>
+                  <input maxLength={40} placeholder="431 av. J.-C." value={s.date_libelle ?? ''} onChange={(e) => maj({ date_libelle: e.target.value || null })} />
+                </label>
+              )}
               <label className="champ">
                 <span>Durée (minutes)</span>
                 <input type="number" min={1} max={100000} value={s.duree ?? ''} onChange={(e) => maj({ duree: e.target.value ? Number(e.target.value) : null })} />
@@ -201,8 +209,21 @@ export function FormulaireOeuvre({
             <label className="champ">
               <span>Synopsis</span>
               <textarea rows={5} maxLength={4000} value={s.synopsis ?? ''} onChange={(e) => maj({ synopsis: e.target.value || null })} />
-              <small>À écrire nous-mêmes, jamais copié d’un autre site. {(s.synopsis ?? '').length} caractères sur 4 000.</small>
+              <small>
+                {fiche?.resume && !s.resume_reecrit ? 'Tiré de Wikipédia : l’article reste cité, même retouché.' : 'À écrire nous-mêmes, jamais copié d’un autre site.'} {(s.synopsis ?? '').length} caractères sur 4 000.
+              </small>
             </label>
+            {fiche?.resume && (
+              <label className="case">
+                <input type="checkbox" checked={s.resume_reecrit} onChange={(e) => maj({ resume_reecrit: e.target.checked })} />
+                <span>
+                  J’ai tout réécrit : ne plus citer{' '}
+                  <a href={fiche.resume.url} target="_blank" rel="noopener noreferrer">
+                    « {fiche.resume.article} »
+                  </a>
+                </span>
+              </label>
+            )}
           </section>
 
           <section className="panneau">

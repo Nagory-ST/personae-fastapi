@@ -22,7 +22,7 @@ import app.models  # noqa: F401 — remplit Base.metadata
 from app.db import Base, get_engine
 
 ROLE_APP, ROLE_ADMIN = "personae_app", "personae_admin"
-# Toute table est dans UNE des trois listes (vérifié par tests/test_admin.py). Une
+# Toute table est dans UNE des quatre listes (vérifié par tests/test_admin.py). Une
 # table oubliée n'est donnée à personne : l'erreur se voit, elle ne fuit pas.
 TABLES_CONSOLE = {
     "admin_account",
@@ -69,6 +69,8 @@ TABLES_APP_ECRITURE = {
     "user_consent",
     "vitrine",
 }
+# Signes de vie et erreurs comptées (AD5) : chaque API y ajoute, la console purge.
+TABLES_EXPLOITATION = {"erreur_app", "service_etat"}
 
 # Au plus juste : chaque lot ajoute ici ce dont il a besoin, rien d'avance.
 DROITS_ADMIN = [
@@ -94,8 +96,13 @@ DROITS_ADMIN = [
     "SELECT, INSERT, DELETE, UPDATE (full_name, full_name_norm, bio, birth_date,"
     " death_date, attributes, updated_at) ON person",
     "SELECT, INSERT, UPDATE ON work_field_override",
-    "SELECT, INSERT ON external_ref",
+    # DELETE : un résumé entièrement réécrit ne cite plus Wikipédia (F1).
+    "SELECT, INSERT, DELETE ON external_ref",
     "SELECT ON work_type, credit_role, work_relation_type",
+    # AD5
+    "SELECT ON import_run, external_source",
+    "SELECT, INSERT, UPDATE ON service_etat",
+    "SELECT, INSERT, UPDATE, DELETE ON erreur_app",
     # AD2b — une fusion rattache équipe et sources à la personne gardée.
     "UPDATE (person_id, display_order) ON credit",
     "UPDATE (person_id) ON external_ref",
@@ -121,6 +128,7 @@ def droits_app() -> list[str]:
         "SELECT ON alembic_version",
         f"SELECT ON {', '.join(sorted(TABLES_APP_LECTURE))}",
         f"SELECT, INSERT, UPDATE, DELETE ON {', '.join(sorted(tables))}",
+        f"SELECT, INSERT, UPDATE ON {', '.join(sorted(TABLES_EXPLOITATION))}",
         # Lever une sanction (compte désactivé, avis retiré) : la console seule.
         "SELECT, INSERT, DELETE, UPDATE (rating, body, updated_at) ON review",
         f"SELECT, DELETE, INSERT ({colonnes}),"

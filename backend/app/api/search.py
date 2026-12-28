@@ -31,6 +31,7 @@ LONGUEUR_MINIMALE = 2
 # Seuil de similarité trigramme. 0,2 est permissif : mieux vaut proposer un
 # résultat approchant que de ne rien renvoyer sur une faute de frappe.
 SEUIL_TRIGRAMME = 0.2
+PROCHE = "%"  # opérateur de similarité : le seul que l'index trigramme serve
 
 
 @router.get("/search", response_model=ResultatRecherche)
@@ -44,6 +45,12 @@ async def rechercher(
         return ResultatRecherche(oeuvres=[], personnes=[], total=0)
 
     normalise = normaliser(terme)
+    # Seuil de `%`, pour cette transaction seulement.
+    await session.execute(
+        select(
+            func.set_config("pg_trgm.similarity_threshold", str(SEUIL_TRIGRAMME), True)
+        )
+    )
 
     oeuvres = list(
         (
@@ -54,7 +61,7 @@ async def rechercher(
                         Work.search_vector.op("@@")(
                             func.plainto_tsquery("french", terme)
                         ),
-                        func.similarity(Work.title_norm, normalise) > SEUIL_TRIGRAMME,
+                        Work.title_norm.op(PROCHE)(normalise),
                         Work.title_norm.like(f"%{normalise}%"),
                     )
                 )
@@ -75,8 +82,7 @@ async def rechercher(
                         Person.search_vector.op("@@")(
                             func.plainto_tsquery("french", terme)
                         ),
-                        func.similarity(Person.full_name_norm, normalise)
-                        > SEUIL_TRIGRAMME,
+                        Person.full_name_norm.op(PROCHE)(normalise),
                         Person.full_name_norm.like(f"%{normalise}%"),
                     )
                 )

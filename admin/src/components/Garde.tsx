@@ -28,13 +28,14 @@ export function useRetourSession(relire: () => void) {
 }
 
 const MODES: Record<string, string> = {
-  demo: 'Bêta en développement · données fictives',
-  development: 'Bêta en développement · données fictives',
-  shared: 'Bêta partagée · données fictives',
+  demo: 'Bêta en développement · comptes fictifs',
+  development: 'Bêta en développement · comptes fictifs',
+  shared: 'Bêta partagée · comptes fictifs',
   production: 'Production · données réelles',
 }
 
 const NAVIGATION = [
+  { groupe: 'Accueil', liens: [{ href: '/', nom: 'Tableau de bord' }] },
   {
     groupe: 'Catalogue',
     liens: [
@@ -60,7 +61,7 @@ const NAVIGATION = [
       { href: '/notes', nom: 'Notes et idées' },
     ],
   },
-  { groupe: 'Sécurité', liens: [{ href: '/', nom: 'Journal' }] },
+  { groupe: 'Sécurité', liens: [{ href: '/journal', nom: 'Journal' }] },
 ]
 
 export function Garde({ children }: { children: React.ReactNode }) {

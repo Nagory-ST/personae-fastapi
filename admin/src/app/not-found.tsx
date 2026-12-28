@@ -5,7 +5,7 @@ export default function Introuvable() {
     <>
       <h1>Page introuvable</h1>
       <p>
-        <Link href="/">Revenir au journal</Link>
+        <Link href="/">Revenir au tableau de bord</Link>
       </p>
     </>
   )

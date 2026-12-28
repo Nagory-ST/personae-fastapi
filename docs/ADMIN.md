@@ -217,3 +217,11 @@ actions groupées limitées à la corbeille. **Limite connue :** le bouton Préc
 - Projet archivé ou compte désactivé : on filtre encore dessus, plus rien n'y entre (contrôle serveur).
 - **Limites :** glisser ne marche qu'à la souris (la fiche fait pareil) ; le bouton Précédent du navigateur ferme une fiche sans demander, comme depuis AD2 ;
   pas de rappel par e-mail (lot C). Après la migration, `app.admin.roles` se rejoue seul (service `migrate`).
+
+## Lot AD5 — livré le 28/12
+- **Accueil de la console = Tableau de bord** ; le journal est à `/journal`. Relu chaque minute quand l'onglet est regardé.
+- **À faire** : tâches à rendre sous 7 jours, points bloquants, corbeille qui s'efface sous 7 jours, fiches à compléter. Chaque chiffre mène à sa liste.
+- **État** : chaque API écrit un signe de vie par minute dans `service_etat` ; au-delà de 3 minutes, « Ne répond plus ». Version du code comparée à celle de la base, taille, dernier nettoyage, dernier import, sauvegarde (« Aucune » jusqu'au lot I).
+- **Erreurs** : `erreur_app`, une ligne par jour, service, méthode, modèle de route et type, avec un compteur. Ni message, ni adresse complète, ni compte. Effacées après 30 jours. Noter une erreur ne peut pas aggraver la panne (2 secondes au plus, échec ignoré).
+- **Ne voit pas** : les pages web elles-mêmes, ni une erreur survenue base coupée. C'est écrit à l'écran. Aucune alerte par e-mail ou téléphone (lot C ou I).
+- **Une nouvelle API** : `Exploitation("nom", moteur).brancher(app)` et `en_marche()` dans son démarrage, son nom dans `SERVICES` (`tableau.py`).

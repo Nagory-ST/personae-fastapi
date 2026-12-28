@@ -53,6 +53,7 @@ async def cartes(
                 type=o.work_type_code,
                 type_label=types.get(o.work_type_code, o.work_type_code),
                 release_year=o.release_date.year if o.release_date else None,
+                date_libelle=o.date_libelle,
                 genre=genres.get(o.id),
                 rating_average=moyenne,
                 rating_count=nombre,

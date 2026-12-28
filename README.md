@@ -26,6 +26,7 @@ Catalogue culturel transversal : œuvres (films, séries, livres, albums) et per
 bash scripts/env-admin.sh           # une fois : secrets de la console, rejouable
 docker compose up -d --build        # après chaque mise à jour ; `migrate` met à jour le schéma et les droits
 docker compose run --rm migrate python -m app.seed.seed   # base vide seulement : efface et recharge le jeu de test
+docker compose run --rm import       # catalogue de la bêta, voir docs/IMPORT-CATALOGUE.md
 ```
 
 | Adresse | Quoi |

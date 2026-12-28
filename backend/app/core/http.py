@@ -30,4 +30,5 @@ async def erreur_base(request: Request, erreur: DBAPIError) -> JSONResponse:
             status_code=409,
             content={"detail": "Conflit d’enregistrement. Réessayez."},
         )
+    await request.app.state.exploitation.noter(request, type(origine).__name__)
     return JSONResponse(status_code=500, content={"detail": "Une erreur est survenue."})

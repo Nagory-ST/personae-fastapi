@@ -7,6 +7,8 @@ export type WorkBref = {
   type: string
   type_label: string
   release_year: number | null
+  /** « 431 av. J.-C. », quand l'année ne s'écrit pas en date. */
+  date_libelle: string | null
   /** Premier genre (ordre éditorial) : il choisit le dessin de la jaquette. */
   genre: string | null
   rating_average: string | null
@@ -43,6 +45,7 @@ export type WorkDetail = {
   synopsis: string | null
   release_date: string | null
   date_precision: string
+  date_libelle: string | null
   original_language: string | null
   runtime_minutes: number | null
   attributes: Record<string, unknown>
@@ -54,7 +57,9 @@ export type WorkDetail = {
   rating_average: string | null
   rating_count: number
   distribution: { tranche: number; nombre: number }[]
-  source: { code: string; label: string; attribution_text: string } | null
+  sources: { code: string; label: string; attribution_text: string; url: string | null }[]
+  /** Résumé tiré de Wikipédia : ce que la licence CC BY-SA oblige à dire. */
+  resume: { langue: string; article: string; url: string; licence_url: string; raccourci: boolean; modifie: boolean } | null
   ma_note: string | null
   mon_avis: string | null
   /** Motif, si la modération a retiré mon avis. */

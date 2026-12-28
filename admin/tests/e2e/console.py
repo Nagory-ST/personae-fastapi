@@ -64,7 +64,24 @@ try:
         b.check(p.get_by_role("button", name="Entrer dans la console").is_disabled(), "il faut confirmer les avoir rangés")
         p.get_by_label("Je les ai mis en lieu sûr").check()
         p.get_by_role("button", name="Entrer dans la console").click()
+        titre(p, "Tableau de bord")
+        etat = p.get_by_role("region", name="État")
+        etat.get_by_text("En marche").nth(1).wait_for()
+        t = etat.inner_text()
+        b.check("Personae" in t and "Console" in t and "À jour" in t, "état : les deux services en marche, base à jour")
+        b.check("Sauvegarde" in t and "Aucune" in t, "l'absence de sauvegarde est dite")
+        n = sql("SELECT count(*) FROM work WHERE work_type_code = 'film' AND deleted_at IS NULL").strip()
+        ligne = p.get_by_role("region", name="Dans Personae").get_by_role("listitem").filter(has_text="Film")
+        b.check(ligne.locator("strong").inner_text() == n, "nombre de films lu dans la base")
+        ligne.get_by_role("link").click()
+        p.wait_for_url("**oeuvres?type=film**")
+        p.get_by_text(f"{n} œuvres").first.wait_for()
+        b.check(True, "un chiffre mène à sa liste")
+        p.goto(URL)
+        titre(p, "Tableau de bord")
+        p.get_by_role("link", name="Tout le journal").click()
         titre(p, "Journal")
+        p.locator("tbody tr").first.wait_for()
         b.check("a activé son compte" in p.locator("table").inner_text(), "activation au journal")
         b.check(codes[0] not in p.content(), "les codes ne sont plus affichés")
 
@@ -99,7 +116,10 @@ try:
         p.get_by_role("button", name="Téléphone perdu").click()
         p.get_by_role("textbox", name="Code de secours").fill(codes[0].lower())
         p.get_by_role("button", name="Se connecter").click()
+        titre(p, "Tableau de bord")
+        p.goto(URL + "journal")
         titre(p, "Journal")
+        p.locator("tbody tr").first.wait_for()
         b.check("avec un code de secours" in p.locator("table").inner_text(), "code de secours accepté et journalisé")
 
         # 7. Cookie, page inconnue, largeur de téléphone
@@ -107,8 +127,17 @@ try:
         b.check(cookie["httpOnly"] and cookie["sameSite"] == "Strict", "cookie httpOnly et Strict")
         for largeur in (1440, 390):
             p.set_viewport_size({"width": largeur, "height": 900})
-            p.goto(URL)
-            titre(p, "Journal")
-            b.check(p.evaluate("document.documentElement.scrollWidth") <= largeur, f"aucun débordement à {largeur}")
+            for chemin, h in (("", "Tableau de bord"), ("journal", "Journal")):
+                p.goto(URL + chemin)
+                titre(p, h)
+                p.wait_for_timeout(300)
+                b.check(p.evaluate("document.documentElement.scrollWidth") <= largeur, f"aucun débordement : {h} à {largeur}")
+        # Un tableau occupe toute la largeur du contenu.
+        p.set_viewport_size({"width": 1440, "height": 900})
+        for chemin in ("journal", "oeuvres", "personnes", "comptes"):
+            p.goto(URL + chemin)
+            p.locator("table").wait_for()
+            r = p.evaluate("document.querySelector('table').getBoundingClientRect().width / document.querySelector('#contenu h1').parentElement.getBoundingClientRect().width")
+            b.check(r > 0.85, f"tableau en pleine largeur : {chemin} ({r:.0%})")
 finally:
     nettoyer()

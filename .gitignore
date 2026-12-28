@@ -44,3 +44,7 @@ msg-commit.tmp
 cloudflared/config.yml
 proxy/cloudflared/config.yml
 proxy/cloudflared/*.json
+
+# Import du catalogue : rapport et réponses reçues
+/import/*
+!/import/.gitkeep

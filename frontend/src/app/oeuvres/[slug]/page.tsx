@@ -13,7 +13,7 @@
 
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { Icon, IconeType } from '@/components/Icon'
@@ -25,7 +25,7 @@ import { Distribution, Note, SaisieNote } from '@/components/Rating'
 import { GrilleOeuvres, WorkCard } from '@/components/WorkCard'
 import { api, ErreurApi, formaterDate, formaterNote } from '@/lib/api'
 import { statutsPour } from '@/lib/statuts'
-import type { PersonBref, Utilisateur, WorkDetail } from '@/lib/types'
+import type { Avis, PersonBref, Utilisateur, WorkDetail } from '@/lib/types'
 
 type ReponseAnnulable = { jeton_annulation: string | null }
 
@@ -41,6 +41,29 @@ export default function PageFicheOeuvre() {
   // Tranche de l'histogramme choisie : filtre la liste des avis (IMDb, Babelio
   // et Goodreads le font tous ; la démo affichait un histogramme inerte).
   const [tranche, setTranche] = useState<number | null>(null)
+  // Avis au-delà des premiers, ou ceux de la tranche choisie.
+  const [suite, setSuite] = useState<Avis[]>([])
+  const demande = useRef(0)
+  const lireAvis = useCallback(
+    (t: number | null, decalage: number) => {
+      setErreurAvis(null)
+      const moi = ++demande.current // une réponse lente ne remplace pas la suivante
+      return api
+        .get<Avis[]>(`/works/${slug}/avis?decalage=${decalage}${t === null ? '' : `&tranche=${t}`}`)
+        .then((lus) => {
+          if (moi === demande.current) setSuite((x) => (decalage ? [...x, ...lus.filter((a) => !x.some((b) => b.id === a.id))] : lus))
+        })
+        .catch((e: ErreurApi) => moi === demande.current && setErreurAvis(e.message))
+    },
+    [slug],
+  )
+  const [erreurAvis, setErreurAvis] = useState<string | null>(null)
+  useEffect(() => {
+    demande.current += 1
+    setSuite([])
+    setErreurAvis(null)
+    if (oeuvre && tranche !== null && oeuvre.avis.length < oeuvre.rating_count) void lireAvis(tranche, 0)
+  }, [oeuvre, tranche, lireAvis])
   const [synopsisDeplie, setSynopsisDeplie] = useState(false)
   const [genresDeplies, setGenresDeplies] = useState(false)
   useTitrePage(oeuvre?.title)
@@ -206,17 +229,22 @@ export default function PageFicheOeuvre() {
           ? 'Artiste'
           : 'Artistes'
         : 'Équipe et distribution'
+  // La fiche n'apporte que les premiers avis ; le reste se demande, par pages.
+  const tousLa = oeuvre.avis.length >= oeuvre.rating_count
   const avisAffiches =
     tranche === null
-      ? oeuvre.avis
-      : oeuvre.avis.filter((a) => Math.floor(Number(a.rating)) === tranche)
+      ? [...oeuvre.avis, ...suite]
+      : tousLa
+        ? oeuvre.avis.filter((a) => Math.floor(Number(a.rating)) === tranche)
+        : suite
+  const avisTotal = tranche === null ? oeuvre.rating_count : (oeuvre.distribution.find((d) => d.tranche === tranche)?.nombre ?? 0)
   const GENRES_VISIBLES = 4
   const genresVisibles = genresDeplies ? oeuvre.genres : oeuvre.genres.slice(0, GENRES_VISIBLES)
   const synopsisLong = (oeuvre.synopsis?.length ?? 0) > 320
   const acces = [
     oeuvre.relations.length > 0 && { id: 'liens', libelle: 'Liens' },
     oeuvre.credits.length > 0 && { id: 'credits', libelle: titreCredits },
-    { id: 'avis', libelle: `Avis (${oeuvre.avis.length})` },
+    { id: 'avis', libelle: `Avis (${oeuvre.rating_count})` },
     oeuvre.similaires.length > 0 && {
       id: 'similaires',
       libelle: 'Dans le même esprit',
@@ -284,7 +312,7 @@ export default function PageFicheOeuvre() {
                 <IconeType type={oeuvre.type} />
                 {oeuvre.type_label}
               </span>
-              <span>{formaterDate(oeuvre.release_date, oeuvre.date_precision)}</span>
+              <span>{oeuvre.date_libelle ?? formaterDate(oeuvre.release_date, oeuvre.date_precision)}</span>
               {oeuvre.runtime_minutes && <span>{oeuvre.runtime_minutes} min</span>}
               {typeof oeuvre.attributes.tracks === 'number' && (
                 <span>{oeuvre.attributes.tracks} titres</span>
@@ -294,8 +322,8 @@ export default function PageFicheOeuvre() {
               )}
               {typeof oeuvre.attributes.seasons === 'number' && (
                 <span>
-                  {oeuvre.attributes.seasons} saisons · {String(oeuvre.attributes.episodes)}{' '}
-                  épisodes
+                  {oeuvre.attributes.seasons} saison{oeuvre.attributes.seasons > 1 ? 's' : ''}
+                  {typeof oeuvre.attributes.episodes === 'number' && ` · ${oeuvre.attributes.episodes} épisodes`}
                 </span>
               )}
             </div>
@@ -354,8 +382,9 @@ export default function PageFicheOeuvre() {
             {oeuvre.synopsis && (
               <div style={{ maxWidth: 620 }}>
                 <p
+                  lang={oeuvre.resume?.langue}
                   className={synopsisLong && !synopsisDeplie ? 'coupe-3' : undefined}
-                  style={{ fontSize: 'var(--text-body)' }}
+                  style={{ fontSize: 'var(--text-body)', whiteSpace: 'pre-line' }}
                 >
                   {oeuvre.synopsis}
                 </p>
@@ -371,6 +400,19 @@ export default function PageFicheOeuvre() {
                   >
                     {synopsisDeplie ? 'Réduire' : 'Lire la suite'}
                   </button>
+                )}
+                {oeuvre.resume && (
+                  <p style={{ marginTop: 'var(--space-2)', fontSize: 'var(--text-micro)', color: 'var(--color-text-secondary)' }}>
+                    {oeuvre.resume.modifie ? 'D’après' : 'Extrait de'} l’article{' '}
+                    <a href={oeuvre.resume.url} rel="noopener noreferrer" className="underline">
+                      « {oeuvre.resume.article} » de Wikipédia
+                    </a>
+                    {oeuvre.resume.langue === 'en' && ' (en anglais)'}, licence{' '}
+                    <a href={oeuvre.resume.licence_url} rel="noopener noreferrer license" className="underline">
+                      CC BY-SA 4.0
+                    </a>
+                    {oeuvre.resume.modifie ? ', texte modifié par Personae.' : oeuvre.resume.raccourci ? ', raccourci.' : '.'}
+                  </p>
                 )}
               </div>
             )}
@@ -445,14 +487,26 @@ export default function PageFicheOeuvre() {
               </div>
             )}
 
-            {oeuvre.source && (
+            {oeuvre.sources.length > 0 && (
               <p
                 style={{
                   fontSize: 'var(--text-micro)',
                   color: 'var(--color-text-secondary)',
                 }}
               >
-                Fiche issue de : {oeuvre.source.label}
+                Fiche issue de :{' '}
+                {oeuvre.sources.map((s, i) => (
+                  <span key={s.code}>
+                    {i > 0 && ', '}
+                    {s.url ? (
+                      <a href={s.url} rel="noopener noreferrer" className="underline">
+                        {s.label}
+                      </a>
+                    ) : (
+                      s.label
+                    )}
+                  </span>
+                ))}
               </p>
             )}
           </div>
@@ -633,9 +687,9 @@ export default function PageFicheOeuvre() {
               marginBottom: 'var(--space-4)',
             }}
           >
-            {avisAffiches.length} avis entre {tranche} et {tranche === 10 ? 10 : tranche + 1}
-            {avisAffiches.length < oeuvre.avis.length &&
-              ` (sur ${oeuvre.avis.length} rédigés ou notés)`}
+            {avisTotal} avis entre {tranche} et {tranche === 10 ? 10 : tranche + 1}
+            {avisTotal < oeuvre.rating_count &&
+              ` (sur ${oeuvre.rating_count} rédigés ou notés)`}
             <button
               type="button"
               onClick={() => setTranche(null)}
@@ -700,6 +754,17 @@ export default function PageFicheOeuvre() {
               </li>
             ))}
           </ul>
+        )}
+        {erreurAvis && <p role="alert" style={{ color: 'var(--color-danger)' }}>{erreurAvis}</p>}
+        {avisAffiches.length < avisTotal && (
+          <button
+            type="button"
+            className="bouton-trait"
+            onClick={() => void lireAvis(tranche, avisAffiches.length)}
+            style={{ marginTop: 'var(--space-4)' }}
+          >
+            Voir d’autres avis ({avisAffiches.length} sur {avisTotal})
+          </button>
         )}
       </section>
 

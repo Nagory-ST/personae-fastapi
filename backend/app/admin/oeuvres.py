@@ -50,7 +50,8 @@ from app.models import (
     WorkTheme,
     WorkType,
 )
-from app.schemas.common import Base
+from app.schemas.common import Base, ResumeOut
+from app.services import sources
 from app.services.recherche import normaliser
 
 DELAI_CORBEILLE = timedelta(days=30)
@@ -69,6 +70,7 @@ LIBELLES = {
     "title": "titre",
     "original_title": "titre original",
     "release_date": "date de sortie",
+    "date_libelle": "date en texte",
     "original_language": "langue d’origine",
     "synopsis": "synopsis",
     "runtime_minutes": "durée",
@@ -112,6 +114,8 @@ class OeuvreIn(Entree):
     titre_original: str | None = Field(default=None, max_length=500)
     date_sortie: date | None = None
     precision: Literal["day", "year"] = "day"
+    # « 431 av. J.-C. » : seulement quand la date ne s'écrit pas autrement.
+    date_libelle: str | None = Field(default=None, max_length=40)
     langue: str | None = Field(default=None, pattern=r"^[a-z]{2,3}$")
     synopsis: str | None = Field(default=None, max_length=4000)
     duree: int | None = Field(default=None, ge=1, le=100_000)
@@ -124,8 +128,10 @@ class OeuvreIn(Entree):
     # version lue à l'ouverture de la fiche.
     doublon_accepte: bool = False
     version: int | None = None
+    # Résumé venu de Wikipédia et entièrement réécrit : ne plus citer l'article.
+    resume_reecrit: bool = False
 
-    @field_validator("titre", "titre_original")
+    @field_validator("titre", "titre_original", "date_libelle")
     @classmethod
     def _une_ligne(cls, v: str | None) -> str | None:
         return une_ligne(v)
@@ -149,6 +155,8 @@ class OeuvreIn(Entree):
         # « ½ » devient « 1⁄2 » : la forme cherchée peut être plus longue.
         if len(normaliser(self.titre)) > 500:
             raise ValueError("Titre trop long.")
+        if self.date_sortie:
+            self.date_libelle = None
         attendus = ATTRIBUTS[self.type]
         propres: dict[str, int | str] = {}
         for cle, v in self.attributs.items():
@@ -218,8 +226,11 @@ class FicheOut(BaseModel):
     titre_original: str | None
     date_sortie: date | None
     precision: str
+    date_libelle: str | None
     langue: str | None
     synopsis: str | None
+    # Article Wikipédia d'où vient le résumé. Nul : il est de nous.
+    resume: ResumeOut | None
     duree: int | None
     attributs: dict
     genres: list[str]
@@ -342,7 +353,7 @@ async def _lignes(session: AsyncSession, requete) -> list[LigneOut]:
                 nom
                 for nom, absent in (
                     ("synopsis", not w.synopsis),
-                    ("date", w.release_date is None),
+                    ("date", w.release_date is None and not w.date_libelle),
                     ("équipe", nc == 0),
                 )
                 if absent
@@ -354,6 +365,11 @@ async def _lignes(session: AsyncSession, requete) -> list[LigneOut]:
     ]
 
 
+A_COMPLETER = or_(
+    func.coalesce(Work.synopsis, "") == "",
+    and_(Work.release_date.is_(None), Work.date_libelle.is_(None)),
+    ~exists().where(Credit.work_id == Work.id),
+)
 TRIS = {
     "titre": (Work.title_norm.asc(),),
     "-titre": (Work.title_norm.desc(),),
@@ -403,13 +419,7 @@ async def lister(
             )
         )
     if a_completer:
-        conditions.append(
-            or_(
-                func.coalesce(Work.synopsis, "") == "",
-                Work.release_date.is_(None),
-                ~exists().where(Credit.work_id == Work.id),
-            )
-        )
+        conditions.append(A_COMPLETER)
     # Les onglets comptent avec les AUTRES filtres : ils disent ce qu'on verrait.
     par_type = dict(
         (
@@ -514,8 +524,10 @@ async def _fiche(session: AsyncSession, w: Work) -> FicheOut:
         titre_original=w.original_title,
         date_sortie=w.release_date,
         precision=precision,
+        date_libelle=w.date_libelle,
         langue=w.original_language,
         synopsis=w.synopsis,
+        resume=(await sources.de_l_oeuvre(session, w.id, w.synopsis))[1],
         duree=w.runtime_minutes,
         attributs=attributs,
         genres=list(genres),
@@ -634,6 +646,7 @@ def _valeurs(d: OeuvreIn) -> dict:
         "title_norm": normaliser(d.titre),
         "original_title": d.titre_original,
         "release_date": d.date_sortie,
+        "date_libelle": d.date_libelle,
         "original_language": d.langue,
         "synopsis": d.synopsis,
         "runtime_minutes": d.duree,
@@ -915,6 +928,21 @@ async def modifier(
                     set_={"value": {"v": brut}, "set_by_admin_id": admin.id},
                 )
             )
+    if donnees.resume_reecrit:
+        _, resume = await sources.de_l_oeuvre(session, w.id, w.synopsis)
+        if resume and not resume.modifie:
+            raise HTTPException(
+                status_code=422,
+                detail="Le résumé est encore celui de Wikipédia : l’article doit"
+                " rester cité.",
+            )
+        retirees = await session.execute(
+            delete(ExternalRef).where(
+                ExternalRef.work_id == w.id, ExternalRef.source_code == "wikipedia"
+            )
+        )
+        if retirees.rowcount:
+            change.append("source du résumé")
     try:
         change += await _ecrire_liens(session, w, donnees, admin.id)
         await session.flush()

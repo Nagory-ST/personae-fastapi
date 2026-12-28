@@ -18,6 +18,7 @@ from app.api.reviews import router as reviews_router
 from app.api.search import router as search_router
 from app.api.works import router as works_router
 from app.config import get_settings
+from app.core.exploitation import Exploitation
 from app.core.http import erreur_base
 from app.db import get_engine
 
@@ -29,7 +30,8 @@ async def lifespan(app: FastAPI):
     # pas au milieu d'une requête pendant la démo.
     settings = get_settings()
     app.state.settings = settings
-    yield
+    async with app.state.exploitation.en_marche():
+        yield
     await get_engine().dispose()
 
 
@@ -53,6 +55,7 @@ def create_app() -> FastAPI:
     )
 
     app.add_exception_handler(DBAPIError, erreur_base)
+    Exploitation("personae-api", get_engine).brancher(app)
 
     @app.middleware("http")
     async def limite_corps(request: Request, call_next):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -14,8 +15,6 @@ from app.models import (
     AppUser,
     CollectionEntry,
     Credit,
-    ExternalRef,
-    ExternalSource,
     Genre,
     Person,
     Review,
@@ -24,12 +23,14 @@ from app.models import (
     WorkGenre,
     WorkType,
 )
-from app.schemas.catalog import RelationOut, WorkDetailOut
-from app.schemas.common import GenreOut, PersonBrefOut, SourceOut, WorkBrefOut
-from app.services import catalogue, notation
+from app.schemas.catalog import AvisOut, RelationOut, WorkDetailOut
+from app.schemas.common import GenreOut, PersonBrefOut, WorkBrefOut
+from app.services import catalogue, notation, sources
 from app.services import profil as profil_service
 
 router = APIRouter(tags=["catalogue"])
+
+AVIS_PAR_PAGE = 30
 
 
 @router.get("/types")
@@ -219,6 +220,46 @@ async def facettes(
     }
 
 
+async def _avis(
+    session: AsyncSession, oeuvre: uuid.UUID, tranche: int | None = None, decalage=0
+) -> list[AvisOut]:
+    """Les plus récents d'abord. Par pages : une œuvre populaire en a des milliers."""
+    requete = (
+        select(Review, AppUser)
+        .join(AppUser, AppUser.id == Review.user_id)
+        .where(Review.work_id == oeuvre, notation.avis_comptabilises())
+        .order_by(Review.created_at.desc(), Review.id)
+        .limit(AVIS_PAR_PAGE)
+        .offset(decalage)
+    )
+    if tranche is not None:
+        requete = requete.where(func.floor(Review.rating) == tranche)
+    return [
+        AvisOut(
+            id=r.id,
+            rating=r.rating,
+            body=r.body,
+            created_at=r.created_at.date(),
+            auteur_pseudo=u.pseudo,
+            auteur_id=u.id,
+        )
+        for r, u in await session.execute(requete)
+    ]
+
+
+@router.get("/works/{slug}/avis", response_model=list[AvisOut])
+async def suite_des_avis(
+    slug: str,
+    tranche: int | None = Query(default=None, ge=0, le=10),
+    decalage: int = Query(default=0, ge=0, le=1_000_000),
+    session: AsyncSession = Depends(get_session),
+) -> list[AvisOut]:
+    oeuvre = await session.scalar(select(Work.id).where(Work.slug == slug))
+    if oeuvre is None:
+        raise HTTPException(status_code=404, detail="Œuvre introuvable.")
+    return await _avis(session, oeuvre, tranche, decalage)
+
+
 @router.get("/works/{slug}", response_model=WorkDetailOut)
 async def fiche(
     slug: str,
@@ -246,25 +287,9 @@ async def fiche(
     relations = await catalogue.relations_de(session, oeuvre.id)
     oeuvres_liees = await catalogue.cartes(session, [o for _, o in relations], libelles)
 
-    avis = (
-        await session.execute(
-            select(Review, AppUser)
-            .join(AppUser, AppUser.id == Review.user_id)
-            .where(
-                Review.work_id == oeuvre.id,
-                notation.avis_comptabilises(),
-            )
-            .order_by(Review.created_at.desc(), Review.id)
-        )
-    ).all()
+    avis = await _avis(session, oeuvre.id)
 
-    source = (
-        await session.execute(
-            select(ExternalSource)
-            .join(ExternalRef, ExternalRef.source_code == ExternalSource.code)
-            .where(ExternalRef.work_id == oeuvre.id)
-        )
-    ).scalar_one_or_none()
+    provenance, resume = await sources.de_l_oeuvre(session, oeuvre.id, oeuvre.synopsis)
 
     # État personnel : ce que l'utilisateur connecté a déjà dit de cette œuvre.
     ma_note = mon_avis = mon_avis_retire = mon_statut = None
@@ -315,6 +340,7 @@ async def fiche(
         synopsis=oeuvre.synopsis,
         release_date=oeuvre.release_date,
         date_precision=oeuvre.attributes.get("date_precision", "day"),
+        date_libelle=oeuvre.date_libelle,
         original_language=oeuvre.original_language,
         runtime_minutes=oeuvre.runtime_minutes,
         attributes={
@@ -340,21 +366,12 @@ async def fiche(
         similaires=await catalogue.cartes(
             session, await catalogue.similaires(session, oeuvre), libelles
         ),
-        avis=[
-            {
-                "id": r.id,
-                "rating": r.rating,
-                "body": r.body,
-                "created_at": r.created_at.date(),
-                "auteur_pseudo": u.pseudo,
-                "auteur_id": u.id,
-            }
-            for r, u in avis
-        ],
+        avis=avis,
         rating_average=moyenne,
         rating_count=nombre,
         distribution=await notation.distribution(session, oeuvre.id),
-        source=SourceOut.model_validate(source) if source else None,
+        sources=provenance,
+        resume=resume,
         ma_note=ma_note,
         mon_avis=mon_avis,
         mon_avis_retire=mon_avis_retire,

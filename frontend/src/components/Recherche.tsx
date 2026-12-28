@@ -62,7 +62,7 @@ export function Recherche({ raccourci = true }: { raccourci?: boolean }) {
               id: `o-${o.id}`,
               href: `/oeuvres/${o.slug}`,
               titre: o.title,
-              detail: [o.type_label, o.release_year].filter(Boolean).join(' · '),
+              detail: [o.type_label, o.release_year ?? o.date_libelle].filter(Boolean).join(' · '),
             })),
             ...r.personnes.map((p) => ({
               id: `p-${p.id}`,

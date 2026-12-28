@@ -72,5 +72,5 @@ def ouvrir(p):
     p.get_by_role("button", name="Activer").click()
     p.get_by_label("Je les ai mis en lieu sûr").check()
     p.get_by_role("button", name="Entrer dans la console").click()
-    titre(p, "Journal")
+    titre(p, "Tableau de bord")
     return cle

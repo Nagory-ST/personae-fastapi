@@ -77,7 +77,7 @@ async def test_fiche_album_credite_le_compositeur(client: AsyncClient) -> None:
     assert [(c["full_name"], c["role"]) for c in fiche["credits"]] == [
         ("Vangelis", "compositeur")
     ]
-    assert fiche["source"]["code"] == "manuel"
+    assert fiche["sources"][0]["code"] == "manuel"
 
 
 async def test_filtre_par_decennie(client: AsyncClient) -> None:

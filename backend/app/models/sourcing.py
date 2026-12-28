@@ -165,6 +165,10 @@ class ImportRun(UUIDPrimaryKey, Base):
     items_failed: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=text("0")
     )
+    # Trouvées sans certitude : laissées de côté, à choisir à la main.
+    items_a_verifier: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
     # Un code, jamais une stack trace : les journaux ne doivent pas devenir
     # une surface de fuite.
     error_code: Mapped[str | None] = mapped_column(String(50))

@@ -225,7 +225,7 @@ function ALaUne({
         </h1>
         <span className="une-meta">
           <IconeType type={oeuvre.type} />
-          {oeuvre.type_label} · {oeuvre.release_year ?? '—'}
+          {oeuvre.type_label} · {oeuvre.release_year ?? oeuvre.date_libelle ?? '—'}
           {oeuvre.rating_count > 0 && (
             <>
               {' · '}
@@ -304,7 +304,7 @@ function CarteSelection({ theme }: { theme: Theme }) {
               <span className="paire-legende">
                 {b.title}
                 <br />
-                {[a, b].map((o) => `${o.type_label.toLowerCase()}${o.release_year ? ` ${o.release_year}` : ''}`).join(' → ')}
+                {[a, b].map((o) => `${o.type_label.toLowerCase()}${o.release_year || o.date_libelle ? ` ${o.release_year ?? o.date_libelle}` : ''}`).join(' → ')}
               </span>
             </li>
           ))}
@@ -324,7 +324,7 @@ function CarteSelection({ theme }: { theme: Theme }) {
 
 function Vignette({ oeuvre, largeur }: { oeuvre: WorkBref; largeur: number }) {
   return (
-    <Link href={`/oeuvres/${oeuvre.slug}`} className="vignette" aria-label={`${oeuvre.title} (${oeuvre.type_label.toLowerCase()}, ${oeuvre.release_year ?? 'date inconnue'})`}>
+    <Link href={`/oeuvres/${oeuvre.slug}`} className="vignette" aria-label={`${oeuvre.title} (${oeuvre.type_label.toLowerCase()}, ${oeuvre.release_year ?? oeuvre.date_libelle ?? 'date inconnue'})`}>
       <Jaquette
         titre={oeuvre.title}
         type={oeuvre.type}
@@ -398,7 +398,7 @@ function EnBref({ collection }: { collection: EntreeCollection[] }) {
                   <span>
                     <span className="ensuite-titre">{e.work.title}</span>
                     <span className="ensuite-meta">
-                      {e.work.type_label} · {e.work.release_year ?? '—'}
+                      {e.work.type_label} · {e.work.release_year ?? e.work.date_libelle ?? '—'}
                     </span>
                   </span>
                 </Link>
@@ -436,7 +436,7 @@ function EntreeFil({ entree }: { entree: Activite }) {
         {entree.work.title}
       </Link>{' '}
       <span style={{ color: 'var(--color-text-secondary)' }}>
-        ({entree.work.type_label.toLowerCase()}, {entree.work.release_year ?? '—'})
+        ({entree.work.type_label.toLowerCase()}, {entree.work.release_year ?? entree.work.date_libelle ?? '—'})
       </span>
     </span>
   )

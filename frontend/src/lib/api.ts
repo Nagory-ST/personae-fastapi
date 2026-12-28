@@ -111,7 +111,7 @@ export function formaterDate(
   precision: string = 'day',
 ): string {
   if (!date) return '—'
-  const annee = date.slice(0, 4)
+  const annee = String(Number(date.slice(0, 4))) // « 0008 » s'écrit 8
   if (precision === 'year') return annee
   const [, mois, jour] = date.split('-')
   return `${jour}/${mois}/${annee}`

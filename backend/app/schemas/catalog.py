@@ -11,6 +11,7 @@ from app.schemas.common import (
     GenreOut,
     NoteDistribution,
     PersonBrefOut,
+    ResumeOut,
     SourceOut,
     WorkBrefOut,
 )
@@ -49,6 +50,7 @@ class WorkDetailOut(Base):
     # `day` ou `year` : l'affichage ne doit pas inventer un jour pour un livre
     # dont on ne connaît que l'année.
     date_precision: str
+    date_libelle: str | None
     original_language: str | None
     runtime_minutes: int | None
     attributes: dict
@@ -63,7 +65,9 @@ class WorkDetailOut(Base):
     rating_count: int
     distribution: list[NoteDistribution]
 
-    source: SourceOut | None
+    sources: list[SourceOut]
+    # Nul si le synopsis est de nous.
+    resume: ResumeOut | None
 
     # État de l'utilisateur connecté sur cette œuvre, si quelqu'un l'est.
     ma_note: Decimal | None = None

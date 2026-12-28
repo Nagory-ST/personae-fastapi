@@ -509,7 +509,12 @@ async def test_l_api_publique_n_a_aucun_droit_sur_la_console(
     session: AsyncSession,
 ) -> None:
     # Toute table est classée, une seule fois : un oubli arrête ce test.
-    listes = (roles.TABLES_CONSOLE, roles.TABLES_APP_LECTURE, roles.TABLES_APP_ECRITURE)
+    listes = (
+        roles.TABLES_CONSOLE,
+        roles.TABLES_APP_LECTURE,
+        roles.TABLES_APP_ECRITURE,
+        roles.TABLES_EXPLOITATION,
+    )
     assert sorted(t for liste in listes for t in liste) == sorted(Base.metadata.tables)
     for table in roles.TABLES_APP_LECTURE:
         for droit in ("INSERT", "UPDATE", "DELETE"):

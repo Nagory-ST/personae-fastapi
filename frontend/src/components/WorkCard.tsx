@@ -90,7 +90,7 @@ export function WorkCard({
         {/* Le type en toutes lettres : « Dune » le livre et « Dune » le film
             doivent se distinguer sans survol ni clic (retour du 17/12). */}
         <span>
-          {oeuvre.type_label} · {oeuvre.release_year ?? '—'}
+          {oeuvre.type_label} · {oeuvre.release_year ?? oeuvre.date_libelle ?? '—'}
         </span>
         {/* Une note absente s'écrit « — » : ne jamais afficher 0, qui se lirait
             comme une très mauvaise note plutôt que comme une absence. */}

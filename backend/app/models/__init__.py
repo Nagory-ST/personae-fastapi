@@ -22,6 +22,7 @@ from app.models.catalog import (
     WorkType,
 )
 from app.models.equipe import EquipeLot, EquipeNote, EquipeProjet, EquipeTache
+from app.models.exploitation import ErreurApp, ServiceEtat
 from app.models.social import CollectionEntry, Follow, Review
 from app.models.sourcing import (
     AdminActionLog,
@@ -61,6 +62,7 @@ __all__ = [
     "EquipeProjet",
     "EquipeTache",
     "ErasureLog",
+    "ErreurApp",
     "ExternalRef",
     "ExternalSource",
     "Follow",
@@ -71,6 +73,7 @@ __all__ = [
     "Qualification",
     "Report",
     "Review",
+    "ServiceEtat",
     "Theme",
     "UserConsent",
     "Vitrine",

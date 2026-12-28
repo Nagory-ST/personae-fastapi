@@ -77,6 +77,8 @@ class Review(UUIDPrimaryKey, Timestamps, Base):
         # la requête la plus fréquente de la fiche.
         Index("ix_review_work_status", "work_id", "status"),
         Index("ix_review_user_created", "user_id", "created_at"),
+        # Fil d'accueil : les derniers avis, sans trier tous ceux des comptes suivis.
+        Index("ix_review_created", "created_at"),
     )
 
 

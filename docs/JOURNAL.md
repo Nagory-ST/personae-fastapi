@@ -315,3 +315,19 @@
 - `date` de Pydantic lève hors validation sur l'année 0 (500) → type `Jour`.
 - Tests : 11 défauts injectés sur 13 passaient inaperçus. Un test par protection, avec transaction ouverte à la main pour les verrous.
 - Parcours : « Qui » trouvait aussi « Équipe » → expression ancrée au début.
+
+## 28/12/2026 — lots F1 (catalogue réel) et AD5 (tableau de bord)
+- Kévin : sa liste Notion « Base data primaire » sert à éprouver les API, les résumés et la charge ; corriger et importer pour la bêta fermée (lui, son associé, quelques invités).
+- Livré : `app/imports/`, migration `a3f58c21d7e4`, service Docker `import`, `app/core/exploitation.py`, `app/admin/tableau.py`. 11 genres ajoutés. Empreinte du jeu : `dab0b647…`.
+- RG-27 révisée : un résumé peut être un extrait de Wikipédia, article et licence cités.
+
+## Erreurs → cause → solution (lots F1 et AD5)
+- **Explorer s'arrêtait à 48 œuvres, sans suite** : invisible avec 47 œuvres de démonstration. **Piège transverse : un jeu de test plus petit qu'une page cache l'absence de pagination** → toujours un jeu plus grand qu'une page.
+- Une fiche renvoyait tous ses avis (1,7 Mo à 5 000 avis) → pages de 30. `similarity() > x` n'utilise pas l'index trigramme, l'opérateur `%` si.
+- **Piège transverse : un cache garde ce qu'on ne regarde pas.** Un candidat à l'import peut être une personne, avec sa religion → liste blanche des propriétés AVANT d'écrire sur le disque. Le premier test passait à tort : la personne n'y était pas candidate.
+- **Piège transverse : une classe CSS au nom banal** (`.tableau`) existait déjà : cinq écrans rétrécis → chercher le nom avant de le créer ; un parcours mesure maintenant la largeur.
+- **Annoncer après la validation, jamais avant** : interrompu entre les deux, le rapport comptait une œuvre absente.
+- Un lien entre deux œuvres se crée à l'arrivée du second bout, dans la même transaction ; sinon une reprise le perd pour toujours.
+- Une attente polie se compte pour tout l'import, pas par requête : 35 s répétées faisaient 50 minutes.
+- Gestionnaire d'erreurs imprévues : le serveur écrit quand même la trace AVEC le message → filtre sur `uvicorn.error`.
+- Banc : un script qui lance des services et dont la sortie est lue par `| tail` ne rend jamais la main → sortie vers un fichier.

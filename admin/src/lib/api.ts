@@ -152,8 +152,12 @@ export type Fiche = {
   titre_original: string | null
   date_sortie: string | null
   precision: 'day' | 'year'
+  /** « 431 av. J.-C. » : quand la date ne s'écrit pas autrement. */
+  date_libelle: string | null
   langue: string | null
   synopsis: string | null
+  /** Article d'où vient le résumé. Nul : il est de nous. */
+  resume: { langue: string; article: string; url: string; modifie: boolean } | null
   duree: number | null
   attributs: Record<string, string | number>
   genres: string[]
@@ -303,4 +307,22 @@ export const jourCourt = (d: string, aujourdhui: string) =>
   }).format(new Date(d))
 
 const jourParis = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' })
-export const moisCourant = () => jourParis.format(new Date()).slice(0, 7)
+export const aujourdhui = () => jourParis.format(new Date())
+export const moisCourant = () => aujourdhui().slice(0, 7)
+
+/* Tableau de bord (AD5) */
+export type Tableau = {
+  a_faire: { taches: { id: string; titre: string; echeance: string; en_retard: boolean; responsable: string | null }[]; retards: number; bloquants: number; corbeille: number; a_completer: number }
+  chiffres: { oeuvres: { code: string; label: string; nombre: number }[]; personnes: number; comptes: number; desactives: number; avis: number }
+  etat: {
+    services: { service: string; etat: 'en_marche' | 'muet' | 'jamais_vu'; vu_le: string | null; demarre_le: string | null; a_jour: boolean }[]
+    schema_base: string
+    schema_a_jour: boolean
+    taille_base: number
+    purge_le: string | null
+    erreurs: { service: string; methode: string; route: string; type: string; nombre: number; derniere: string }[]
+    nb_erreurs: number
+    import_: { debut: string; fin: string | null; statut: 'running' | 'ok' | 'partial' | 'failed'; importees: number; a_verifier: number; echecs: number } | null
+  }
+  actions: { moment: string; acteur: string; action: string; cible: string | null }[]
+}

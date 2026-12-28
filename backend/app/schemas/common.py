@@ -38,6 +38,18 @@ class SourceOut(Base):
     # Mention exigée par la licence de la source. Affichée sur la fiche et dans
     # « À propos » — c'est une condition d'usage, pas une politesse (RG-23).
     attribution_text: str
+    url: str | None = None
+
+
+class ResumeOut(Base):
+    """Ce que CC BY-SA oblige à dire sous un résumé tiré de Wikipédia."""
+
+    langue: str
+    article: str
+    url: str
+    licence_url: str
+    raccourci: bool
+    modifie: bool
 
 
 class SourceUtiliseeOut(SourceOut):
@@ -63,6 +75,8 @@ class WorkBrefOut(Base):
     type: str
     type_label: str
     release_year: int | None
+    # « 431 av. J.-C. », quand l'année ne s'écrit pas en date.
+    date_libelle: str | None = None
     # Premier genre de l'œuvre dans l'ordre éditorial : il choisit le dessin de
     # la jaquette. Nul si l'œuvre n'a aucun genre.
     genre: str | None = None
@@ -91,6 +105,7 @@ __all__ = [
     "NoteDistribution",
     "Page",
     "PersonBrefOut",
+    "ResumeOut",
     "SourceOut",
     "WorkBrefOut",
     "date",

@@ -1,163 +1,235 @@
 'use client'
 
 import Link from 'next/link'
-import { useEtat } from '@/components/Garde'
-import { Pages } from '@/components/Pages'
-import { pluriel, type PageJournal } from '@/lib/api'
-import { useListe } from '@/lib/liste'
-
-const LIBELLES: Record<string, string> = {
-  connexion: 's’est connecté',
-  connexion_secours: 's’est connecté avec un code de secours',
-  connexion_echec: 'Échec de connexion sur ce compte',
-  deconnexion: 's’est déconnecté',
-  compte_cree: 'Compte créé en ligne de commande',
-  compte_active: 'a activé son compte',
-  compte_reinitialise: 'Compte réinitialisé en ligne de commande',
-  compte_desactive: 'Compte désactivé en ligne de commande',
-  avatar_retire: 'a retiré une photo de profil',
-  banniere_retiree: 'a retiré une bannière',
-  oeuvre_ajoutee: 'a ajouté',
-  oeuvre_modifiee: 'a modifié',
-  oeuvre_corbeille: 'a mis à la corbeille',
-  oeuvre_restauree: 'a restauré',
-  oeuvre_effacee: 'Effacement définitif de',
-  personne_modifiee: 'a modifié la fiche de',
-  personne_fusionnee: 'a réuni un double dans la fiche de',
-  personne_supprimee: 'a supprimé la fiche de',
-  genre_renomme: 'a renommé le genre',
-  genres_ordre: 'a changé l’ordre des genres',
-  selection_creee: 'a créé la sélection',
-  selection_modifiee: 'a modifié la sélection',
-  selection_supprimee: 'a supprimé la sélection',
-  selections_ordre: 'a changé l’ordre des sélections',
-  membre_desactive: 'a désactivé un compte',
-  membre_reactive: 'a réactivé un compte',
-  membre_formule: 'a changé la formule d’un compte',
-  membre_email: 'a affiché une adresse e-mail',
-  membre_cherche: 'a trouvé un compte par son adresse',
-  membre_introuvable: 'a cherché une adresse sans compte',
-  avis_retire: 'a retiré un avis sur',
-  avis_republie: 'a republié un avis sur',
-  tache_creee: 'a créé la tâche',
-  tache_statut: 'a déplacé la tâche',
-  tache_supprimee: 'a supprimé la tâche',
-  projet_cree: 'a créé le projet',
-  projet_archive: 'a archivé le projet',
-  projet_rouvert: 'a rouvert le projet',
-  projet_supprime: 'a supprimé le projet',
-  lot_cree: 'a créé le lot',
-  lot_etat: 'a changé l’état du lot',
-  lot_supprime: 'a supprimé le lot',
-  note_creee: 'a écrit la note',
-  note_supprimee: 'a supprimé la note',
-}
-const CATEGORIES = [
-  ['', 'Toutes'],
-  ['securite', 'Connexions et comptes admin'],
-  ['communaute', 'Communauté'],
-  ['catalogue', 'Catalogue'],
-  ['equipe', 'Équipe'],
-]
-// Seules les fiches qui existent encore ont une page ; un avis n'en a pas.
-const FICHES: Record<string, string> = { app_user: '/comptes/', work: '/oeuvres/', person: '/personnes/', equipe_tache: '/taches?tache=', equipe_projet: '/projets/' }
-const EFFACES = ['oeuvre_effacee', 'personne_supprimee', 'tache_supprimee', 'projet_supprime']
+import { useCallback, useEffect, useState } from 'react'
+import { useRetourSession } from '@/components/Garde'
+import { api, aujourdhui, ErreurApi, jourCourt, pluriel, type Tableau } from '@/lib/api'
+import { ACTIONS } from '@/lib/journal'
 
 const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+const nombre = new Intl.NumberFormat('fr-FR')
+const SERVICES: Record<string, string> = { 'personae-api': 'Personae', 'personae-admin': 'Console' }
+const ETATS = { en_marche: 'En marche', muet: 'Ne répond plus', jamais_vu: 'Jamais vu' }
+const IMPORTS = { running: 'En cours', ok: 'Terminé', partial: 'Terminé', failed: 'Interrompu' }
+const FREQUENCE = 60_000
 
-export default function Journal() {
-  const etat = useEtat()
-  const { params, filtrer, page, erreur, pagination } = useListe<PageJournal>('/journal')
-  const restants = etat?.codes_secours_restants ?? 0
+const taille = (o: number) => (o < 1e9 ? `${Math.round(o / 1e6)} Mo` : `${(o / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`)
+
+export default function PageTableau() {
+  const [t, setT] = useState<Tableau | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const lire = useCallback(() => {
+    api<Tableau>('GET', '/tableau')
+      .then((r) => {
+        setT(r)
+        setErreur(null)
+      })
+      .catch((e: ErreurApi) => setErreur(e.message))
+  }, [])
+  // Relu chaque minute, seulement si l'onglet est regardé.
+  useEffect(() => {
+    lire()
+    const h = setInterval(() => document.visibilityState === 'visible' && lire(), FREQUENCE)
+    return () => clearInterval(h)
+  }, [lire])
+  useRetourSession(lire)
 
   return (
     <>
-      <h1>Journal</h1>
-      <p className="sous-titre">Qui a fait quoi, du plus récent au plus ancien. Une ligne écrite ne se modifie pas.</p>
-      {restants <= 2 && (
-        <p className="alerte">
-          {restants === 0
-            ? 'Vous n’avez plus de code de secours.'
-            : `Il vous reste ${restants} code${restants > 1 ? 's' : ''} de secours.`}{' '}
-          Faites réinitialiser votre compte en ligne de commande pour en obtenir huit nouveaux.
-        </p>
-      )}
-      <div className="filtres">
-        <label className="champ">
-          <span>Qui</span>
-          <select
-            value={params.get('automatique') ? 'auto' : (params.get('acteur') ?? '')}
-            onChange={(e) => filtrer(e.target.value === 'auto' ? { automatique: 'true', acteur: '' } : { automatique: '', acteur: e.target.value })}
-          >
-            <option value="">Tout le monde</option>
-            {page?.admins.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nom}
-              </option>
-            ))}
-            <option value="auto">Automatique</option>
-          </select>
-        </label>
-        <label className="champ">
-          <span>Quoi</span>
-          <select value={params.get('categorie') ?? ''} onChange={(e) => filtrer('categorie', e.target.value)}>
-            {CATEGORIES.map(([c, l]) => (
-              <option key={c} value={c}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="champ">
-          <span>Du</span>
-          <input type="date" value={params.get('du') ?? ''} onChange={(e) => filtrer('du', e.target.value)} />
-        </label>
-        <label className="champ">
-          <span>Au</span>
-          <input type="date" value={params.get('au') ?? ''} onChange={(e) => filtrer('au', e.target.value)} />
-        </label>
-      </div>
-      <p role="status" className="compte">
-        {page ? pluriel(page.total, 'action') : 'Chargement…'}
+      <h1>Tableau de bord</h1>
+      <p role="alert" className="erreur">
+        {erreur && `${erreur}${t ? ' Les chiffres ci-dessous datent de la dernière lecture.' : ''}`}
       </p>
-      {erreur && <p role="alert" className="erreur">{erreur}</p>}
-      {page?.items.length === 0 && <p className="vide">Rien dans le journal avec ces filtres.</p>}
-      {page && page.items.length > 0 && (
-        <div className="tableau" role="region" aria-label="Dernières actions" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Quand</th>
-                <th scope="col">Qui</th>
-                <th scope="col">Action</th>
-                <th scope="col">Détail</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((a) => (
-                <tr key={a.id} data-echec={a.action === 'connexion_echec' || undefined}>
-                  <td>
-                    <time dateTime={a.moment}>{quand.format(new Date(a.moment))}</time>
-                  </td>
-                  <td>{a.acteur}</td>
-                  <td>
-                    {LIBELLES[a.action] ?? a.action}
-                    {a.cible && <em> {a.cible}</em>}{' '}
-                    {a.cible_compte && <Link href={`/comptes/${a.cible_compte}`}>Ouvrir le compte de l’auteur</Link>}
-                    {FICHES[a.cible_type] && !EFFACES.includes(a.action) && (
-                      <Link href={FICHES[a.cible_type] + a.cible_id} aria-label={`Ouvrir la fiche${a.cible ? ` de ${a.cible}` : ' du compte'}`}>
-                        Ouvrir
-                      </Link>
-                    )}
-                  </td>
-                  <td>{a.motif}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {!t && !erreur && <p role="status">Chargement…</p>}
+      {t && (
+        <div className="bord">
+          <div>
+            <AFaire t={t} />
+            <Chiffres t={t} />
+          </div>
+          <div>
+            <Etat t={t} />
+            <Dernieres t={t} />
+          </div>
         </div>
       )}
-      <Pages {...pagination} />
     </>
+  )
+}
+
+function AFaire({ t }: { t: Tableau }) {
+  const f = t.a_faire
+  const jour = aujourdhui()
+  const rappels = [
+    f.bloquants > 0 && { href: '/projets', texte: `${pluriel(f.bloquants, 'point bloque', 'points bloquent')} l’ouverture`, lien: 'Voir les projets' },
+    f.corbeille > 0 && { href: '/corbeille', texte: `${pluriel(f.corbeille, 'œuvre')} à la corbeille, effacement définitif sous 7 jours`, lien: 'Ouvrir la corbeille' },
+    f.a_completer > 0 && { href: '/oeuvres?a_completer=true', texte: `${pluriel(f.a_completer, 'fiche')} sans résumé, sans date ou sans équipe`, lien: 'Compléter' },
+  ].filter((x) => !!x)
+  return (
+    <section className="panneau" aria-labelledby="a-faire">
+      <h2 id="a-faire">À faire</h2>
+      {f.taches.length === 0 && <p className="aide">Aucune tâche à rendre dans les 7 jours.</p>}
+      {f.taches.length > 0 && (
+        <ul className="lignes">
+          {f.taches.map((x) => (
+            <li key={x.id}>
+              <span>
+                <Link href={`/taches?tache=${x.id}`}>{x.titre}</Link>
+                <small>{x.responsable ?? 'Personne ne s’en charge'}</small>
+              </span>
+              <span className={x.en_retard ? 'ko' : undefined}>
+                {x.en_retard && 'En retard, '}
+                {jourCourt(x.echeance, jour)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {f.retards > f.taches.filter((x) => x.en_retard).length && (
+        <p>
+          <Link href="/taches">{pluriel(f.retards, 'tâche')} en retard en tout</Link>
+        </p>
+      )}
+      {rappels.length > 0 && (
+        <ul className="lignes">
+          {rappels.map((x) => (
+            <li key={x.href}>
+              <span>{x.texte}</span>
+              <Link href={x.href}>{x.lien}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function Chiffres({ t }: { t: Tableau }) {
+  const c = t.chiffres
+  const lignes = [
+    ...c.oeuvres.map((o) => ({ nom: o.label, n: o.nombre, href: `/oeuvres?type=${o.code}` })),
+    { nom: 'Personnes', n: c.personnes, href: '/personnes' },
+    { nom: 'Comptes', n: c.comptes, href: '/comptes', detail: c.desactives ? `dont ${pluriel(c.desactives, 'désactivé')}` : undefined },
+    { nom: 'Avis publiés', n: c.avis, href: '/avis' },
+  ]
+  return (
+    <section className="panneau" aria-labelledby="chiffres">
+      <h2 id="chiffres">Dans Personae</h2>
+      <ul className="lignes">
+        {lignes.map((l) => (
+          <li key={l.nom}>
+            <span>
+              <Link href={l.href}>{l.nom}</Link>
+              {'detail' in l && l.detail && <small>{l.detail}</small>}
+            </span>
+            <strong>{nombre.format(l.n)}</strong>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Etat({ t }: { t: Tableau }) {
+  const e = t.etat
+  const i = e.import_
+  return (
+    <section className="panneau" aria-labelledby="etat">
+      <h2 id="etat">État</h2>
+      <ul className="lignes">
+        {e.services.map((s) => (
+          <li key={s.service}>
+            <span>
+              {SERVICES[s.service] ?? s.service}
+              <small>
+                {s.etat === 'muet' && s.vu_le && `Dernier signe : ${quand.format(new Date(s.vu_le))}`}
+                {s.etat === 'en_marche' && s.demarre_le && `Depuis le ${quand.format(new Date(s.demarre_le))}`}
+                {s.etat === 'jamais_vu' && 'Pas encore démarré avec cette version'}
+                {!s.a_jour && ' · code et base de versions différentes'}
+              </small>
+            </span>
+            <span className={s.etat === 'en_marche' && s.a_jour ? 'ok' : 'ko'}>{ETATS[s.etat]}</span>
+          </li>
+        ))}
+        <li>
+          <span>
+            Base de données
+            <small>
+              {taille(e.taille_base)}, version {e.schema_base}
+            </small>
+          </span>
+          <span className={e.schema_a_jour ? 'ok' : 'ko'}>{e.schema_a_jour ? 'À jour' : 'À migrer'}</span>
+        </li>
+        <li>
+          <span>Nettoyage de la corbeille</span>
+          <span>{e.purge_le ? quand.format(new Date(e.purge_le)) : 'Jamais passé'}</span>
+        </li>
+        <li>
+          <span>
+            Import du catalogue
+            {i && (
+              <small>
+                {pluriel(i.importees, 'œuvre importée', 'œuvres importées')}, {i.a_verifier} à vérifier{i.echecs > 0 && `, ${pluriel(i.echecs, 'échec')}`}
+              </small>
+            )}
+          </span>
+          <span className={i?.statut === 'failed' ? 'ko' : undefined}>
+            {i ? IMPORTS[i.statut] : 'Jamais lancé'}
+            {i && <small>{quand.format(new Date(i.fin ?? i.debut))}</small>}
+          </span>
+        </li>
+        <li>
+          <span>
+            Sauvegarde
+            <small>Automatique à partir de l’hébergement chez OVH</small>
+          </span>
+          <span className="ko">Aucune</span>
+        </li>
+      </ul>
+      <h3>Erreurs sur 7 jours</h3>
+      {e.nb_erreurs === 0 ? (
+        <p className="ok">Aucune erreur comptée.</p>
+      ) : (
+        <ul className="lignes">
+          {e.erreurs.map((x) => (
+            <li key={`${x.service}${x.methode}${x.route}${x.type}`}>
+              <span>
+                {x.type}
+                <small>
+                  {SERVICES[x.service] ?? x.service}, {x.methode} {x.route}
+                </small>
+              </span>
+              <span>
+                <strong>{nombre.format(x.nombre)}</strong>
+                <small>{quand.format(new Date(x.derniere))}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="aide">Ne voit pas tout : les pages web elles-mêmes ne sont pas surveillées, et une erreur survenue base coupée n’est pas comptée.</p>
+    </section>
+  )
+}
+
+function Dernieres({ t }: { t: Tableau }) {
+  return (
+    <section className="panneau" aria-labelledby="dernieres">
+      <h2 id="dernieres">Derniers changements</h2>
+      {t.actions.length === 0 && <p className="aide">Rien pour l’instant.</p>}
+      <ul className="lignes">
+        {t.actions.map((a, i) => (
+          <li key={i}>
+            <span>
+              {a.acteur} : {ACTIONS[a.action] ?? a.action} {a.cible}
+              <small>{quand.format(new Date(a.moment))}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p>
+        <Link href="/journal">Tout le journal</Link>
+      </p>
+    </section>
   )
 }

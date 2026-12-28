@@ -917,6 +917,50 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+/* Tableau de bord (AD5) */
+.bord {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+.bord > div {
+  display: grid;
+  gap: 20px;
+}
+.lignes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.lignes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--trait);
+}
+.lignes li:first-child {
+  border-top: 0;
+}
+.lignes li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lignes li > :last-child:not(:first-child) {
+  flex: none;
+  text-align: right;
+}
+.lignes small {
+  display: block;
+  color: var(--texte-doux);
+}
+.lignes .ok {
+  color: var(--dev);
+}
+
 /* Équipe (AD4) */
 h2 small {
   font-family: Inter, sans-serif;
@@ -1224,6 +1268,7 @@ h2 small {
     gap: 8px;
   }
   .colonnes,
+  .bord,
   .bloque ul,
   .rangees li.projet {
     grid-template-columns: minmax(0, 1fr);

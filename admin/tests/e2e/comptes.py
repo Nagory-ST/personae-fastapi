@@ -137,7 +137,7 @@ try:
         p.locator("tbody tr", has_text="a réactivé un compte").first.get_by_role("link").click()
         titre(p, "Margaux")
         b.check(True, "la ligne du journal ouvre la fiche")
-        p.goto(URL + "?au=2020-01-01")
+        p.goto(URL + "journal?au=2020-01-01")
         p.get_by_text("Rien dans le journal avec ces filtres.").wait_for()
         p.get_by_label(re.compile("^Qui")).select_option("auto")
         p.wait_for_url("**automatique=true**")
@@ -147,7 +147,7 @@ try:
 
         for largeur in (1440, 390):
             p.set_viewport_size({"width": largeur, "height": 900})
-            for chemin, h in (("comptes", "Comptes"), ("avis", "Avis"), ("", "Journal")):
+            for chemin, h in (("comptes", "Comptes"), ("avis", "Avis"), ("journal", "Journal")):
                 p.goto(URL + chemin)
                 titre(p, h)
                 p.wait_for_timeout(300)

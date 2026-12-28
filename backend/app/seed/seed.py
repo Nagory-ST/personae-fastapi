@@ -579,6 +579,17 @@ async def refuser_si_travail(session: AsyncSession) -> None:
             f"Refusé : {n} œuvre(s) ajoutée(s) ou modifiée(s) dans la console seraient"
             " perdues. Pour les effacer quand même : --ecraser"
         )
+    importees = await session.scalar(
+        text(
+            "SELECT count(*) FROM external_ref"
+            " WHERE source_code = 'wikidata' AND work_id IS NOT NULL"
+        )
+    )
+    if importees:
+        raise SystemExit(
+            f"Refusé : {importees} œuvre(s) importée(s) seraient perdues, avec leurs"
+            " notes et leurs collections. Pour les effacer quand même : --ecraser"
+        )
     personnes = await session.scalar(
         text(
             "SELECT count(*) FROM person"

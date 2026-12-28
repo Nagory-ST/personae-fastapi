@@ -139,7 +139,7 @@ async def test_ajouter_puis_voir_dans_personae(
         "Test AD2 Actrice",
     ]
     assert vue["relations"][0]["label"] == "Adapté de"
-    assert vue["source"]["label"] == "Saisie Personae"
+    assert vue["sources"][0]["label"] == "Saisie Personae"
     depuis = (await client.get("/works/dune-livre")).json()["relations"]
     assert any(x["work"]["slug"] == slug and x["label"] == "Adapté en" for x in depuis)
     accueil = (await client.get("/accueil")).json()["selections"]

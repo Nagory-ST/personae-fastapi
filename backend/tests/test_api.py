@@ -118,8 +118,8 @@ async def test_une_suite_n_est_pas_annoncee_a_l_envers(client: AsyncClient) -> N
 async def test_la_fiche_affiche_l_attribution_de_sa_source(client: AsyncClient) -> None:
     """L'attribution est due dès la démonstration (RG-23) — condition de licence."""
     fiche = (await client.get("/works/dune-2021")).json()
-    assert fiche["source"] is not None
-    assert fiche["source"]["attribution_text"]
+    assert fiche["sources"]
+    assert fiche["sources"][0]["attribution_text"]
 
 
 async def test_la_precision_de_date_est_transmise(client: AsyncClient) -> None:
@@ -364,3 +364,23 @@ async def test_retirer_sa_note_la_sort_de_la_moyenne(
     assert apres["ma_note"] is None
     assert apres["rating_count"] == avant["rating_count"]
     assert apres["rating_average"] == avant["rating_average"]
+
+
+async def test_avis_par_pages(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Une œuvre populaire a des milliers d'avis : la fiche n'en porte que les premiers."""
+    monkeypatch.setattr("app.api.works.AVIS_PAR_PAGE", 2)
+    slug = "blade-runner"
+    fiche = (await client.get(f"/works/{slug}")).json()
+    assert len(fiche["avis"]) == 2 < fiche["rating_count"]
+    vus = list(fiche["avis"])
+    while suite := (
+        await client.get(f"/works/{slug}/avis", params={"decalage": len(vus)})
+    ).json():
+        vus += suite
+    assert len({a["id"] for a in vus}) == len(vus) == fiche["rating_count"]
+    for d in fiche["distribution"]:
+        r = await client.get(f"/works/{slug}/avis", params={"tranche": d["tranche"]})
+        assert len(r.json()) == min(2, d["nombre"])
+    assert (await client.get("/works/rien/avis")).status_code == 404

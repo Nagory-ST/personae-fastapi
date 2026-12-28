@@ -16,7 +16,7 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { useHalo } from '@/components/Halo'
 import { IconeType } from '@/components/Icon'
@@ -54,6 +54,8 @@ export default function PageExplorer() {
   const [facettes, setFacettes] = useState<Facettes | null>(null)
   const [tousGenres, setTousGenres] = useState(false)
   const [resultat, setResultat] = useState<Liste<WorkBref> | null>(null)
+  const [enSuite, setEnSuite] = useState(false)
+  const [suiteEnPanne, setSuiteEnPanne] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [pret, setPret] = useState(false)
 
@@ -119,16 +121,23 @@ export default function PageExplorer() {
     }
   }, [pret, typeActif, genreActif, decennieActive])
 
+  const chercher = useCallback(
+    (decalage: number) => {
+      const parametres = new URLSearchParams({ tri, limite: '48', decalage: String(decalage) })
+      if (typeActif) parametres.set('type', typeActif)
+      if (genreActif) parametres.set('genre', genreActif)
+      if (decennieActive) parametres.set('decennie', String(decennieActive))
+      return api.get<Liste<WorkBref>>(`/works?${parametres}`)
+    },
+    [typeActif, genreActif, decennieActive, tri],
+  )
+
   useEffect(() => {
     if (!pret) return
-    const parametres = new URLSearchParams({ tri, limite: '48' })
-    if (typeActif) parametres.set('type', typeActif)
-    if (genreActif) parametres.set('genre', genreActif)
-    if (decennieActive) parametres.set('decennie', String(decennieActive))
     let perime = false
     setResultat(null)
-    api
-      .get<Liste<WorkBref>>(`/works?${parametres}`)
+    setSuiteEnPanne(null)
+    chercher(0)
       .then((r) => {
         if (!perime) setResultat(r)
       })
@@ -136,7 +145,22 @@ export default function PageExplorer() {
     return () => {
       perime = true
     }
-  }, [pret, typeActif, genreActif, decennieActive, tri])
+  }, [pret, chercher])
+
+  async function voirPlus() {
+    if (!resultat || enSuite) return
+    setEnSuite(true)
+    setSuiteEnPanne(null)
+    try {
+      const r = await chercher(resultat.items.length)
+      // Filtre changé pendant l'attente : cette suite n'est plus la sienne.
+      setResultat((x) => (x === resultat ? { ...r, items: [...x.items, ...r.items.filter((o) => !x.items.some((y) => y.id === o.id))] } : x))
+    } catch (e) {
+      setSuiteEnPanne((e as Error).message)
+    } finally {
+      setEnSuite(false)
+    }
+  }
 
   if (erreur) return <EtatErreur message={erreur} />
 
@@ -300,13 +324,23 @@ export default function PageExplorer() {
                     <Jaquette titre={o.title} type={o.type} genre={o.genre} largeur={48} hauteur={70} />
                     <span className="liste-titre">{o.title}</span>
                     <span className="liste-meta">
-                      <IconeType type={o.type} /> {o.type_label} · {o.release_year ?? '—'}
+                      <IconeType type={o.type} /> {o.type_label} · {o.release_year ?? o.date_libelle ?? '—'}
                     </span>
                     <span className="liste-note">{o.rating_count > 0 ? formaterNote(o.rating_average) : '—'}</span>
                   </Link>
                 </li>
               ))}
             </ul>
+          )}
+          {suiteEnPanne && (
+            <p role="alert" style={{ color: 'var(--color-danger)' }}>
+              {suiteEnPanne}
+            </p>
+          )}
+          {resultat && resultat.items.length < resultat.total && (
+            <button type="button" className="bouton-trait" aria-disabled={enSuite} onClick={() => void voirPlus()} style={{ marginTop: 'var(--space-6)' }}>
+              {enSuite ? 'Chargement…' : `Voir d’autres œuvres (${resultat.items.length} sur ${resultat.total})`}
+            </button>
           )}
         </div>
       </div>
