@@ -241,3 +241,66 @@ export function dateLue(v: string): string | null | undefined {
 
 export const oeuvresPour = async (q: string) =>
   (await api<PageOeuvres>('GET', `/oeuvres?q=${encodeURIComponent(q)}`)).items
+
+/* Équipe (AD4) */
+export const STATUTS = { a_faire: 'À faire', en_cours: 'En cours', a_verifier: 'À vérifier', fait: 'Fait' }
+export type Statut = keyof typeof STATUTS
+export const PRIORITES = { haute: 'Haute', normale: 'Normale', basse: 'Basse' }
+export const ETATS = { a_venir: 'À venir', en_cours: 'En cours', fait: 'Fait' }
+export type SaisieTache = {
+  titre: string
+  description: string | null
+  lot_id: string | null
+  statut: Statut
+  priorite: keyof typeof PRIORITES
+  bloquant: boolean
+  responsable_id: string | null
+  echeance: string | null
+}
+export type Tache = SaisieTache & {
+  id: string
+  lot: string | null
+  projet: string | null
+  responsable: string | null
+  en_retard: boolean
+  fait_le: string | null
+  empreinte: string
+}
+export type Taches = { items: Tache[]; faites: number; aujourdhui: string }
+/** `ferme` : compte désactivé ou projet archivé. On filtre encore dessus, on ne le choisit plus. */
+export type Organisation = { admins: { id: string; nom: string; ferme: boolean }[]; lots: { id: string; nom: string; ferme: boolean; projet_id: string; projet: string }[] }
+export type LigneProjet = { id: string; nom: string; description: string | null; echeance: string | null; archive: boolean; lots: number; lots_faits: number; bloquants: number }
+export type Lot = {
+  id: string
+  nom: string
+  description: string | null
+  etat: keyof typeof ETATS
+  echeance: string | null
+  taches: number
+  taches_faites: number
+  empreinte: string
+}
+export type Projet = { id: string; nom: string; description: string | null; echeance: string | null; archive: boolean; empreinte: string; lots: Lot[]; bloquants: Tache[] }
+export type Note = {
+  id: string
+  titre: string
+  texte: string | null
+  etiquette: string | null
+  auteur: string | null
+  creee_le: string
+  tache_id: string | null
+  empreinte: string
+}
+export type Notes = { items: Note[]; etiquettes: string[] }
+
+/** « 2027-01-15 » → « 15 janv. », avec l'année si ce n'est pas l'année en cours. */
+export const jourCourt = (d: string, aujourdhui: string) =>
+  new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    year: d.slice(0, 4) === aujourdhui.slice(0, 4) ? undefined : 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(d))
+
+const jourParis = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' })
+export const moisCourant = () => jourParis.format(new Date()).slice(0, 7)

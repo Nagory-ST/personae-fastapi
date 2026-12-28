@@ -30,6 +30,10 @@ TABLES_CONSOLE = {
     "admin_code_secours",
     "admin_essai",
     "admin_action_log",
+    "equipe_projet",
+    "equipe_lot",
+    "equipe_tache",
+    "equipe_note",
 }
 # L'API publique ne fait que LIRE le catalogue : seule la console l'écrit.
 TABLES_APP_LECTURE = {
@@ -73,6 +77,9 @@ DROITS_ADMIN = [
     "SELECT, INSERT, UPDATE, DELETE ON admin_session",
     "SELECT, INSERT, UPDATE, DELETE ON admin_code_secours",
     "SELECT, INSERT, DELETE ON admin_essai",
+    # AD4 — l'organisation de l'équipe, que la console seule connaît.
+    "SELECT, INSERT, UPDATE, DELETE ON"
+    " equipe_projet, equipe_lot, equipe_tache, equipe_note",
     "SELECT, INSERT ON admin_action_log",
     # Ni mot de passe, ni biographie, ni réglages, ni goûts.
     "SELECT (id, pseudo, display_name, email, is_active, visibilite, formule,"

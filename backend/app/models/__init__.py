@@ -21,6 +21,7 @@ from app.models.catalog import (
     WorkTheme,
     WorkType,
 )
+from app.models.equipe import EquipeLot, EquipeNote, EquipeProjet, EquipeTache
 from app.models.social import CollectionEntry, Follow, Review
 from app.models.sourcing import (
     AdminActionLog,
@@ -55,6 +56,10 @@ __all__ = [
     "CollectionEntry",
     "Credit",
     "CreditRole",
+    "EquipeLot",
+    "EquipeNote",
+    "EquipeProjet",
+    "EquipeTache",
     "ErasureLog",
     "ExternalRef",
     "ExternalSource",

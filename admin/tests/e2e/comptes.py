@@ -3,6 +3,8 @@
 Mêmes prérequis que `catalogue.py`. Le compte Margaux est remis dans son état à la fin.
 """
 
+import re
+
 from outils import APPLI, URL, Banc, nettoyer, ouvrir, sql, titre
 
 
@@ -137,9 +139,9 @@ try:
         b.check(True, "la ligne du journal ouvre la fiche")
         p.goto(URL + "?au=2020-01-01")
         p.get_by_text("Rien dans le journal avec ces filtres.").wait_for()
-        p.get_by_label("Qui").select_option("auto")
+        p.get_by_label(re.compile("^Qui")).select_option("auto")
         p.wait_for_url("**automatique=true**")
-        p.get_by_label("Qui").select_option(label="Kévin")
+        p.get_by_label(re.compile("^Qui")).select_option(label="Kévin")
         p.wait_for_url(lambda u: "acteur=" in u and "automatique" not in u)
         b.check(p.get_by_label("Au", exact=True).input_value() == "2020-01-01", "les filtres se cumulent")
 

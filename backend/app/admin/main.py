@@ -6,7 +6,7 @@ import asyncio
 import logging
 import uuid
 from contextlib import asynccontextmanager
-from datetime import date, datetime
+from datetime import datetime
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
@@ -18,11 +18,13 @@ from sqlalchemy.exc import DBAPIError
 
 from app.admin.auth import Admin, Session
 from app.admin.auth import router as auth_router
+from app.admin.commun import Jour
 from app.admin.comptes import router as comptes_router
 from app.admin.config import get_reglages
 from app.admin.db import get_moteur, nouvelle_session
 from app.admin.oeuvres import purger
 from app.admin.oeuvres import router as oeuvres_router
+from app.admin.organisation import router as organisation_router
 from app.admin.personnes import router as personnes_router
 from app.admin.rangement import router as rangement_router
 from app.core.http import erreur_base
@@ -79,6 +81,7 @@ CATEGORIES = {
     "securite": ("admin_account",),
     "communaute": ("app_user", "review"),
     "catalogue": ("work", "person", "genre", "theme"),
+    "equipe": ("equipe_projet", "equipe_lot", "equipe_tache", "equipe_note"),
 }
 
 
@@ -88,9 +91,9 @@ async def journal(
     _: Admin,
     acteur: uuid.UUID | None = None,
     automatique: bool = False,
-    categorie: Literal["securite", "communaute", "catalogue"] | None = None,
-    du: date | None = None,
-    au: date | None = None,
+    categorie: Literal["securite", "communaute", "catalogue", "equipe"] | None = None,
+    du: Jour | None = None,
+    au: Jour | None = None,
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
 ) -> JournalOut:
     conditions = []
@@ -215,6 +218,7 @@ def create_app() -> FastAPI:
     app.include_router(comptes_router, prefix="/api")
     app.include_router(personnes_router, prefix="/api")
     app.include_router(rangement_router, prefix="/api")
+    app.include_router(organisation_router, prefix="/api")
     return app
 
 

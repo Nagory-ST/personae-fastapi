@@ -28,7 +28,7 @@ def cli(*args):
 
 def sql(ordre):
     dsn = f"postgresql://{os.environ['POSTGRES_USER']}:{os.environ['POSTGRES_PASSWORD']}@127.0.0.1:{os.environ.get('POSTGRES_PORT', '5433')}/{os.environ['POSTGRES_DB']}"
-    subprocess.run(["psql", dsn, "-qc", ordre], check=True)
+    return subprocess.run(["psql", dsn, "-Atqc", ordre], check=True, stdout=subprocess.PIPE, text=True).stdout
 
 
 def nettoyer():

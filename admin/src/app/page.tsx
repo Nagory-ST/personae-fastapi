@@ -39,16 +39,29 @@ const LIBELLES: Record<string, string> = {
   membre_introuvable: 'a cherché une adresse sans compte',
   avis_retire: 'a retiré un avis sur',
   avis_republie: 'a republié un avis sur',
+  tache_creee: 'a créé la tâche',
+  tache_statut: 'a déplacé la tâche',
+  tache_supprimee: 'a supprimé la tâche',
+  projet_cree: 'a créé le projet',
+  projet_archive: 'a archivé le projet',
+  projet_rouvert: 'a rouvert le projet',
+  projet_supprime: 'a supprimé le projet',
+  lot_cree: 'a créé le lot',
+  lot_etat: 'a changé l’état du lot',
+  lot_supprime: 'a supprimé le lot',
+  note_creee: 'a écrit la note',
+  note_supprimee: 'a supprimé la note',
 }
 const CATEGORIES = [
   ['', 'Toutes'],
   ['securite', 'Connexions et comptes admin'],
   ['communaute', 'Communauté'],
   ['catalogue', 'Catalogue'],
+  ['equipe', 'Équipe'],
 ]
 // Seules les fiches qui existent encore ont une page ; un avis n'en a pas.
-const FICHES: Record<string, string> = { app_user: '/comptes/', work: '/oeuvres/', person: '/personnes/' }
-const EFFACES = ['oeuvre_effacee', 'personne_supprimee']
+const FICHES: Record<string, string> = { app_user: '/comptes/', work: '/oeuvres/', person: '/personnes/', equipe_tache: '/taches?tache=', equipe_projet: '/projets/' }
+const EFFACES = ['oeuvre_effacee', 'personne_supprimee', 'tache_supprimee', 'projet_supprime']
 
 const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 

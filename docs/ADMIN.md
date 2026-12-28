@@ -95,7 +95,7 @@ puis « En cours d'examen » ; statuts `en_vote`, `a_decider`, `ajoutee`, `refus
 
 **Ordre :** voir « Rôle de la console » (28/12). PR vient après AD3 et CR : le droit de proposer est `prime` OU créateur validé.
 Cet ajout est postérieur à l'audit du plan : **à faire auditer avant de coder les lots CR et PR**.
-- **Conflit d'intérêts** : un créateur peut proposer sa propre œuvre ; c'est déclaré, affiché publiquement et signalé dans l'admin ; il ne vote pas pour elle (contrôle serveur).
+- **Conflit d'intérêts** : un créateur peut proposer sa propre œuvre ; c'est déclaré, signalé dans l'admin, et affiché publiquement **seulement si son profil est public** (sinon, cela relierait les deux) ; il ne vote pas pour elle (contrôle serveur).
   Son lien officiel (site, chaîne) remplace alors Wikidata ; ce domaine libre s'affiche comme lien externe `nofollow`, jamais ouvert par le serveur.
 
 ## Créateurs référencés — lot CR (plan audité le 28/12)
@@ -122,9 +122,9 @@ seulement quand **les deux fondateurs** l'ont validé ; **badge Créateur** ; ty
 - **Preuve** : code aléatoire propre à la fiche, qui expire et change avec le lien, affiché par le membre sur sa page officielle. Il prouve le contrôle du lien,
   pas que c'est le bon : le fondateur part d'une source indépendante. Nouveau contrôle possible à tout moment. Le serveur n'ouvre jamais le lien.
 - **Lien** : `https` seulement, sans identifiants, domaine réel affiché, `rel="nofollow noopener noreferrer"`.
-- **Page publique** : nom, badge, texte court, lien, œuvres visibles du catalogue. Jamais le pseudo, l'identifiant du compte ni un lien vers le profil.
+- **Page publique** : nom, badge, texte court, lien, œuvres visibles du catalogue. Jamais l'identifiant du compte ; ni pseudo ni lien vers le profil, sauf profil public (décision 4).
 - **Fusion et suppression d'une personne** (AD2b) : la fusion déplace la fiche créateur, et refuse si les deux en ont une ; la suppression refuse une personne liée.
-- **Groupe** : un seul compte représentant.
+- **Groupe** : un seul compte représentant. La décision 3 porte alors sur les œuvres du groupe ; ses membres crédités séparément ne sont pas reliés à ce compte.
 - **Compte désactivé ou supprimé** : page en 404, badge masqué, droit de proposer suspendu (à couvrir par l'oracle « désactivé = supprimé »).
 - **Accord du membre** : case séparée, horodatée (`user_consent`, donc `policy_version` du lot H) ; la retirer dépublie aussitôt. Durée de conservation des demandes : lot D.
 - **Signalement** : `report` doit pouvoir viser une page de créateur et une proposition. Bloquant avant l'ouverture, comme pour PR.
@@ -134,14 +134,21 @@ seulement quand **les deux fondateurs** l'ont validé ; **badge Créateur** ; ty
 - limite : vidéo = publiée d'abord en ligne ; film = sortie en salle, télévision ou plateforme. Un documentaire garde son genre, quel que soit le type ;
 - durée en minutes, arrondie, 1 au minimum ; lien officiel contrôlé comme celui du créateur ; aucun hébergement, aucun lecteur intégré ;
 - à toucher : `admin/oeuvres.py` (`ATTRIBUTS`, `Literal`), rôles de crédit, `FormulaireOeuvre`, `TYPES`, `Jaquette` (deux copies), `Icon`, Explorer, Collection,
-  menu, `statuts.ts`, Classement et jetons `--domaine-*`, `schemas/social.py` (4 domaines de goûts au maximum), `badges.py` (56 → 64) et les tests où « 56 » est écrit en dur, `check_integrity`.
+  menu, `statuts.ts`, Classement et jetons `--domaine-*`, `schemas/social.py` (4 domaines de goûts au maximum), `check_integrity`. Badges et classement ignorent le domaine Vidéo tant que ses 8 badges ne sont pas dessinés.
 
-**À trancher par Kévin avant de coder CR** (recommandation entre parenthèses) :
-1. Un fondateur peut-il être créateur ? (oui, si les deux l'approuvent, comme pour les autres ; la console l'affiche clairement)
-2. Associé absent longtemps : que devient une demande ? (elle attend, le membre est prévenu)
-3. Un créateur peut-il noter ses propres œuvres ? (non)
-4. Badge Créateur sur les avis d'un compte au profil privé ? (non, il révélerait qui il est)
-5. Les 8 badges à gagner du domaine Vidéo : tout de suite ou plus tard ? (plus tard)
+**Tranché par Kévin (28/12) :**
+1. Lui et son associé **peuvent être créateurs**, avec exactement la même double validation que les autres. Un fondateur donne donc l'un des deux accords
+   sur sa propre fiche ; l'autre fondateur reste nécessaire. La console ne peut pas le repérer (comptes admin et comptes Personae sont sans lien) : il le dit dans la demande.
+2. L'un des deux absent : la demande **attend**, et le membre voit qu'elle est en attente (règle « pour le moment »).
+3. Un créateur **ne note pas ses propres œuvres** : refus côté serveur sur toute œuvre dont l'équipe cite sa personne. Ses notes déjà
+   posées sont retirées des moyennes au moment où l'œuvre lui est rattachée ; la console le dit avant de confirmer.
+   La règle se **calcule à la lecture** (compte → fiche validée → personne → équipe de l'œuvre), rien n'est effacé : crédit ajouté ou retiré, personnes
+   fusionnées, `person_id` changé ou fiche révoquée s'appliquent d'eux-mêmes, et la note revient si le lien disparaît. Elle vaut aussi pour badges et classement.
+   Fiche sans `person_id` : rien ne peut être refusé, la console le signale tant que le lien n'est pas fait.
+4. **Pas de badge Créateur sur ses avis si son profil est privé.** Le compte d'un créateur est pensé public et lié à son nom d'artiste :
+   on le lui propose à l'activation, **le choix reste le sien**, comme pour tout membre. Public : sa page et son profil se renvoient l'un à l'autre, et le badge
+   suit son nom. Privé : rien ne relie les deux. Passer de public à privé retire aussitôt les liens et le badge, anciens avis compris (calculé à la lecture).
+5. Les 8 badges à gagner du domaine Vidéo : **plus tard**. On avance étape par étape.
 
 **Précisions pour le lot PR, après audit :** plafond de 3 propositions compté sous verrou, plus un quota par mois ; « en cours d'examen » calculé à la lecture, sans
 tâche planifiée ; un doublon avec une œuvre à la corbeille n'est dit qu'à l'admin ; « un membre » et « c'est mon œuvre » jamais affichés ensemble ; compte désactivé ou
@@ -194,3 +201,19 @@ actions groupées limitées à la corbeille. **Limite connue :** le bouton Préc
   recouper ; une session d'avant la désactivation revit si on réactive dans les 30 minutes (réinitialisation de mot de passe : lot C).
 - **Bloquant avant l'ouverture (lots C, D, E)** : motif et recours envoyés au membre dont le compte est désactivé ou l'image retirée ; effacement par
   l'auteur du texte d'un avis retiré.
+
+## Lot AD4 — livré le 28/12
+- **Tâches** : tableau en 4 colonnes et calendrier du mois. Glisser une carte change son état ou son jour ; au clavier et au téléphone, la fiche fait la même chose.
+  Tri automatique (priorité, puis échéance) : pas d'ordre à tenir à la main. Les 10 dernières faites, le reste à la demande.
+- **Projets** : lots ordonnés avec leur état. « Bloque l'ouverture » n'est pas une liste à part : c'est une tâche cochée ainsi et pas encore faite.
+  Un projet avec des lots s'archive, il ne se supprime pas ; un lot supprimé laisse ses tâches.
+- **Notes** : étiquette libre, recherche, « Transformer en tâche » (la note reste, reliée).
+- **« Bêta Personae » préremplie** par la migration `d94c7be15a20` : 12 lots et 8 tâches tirés de `docs/PLAN-BETA.md` et de ce fichier. Rien ne la réécrit ensuite : à partir de là, **la
+  console fait foi pour l'organisation, le dépôt pour la technique**.
+- **Au journal** : créations, changements d'état, suppressions. Pas chaque retouche de texte.
+- Fenêtre ouverte et session expirée : la fenêtre s'efface pendant la reconnexion et revient avec la saisie (défaut présent depuis AD2, corrigé partout).
+- **Modifiée ou supprimée ailleurs** : l'enregistrement est refusé, et « Reprendre la dernière version » repart de la nouvelle en gardant ce qui a été tapé
+  (`useFiche`). Si les deux ont touché au même champ, l'autre valeur est écrite noir sur blanc avant d'enregistrer.
+- Projet archivé ou compte désactivé : on filtre encore dessus, plus rien n'y entre (contrôle serveur).
+- **Limites :** glisser ne marche qu'à la souris (la fiche fait pareil) ; le bouton Précédent du navigateur ferme une fiche sans demander, comme depuis AD2 ;
+  pas de rappel par e-mail (lot C). Après la migration, `app.admin.roles` se rejoue seul (service `migrate`).

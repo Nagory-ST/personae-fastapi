@@ -106,8 +106,11 @@ function Creer({ onFermer }: { onFermer: () => void }) {
   const [description, setDescription] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
+  const fermer = () => {
+    if (!(label + description).trim() || window.confirm('Fermer sans créer cette sélection ?')) onFermer()
+  }
   return (
-    <Dialogue titre="Créer une sélection" onFermer={onFermer}>
+    <Dialogue titre="Créer une sélection" onFermer={fermer}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -134,7 +137,7 @@ function Creer({ onFermer }: { onFermer: () => void }) {
           {erreur}
         </p>
         <div className="actions">
-          <button type="button" className="bouton trait" onClick={onFermer}>
+          <button type="button" className="bouton trait" onClick={fermer}>
             Annuler
           </button>
           <button className="bouton plein" disabled={enCours}>

@@ -301,3 +301,17 @@
 - **Un nettoyage de test qui remet « tous actifs, tous publiés »** lèverait de vraies sanctions → remettre l'état relevé avant.
 - **Casse-tests sur une base à part** (`personae_mut`, copie) : un test muté qui s'arrête en route abîme la base partagée (vu à l'audit, réparé).
 - Parcours : lire une ligne pendant que la liste change → attendre la disparition de l'ancien contenu.
+
+## 28/12/2026 — lot AD4 (tâches, projets, notes) et réponses de Kévin sur les créateurs
+- Kévin : lui et son associé peuvent être créateurs ; la demande attend si l'un est absent ; pas de note sur ses propres œuvres ; pas de badge sur les avis d'un profil privé ; badges Vidéo plus tard. Plan CR complété.
+- Livré : `app/admin/organisation.py`, migration `d94c7be15a20` (préremplit « Bêta Personae »), écrans Tâches, Projets, Notes. La console fait foi pour l'organisation, le dépôt pour la technique.
+
+## Erreurs → cause → solution (lot AD4)
+- **Piège transverse : une réponse lente change l'objet d'une fenêtre déjà ouverte.** La saisie restait, l'identifiant et l'empreinte devenaient ceux d'un autre : écrasement sans refus → une réponse n'ouvre rien si une fenêtre est ouverte, et la fiche garde son empreinte avec sa saisie (`useFiche`). À tester avec une route retenue.
+- **Piège transverse : une fenêtre `<dialog>` rend inerte l'écran de connexion** quand la session expire (depuis AD2) → elle s'efface pendant la reconnexion.
+- **Piège transverse : Chrome ne laisse pas refuser Échap indéfiniment** (`cancel` finit par fermer) → intercepter la touche, et rouvrir sur `close` non voulu.
+- Un refus 409 sans issue fait perdre la saisie → « Reprendre la dernière version » ; ce qui est tapé pendant l'attente compte aussi.
+- Un filtre qui désigne un élément absent de sa liste affichait « Tous » → « Introuvable ».
+- `date` de Pydantic lève hors validation sur l'année 0 (500) → type `Jour`.
+- Tests : 11 défauts injectés sur 13 passaient inaperçus. Un test par protection, avec transaction ouverte à la main pour les verrous.
+- Parcours : « Qui » trouvait aussi « Équipe » → expression ancrée au début.

@@ -26,6 +26,58 @@ export function useRetenir(modifie: boolean) {
   }, [modifie])
 }
 
+/** `noms` : ce que les identifiants de la fiche désignent, à la même lecture. */
+type Lue<S> = { saisie: S; empreinte?: string; noms?: Record<string, string | null> }
+
+/** Saisie d'une fiche lue sur le serveur. Changée ailleurs entre-temps, elle repart de
+ *  la dernière version et garde ce qui a été tapé ; `dire` nomme ce qui a changé. */
+export function useFiche<S extends object>(depart: Lue<S>, dire: (champ: keyof S, autre: S, noms: Record<string, string | null>) => string, relire?: () => Promise<Lue<S>>) {
+  const [lue, setLue] = useState(depart)
+  const [s, setS] = useState(depart.saisie)
+  // On peut encore taper pendant la relecture : à son retour, c'est cette saisie qui compte.
+  const actuelle = useRef(s)
+  const ecrire = (x: S) => {
+    actuelle.current = x
+    setS(x)
+  }
+  const champs = Object.keys(lue.saisie) as (keyof S)[]
+  return {
+    s,
+    lue: lue.saisie,
+    empreinte: lue.empreinte,
+    modifie: champs.some((c) => s[c] !== lue.saisie[c]),
+    maj: (m: Partial<S>) => ecrire({ ...actuelle.current, ...m }),
+    reprendre:
+      relire &&
+      (async () => {
+        const neuve = await relire()
+        const tapee = actuelle.current
+        const miens = champs.filter((c) => tapee[c] !== lue.saisie[c])
+        const changes = champs.filter((c) => neuve.saisie[c] !== lue.saisie[c] && neuve.saisie[c] !== tapee[c])
+        const liste = (l: (keyof S)[]) => l.map((c) => dire(c, neuve.saisie, neuve.noms ?? {})).join(' ; ')
+        setLue(neuve)
+        ecrire({ ...neuve.saisie, ...Object.fromEntries(miens.map((c) => [c, tapee[c]])) })
+        if (!miens.length) return `Voici la dernière version${changes.length ? `. Ce qui a changé : ${liste(changes)}` : ''}.`
+        const croises = changes.filter((c) => miens.includes(c))
+        return `Dernière version reprise, votre saisie est gardée.${croises.length ? ` L’autre version disait : ${liste(croises)}. Enregistrer la remplace.` : ''}`
+      }),
+  }
+}
+
+/** Après une relecture, la carte où était le focus a pu changer de place ou partir :
+ *  on le rend à `selecteur`, sinon au contenu, jamais au haut de la page. */
+export function useRendreFocus(donnees: unknown) {
+  const cible = useRef<string | null>(null)
+  useEffect(() => {
+    if (cible.current === null) return
+    if (document.activeElement === document.body) (document.querySelector<HTMLElement>(cible.current) ?? document.getElementById('contenu'))?.focus()
+    cible.current = null
+  }, [donnees])
+  return (selecteur: string) => {
+    cible.current = selecteur
+  }
+}
+
 /** Envoi en cours. Un formulaire figé pendant l'envoi fait perdre le focus au
  *  navigateur : on le rend, au clavier, là où il était. */
 export function useEnvoi() {
