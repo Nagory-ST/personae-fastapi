@@ -53,6 +53,8 @@ social, catalogue réel minimal, conforme RGPD / DSA / LCEN, hébergée sur un V
 2. **Écrit client** sur la PI, la marque et les rôles RGPD (le devis ne couvre que projet + livraison).
 3. **Modérateur suppléant** nommé, délai de traitement écrit.
 4. Recherche d'antériorité « Personae » (INPI/EUIPO) avant l'achat du domaine.
+   **Calendrier (Kévin, 28/12)** : domaine réservé début janvier 2027 ; VPS OVH fin février ; bêta fermée estimée en avril ; ouverture au grand public entre juin et septembre.
+   Relevé du 28/12 : `personae.fr` (expire le 24/03/2027), `personae.com` et `personae.app` sont pris ; `personae-app.fr`, `personae-app.com` et `monpersonae.fr` semblent libres, à confirmer à la commande.
 
 ## Audit
 Niveau **Complet** (exposition Internet + données personnelles). Modules : socle, web exposé, données
