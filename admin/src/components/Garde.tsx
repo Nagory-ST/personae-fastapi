@@ -16,9 +16,9 @@ const EtatConsole = createContext<Etat | null>(null)
 export const useEtat = () => useContext(EtatConsole)
 
 const MODES: Record<string, string> = {
-  demo: 'Développement · données fictives',
-  development: 'Développement · données fictives',
-  shared: 'Démo partagée',
+  demo: 'Bêta en développement · données fictives',
+  development: 'Bêta en développement · données fictives',
+  shared: 'Bêta partagée · données fictives',
   production: 'Production · données réelles',
 }
 
@@ -27,6 +27,9 @@ const NAVIGATION = [
     groupe: 'Catalogue',
     liens: [
       { href: '/oeuvres', nom: 'Œuvres' },
+      { href: '/personnes', nom: 'Personnes' },
+      { href: '/genres', nom: 'Genres' },
+      { href: '/selections', nom: 'Sélections' },
       { href: '/corbeille', nom: 'Corbeille' },
     ],
   },

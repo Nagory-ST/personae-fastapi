@@ -22,6 +22,8 @@ from app.admin.config import get_reglages
 from app.admin.db import get_moteur, nouvelle_session
 from app.admin.oeuvres import purger
 from app.admin.oeuvres import router as oeuvres_router
+from app.admin.personnes import router as personnes_router
+from app.admin.rangement import router as rangement_router
 from app.core.http import erreur_base
 from app.core.schema import revision_attendue
 from app.models import AdminAccount, AdminActionLog, AppUser, AvatarImage, BanniereImage
@@ -187,7 +189,10 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_router, prefix="/api")
     app.include_router(router, prefix="/api")
+    # `oeuvres` d'abord : « /personnes/suggestions » passe avant « /personnes/{id} ».
     app.include_router(oeuvres_router, prefix="/api")
+    app.include_router(personnes_router, prefix="/api")
+    app.include_router(rangement_router, prefix="/api")
     return app
 
 

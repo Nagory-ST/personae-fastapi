@@ -37,7 +37,7 @@ export default function PageFichePersonne() {
     return erreur.includes('introuvable') ? (
       <EtatVide
         titre="Cette personne n'est pas au catalogue"
-        message="Elle ne fait pas partie du jeu de démonstration."
+        message="Le lien est peut-être erroné, ou sa fiche a été retirée."
         action={{ libelle: 'Explorer le catalogue', href: '/explorer' }}
       />
     ) : (
@@ -58,7 +58,7 @@ export default function PageFichePersonne() {
       <header className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
         <h1 className="titre-page">{personne.full_name}</h1>
         <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)' }}>
-          {annees[0] ? (annees[1] ? `${annees[0]} — ${annees[1]}` : `né·e en ${annees[0]}`) : 'Dates inconnues'}
+          {annees[0] ? (annees[1] ? `${annees[0]} — ${annees[1]}` : `né·e en ${annees[0]}`) : annees[1] ? `mort·e en ${annees[1]}` : 'Dates inconnues'}
           {' · '}
           {personne.nb_oeuvres} œuvre{personne.nb_oeuvres > 1 ? 's' : ''} au catalogue
         </p>

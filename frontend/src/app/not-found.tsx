@@ -10,7 +10,7 @@ export default function PageIntrouvable() {
   return (
     <EtatVide
       titre="Cette page n'existe pas"
-      message="Le lien est peut-être erroné, ou l'écran ne fait pas partie de cette démonstration."
+      message="Le lien est peut-être erroné, ou l'écran n'existe pas encore dans la bêta."
       action={{ libelle: "Revenir à l'accueil", href: '/' }}
     />
   )

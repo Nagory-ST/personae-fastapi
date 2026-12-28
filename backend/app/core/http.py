@@ -24,4 +24,10 @@ async def erreur_base(request: Request, erreur: DBAPIError) -> JSONResponse:
         request.method,
         request.url.path,
     )
+    if getattr(origine, "sqlstate", None) == "40P01":
+        # Deux enregistrements se sont croisés : PostgreSQL en a annulé un en entier.
+        return JSONResponse(
+            status_code=409,
+            content={"detail": "Conflit d’enregistrement. Réessayez."},
+        )
     return JSONResponse(status_code=500, content={"detail": "Une erreur est survenue."})

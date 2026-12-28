@@ -110,7 +110,9 @@ async def test_ajouter_puis_voir_dans_personae(
     admin: AsyncClient, client: AsyncClient, session: AsyncSession
 ) -> None:
     dune = await _id(session, "dune-livre")
-    villeneuve = (await admin.get("/personnes", params={"q": "villeneuve"})).json()[0]
+    villeneuve = (
+        await admin.get("/personnes/suggestions", params={"q": "villeneuve"})
+    ).json()[0]
     r = await admin.post(
         "/oeuvres",
         json=corps(
@@ -363,7 +365,11 @@ async def test_textes_impossibles(admin: AsyncClient, poison: str) -> None:
         permis = {422, 201} if long else {422}
         assert r.status_code in permis, (list(e), r.status_code)
     if poison == "a\x00b":
-        for url in ("/oeuvres?q=a%00b", "/personnes?q=a%00b"):
+        for url in (
+            "/oeuvres?q=a%00b",
+            "/personnes?q=a%00b",
+            "/personnes/suggestions?q=a%00b",
+        ):
             assert (await admin.get(url)).status_code == 422
 
 

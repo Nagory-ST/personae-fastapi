@@ -64,6 +64,13 @@ async def fiche(
         await session.execute(select(Person).where(Person.id == person_id))
     ).scalar_one_or_none()
     if personne is None:
+        # Fiche fusionnée dans une autre (console) : l'ancien lien reste bon.
+        personne = await session.scalar(
+            select(Person).where(
+                Person.attributes.contains({"anciens": [str(person_id)]})
+            )
+        )
+    if personne is None:
         raise HTTPException(status_code=404, detail="Personne introuvable.")
 
     lignes = (
@@ -71,7 +78,7 @@ async def fiche(
             select(CreditRole.label, Work)
             .join(Credit, Credit.work_id == Work.id)
             .join(CreditRole, CreditRole.code == Credit.credit_role_code)
-            .where(Credit.person_id == person_id)
+            .where(Credit.person_id == personne.id)
             .order_by(
                 CreditRole.sort_order, Work.release_date.desc().nulls_last(), Work.id
             )

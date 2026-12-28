@@ -20,6 +20,15 @@ const LIBELLES: Record<string, string> = {
   oeuvre_corbeille: 'a mis à la corbeille',
   oeuvre_restauree: 'a restauré',
   oeuvre_effacee: 'Effacement définitif de',
+  personne_modifiee: 'a modifié la fiche de',
+  personne_fusionnee: 'a réuni un double dans la fiche de',
+  personne_supprimee: 'a supprimé la fiche de',
+  genre_renomme: 'a renommé le genre',
+  genres_ordre: 'a changé l’ordre des genres',
+  selection_creee: 'a créé la sélection',
+  selection_modifiee: 'a modifié la sélection',
+  selection_supprimee: 'a supprimé la sélection',
+  selections_ordre: 'a changé l’ordre des sélections',
 }
 
 const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })

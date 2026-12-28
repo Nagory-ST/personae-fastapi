@@ -23,8 +23,15 @@ from app.admin.auth import (
     journaliser,
     texte_sain,
 )
+from app.admin.commun import (
+    HistoriqueOut,
+    Texte,
+    conflit,
+    echapper,
+    historique,
+    une_ligne,
+)
 from app.models import (
-    AdminActionLog,
     AppUser,
     CollectionEntry,
     Credit,
@@ -83,7 +90,7 @@ class CreditIn(Entree):
     @field_validator("nom", "personnage")
     @classmethod
     def _propre(cls, v: str | None) -> str | None:
-        return " ".join(v.split()) or None if v else None
+        return une_ligne(v)
 
     @model_validator(mode="after")
     def _un_seul(self) -> CreditIn:
@@ -121,7 +128,7 @@ class OeuvreIn(Entree):
     @field_validator("titre", "titre_original")
     @classmethod
     def _une_ligne(cls, v: str | None) -> str | None:
-        return " ".join(v.split()) or None if v else None
+        return une_ligne(v)
 
     @field_validator("synopsis")
     @classmethod
@@ -198,13 +205,6 @@ class RelationOut(BaseModel):
     oeuvre_type: str
     annee: int | None
     corbeille: bool
-
-
-class HistoriqueOut(BaseModel):
-    moment: datetime
-    acteur: str
-    action: str
-    detail: str | None
 
 
 class FicheOut(BaseModel):
@@ -299,10 +299,6 @@ async def references(session: Session, _: Admin) -> ReferencesOut:
     )
 
 
-def _echapper(terme: str) -> str:
-    return re.sub(r"([\\%_])", r"\\\1", terme)
-
-
 def _compte(modele):
     return (
         select(func.count(modele.id))
@@ -372,8 +368,10 @@ async def lister(
     session: Session,
     _: Admin,
     q: Annotated[str, Query(max_length=200), AfterValidator(texte_sain)] = "",
-    type_oeuvre: Annotated[str | None, Query(alias="type", max_length=30)] = None,
-    genre: Annotated[str | None, Query(max_length=60)] = None,
+    type_oeuvre: Annotated[
+        str | None, Query(alias="type", max_length=30), Texte
+    ] = None,
+    genre: Annotated[str | None, Query(max_length=60), Texte] = None,
     a_completer: bool = False,
     corbeille: bool = False,
     tri: Annotated[str, Query(pattern=f"^({'|'.join(TRIS)})$")] = "titre",
@@ -384,7 +382,7 @@ async def lister(
     ]
     for mot in normaliser(q).split()[:6]:
         # Chaque mot doit se trouver quelque part : titre, année ou personne.
-        motif = f"%{_echapper(mot)}%"
+        motif = f"%{echapper(mot)}%"
         trouve = [
             Work.title_norm.like(motif, escape="\\"),
             Work.id.in_(
@@ -485,8 +483,6 @@ async def _relations(session: AsyncSession, oeuvre: uuid.UUID) -> list[tuple]:
 
 
 async def _fiche(session: AsyncSession, w: Work) -> FicheOut:
-    from app.models import AdminAccount
-
     genres = await session.scalars(
         select(Genre.slug)
         .join(WorkGenre, WorkGenre.genre_id == Genre.id)
@@ -504,13 +500,6 @@ async def _fiche(session: AsyncSession, w: Work) -> FicheOut:
         .join(WorkTheme, WorkTheme.theme_id == Theme.id)
         .where(WorkTheme.work_id == w.id)
         .order_by(Theme.sort_order)
-    )
-    historique = await session.execute(
-        select(AdminActionLog, AdminAccount.nom)
-        .outerjoin(AdminAccount, AdminAccount.id == AdminActionLog.actor_id)
-        .where(AdminActionLog.target_type == "work", AdminActionLog.target_id == w.id)
-        .order_by(AdminActionLog.created_at.desc(), AdminActionLog.id)
-        .limit(10)
     )
     attributs = dict(w.attributes)
     precision = attributs.pop("date_precision", "day")
@@ -551,15 +540,7 @@ async def _fiche(session: AsyncSession, w: Work) -> FicheOut:
             for _, code, autre in await _relations(session, w.id)
         ],
         selections=list(selections),
-        historique=[
-            HistoriqueOut(
-                moment=a.created_at,
-                acteur=nom or "Automatique",
-                action=a.action_code,
-                detail=a.motive,
-            )
-            for a, nom in historique
-        ],
+        historique=await historique(session, "work", w.id),
     )
 
 
@@ -568,7 +549,7 @@ async def fiche(oeuvre: uuid.UUID, session: Session, _: Admin) -> FicheOut:
     return await _fiche(session, await _oeuvre(session, oeuvre))
 
 
-@router.get("/personnes", response_model=list[PersonneOut])
+@router.get("/personnes/suggestions", response_model=list[PersonneOut])
 async def chercher_personnes(
     session: Session,
     _: Admin,
@@ -581,9 +562,9 @@ async def chercher_personnes(
         return []
     r = await session.execute(
         select(Person.id, Person.full_name)
-        .where(Person.full_name_norm.like(f"%{_echapper(terme)}%", escape="\\"))
+        .where(Person.full_name_norm.like(f"%{echapper(terme)}%", escape="\\"))
         .order_by(
-            ~Person.full_name_norm.like(f"{_echapper(terme)}%", escape="\\"),
+            ~Person.full_name_norm.like(f"{echapper(terme)}%", escape="\\"),
             Person.full_name_norm,
             Person.id,
         )
@@ -608,6 +589,20 @@ async def chercher_personnes(
 # --- Écrire --------------------------------------------------------------------------
 
 
+async def _tenir(session: AsyncSession, colonne, voulus: set) -> None:
+    """Avant de citer genres, personnes et sélections : les tenir, toujours dans
+    l'ordre des identifiants. Sans cela, les clés étrangères les verrouillent dans
+    l'ordre de la saisie, et croisent une fusion ou un reclassement."""
+    if voulus:
+        modele = colonne.class_
+        await session.execute(
+            select(modele.id)
+            .where(colonne.in_(voulus))
+            .order_by(modele.id)
+            .with_for_update(read=True, key_share=True)
+        )
+
+
 async def _connus(session: AsyncSession, colonne, voulus: set, quoi: str) -> None:
     if not voulus:
         return
@@ -620,7 +615,7 @@ async def _slug_libre(session: AsyncSession, titre: str, annee: int | None) -> s
     base = re.sub(r"[^a-z0-9]+", "-", normaliser(titre)).strip("-")[:120] or "oeuvre"
     pris = set(
         await session.scalars(
-            select(Work.slug).where(Work.slug.like(f"{_echapper(base)}%", escape="\\"))
+            select(Work.slug).where(Work.slug.like(f"{echapper(base)}%", escape="\\"))
         )
     )
     if base not in pris:
@@ -663,15 +658,25 @@ async def _ecrire_liens(
 ) -> list[str]:
     """Genres, équipe, liens, sélections. Renvoie ce qui a changé."""
     change = []
+    personnes = {c.personne_id for c in d.credits} - {None}
+    await _tenir(session, Genre.slug, set(d.genres))
+    await _tenir(session, Person.id, personnes)
+    await _tenir(session, Theme.slug, set(d.selections))
     await _connus(session, Genre.slug, set(d.genres), "Genre")
     await _connus(session, Theme.slug, set(d.selections), "Sélection")
     await _connus(session, CreditRole.code, {c.role for c in d.credits}, "Rôle")
     await _connus(
         session, WorkRelationType.code, {r.type for r in d.relations}, "Type de lien"
     )
-    await _connus(
-        session, Person.id, {c.personne_id for c in d.credits} - {None}, "Personne"
+    trouvees = await session.scalar(
+        select(func.count(Person.id)).where(Person.id.in_(personnes))
     )
+    if trouvees != len(personnes):
+        raise HTTPException(
+            status_code=422,
+            detail="Une personne de l’équipe a été fusionnée ou supprimée."
+            " Retirez-la, puis choisissez-la de nouveau.",
+        )
     await _connus(session, Work.id, {r.oeuvre_id for r in d.relations}, "Œuvre liée")
     if any(r.oeuvre_id == w.id for r in d.relations):
         raise HTTPException(
@@ -812,12 +817,6 @@ def _journal(
     journaliser(session, admin, action, ("work", w.id), detail, w.title)
 
 
-CONFLIT = HTTPException(
-    status_code=409,
-    detail="Cette fiche a changé pendant votre saisie. Rechargez-la pour voir la dernière version.",
-)
-
-
 @router.post("/oeuvres", response_model=FicheOut, status_code=201)
 async def ajouter(donnees: OeuvreIn, session: Session, admin: Admin) -> FicheOut:
     v = _valeurs(donnees)
@@ -886,7 +885,7 @@ async def modifier(
             detail="Cette œuvre est à la corbeille. Restaurez-la d’abord.",
         )
     if donnees.version != w.version:
-        raise CONFLIT
+        raise conflit()
     if donnees.type != w.work_type_code:
         raise HTTPException(
             status_code=422, detail="Le type d’une œuvre ne se change pas."
@@ -922,7 +921,7 @@ async def modifier(
     except IntegrityError:
         # Personne ou œuvre liée effacée pendant l'enregistrement.
         await session.rollback()
-        raise CONFLIT from None
+        raise conflit() from None
     if change:
         w.version += 1
         w.updated_at = datetime.now(UTC)

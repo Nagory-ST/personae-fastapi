@@ -81,11 +81,17 @@ DROITS_ADMIN = [
     # AD2 — catalogue
     "SELECT, INSERT, UPDATE, DELETE ON work",
     "SELECT, INSERT, DELETE ON credit, work_genre, work_relation, work_theme",
-    # UPDATE sur une colonne : exigé par le verrou posé avant d'effacer une personne.
-    "SELECT, INSERT, DELETE, UPDATE (updated_at) ON person",
+    "SELECT, INSERT, DELETE, UPDATE (full_name, full_name_norm, bio, birth_date,"
+    " death_date, attributes, updated_at) ON person",
     "SELECT, INSERT, UPDATE ON work_field_override",
     "SELECT, INSERT ON external_ref",
-    "SELECT ON genre, theme, work_type, credit_role, work_relation_type",
+    "SELECT ON work_type, credit_role, work_relation_type",
+    # AD2b — une fusion rattache équipe et sources à la personne gardée.
+    "UPDATE (person_id, display_order) ON credit",
+    "UPDATE (person_id) ON external_ref",
+    "SELECT, UPDATE (label, sort_order) ON genre",
+    "SELECT, INSERT, DELETE, UPDATE (label, description, is_published, sort_order)"
+    " ON theme",
     # Des compteurs, jamais le contenu d'un avis.
     "SELECT (id, work_id) ON review, collection_entry",
     "SELECT, DELETE, UPDATE (position) ON vitrine",

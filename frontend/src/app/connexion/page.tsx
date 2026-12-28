@@ -28,7 +28,7 @@ type ConfigPublique = {
 }
 
 const COMPTES_DEMO = [
-  { email: 'alexandre@example.org', role: 'compte de démonstration' },
+  { email: 'alexandre@example.org', role: 'compte de test' },
   { email: 'margaux@example.org', role: 'cinéma d’auteur' },
   { email: 'theo@example.org', role: 'science-fiction' },
   { email: 'nadia@example.org', role: 'séries et romans' },
@@ -159,7 +159,7 @@ export default function PageConnexion() {
             marginBottom: 'var(--space-3)',
           }}
         >
-          Comptes de démonstration
+          Comptes de test de la bêta
         </h2>
         <ul className="flex flex-col" style={{ gap: 'var(--space-2)' }}>
           {COMPTES_DEMO.map((compte) => (

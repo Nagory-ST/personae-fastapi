@@ -39,7 +39,7 @@ async def accueil(
             await session.execute(
                 select(Theme)
                 .where(Theme.is_published.is_(True))
-                .order_by(Theme.sort_order)
+                .order_by(Theme.sort_order, Theme.slug)
             )
         )
         .scalars()
@@ -60,7 +60,8 @@ async def accueil(
             .scalars()
             .all()
         )
-        par_theme.append((theme, oeuvres))
+        if oeuvres:  # publiée mais vidée (ou tout à la corbeille) : rien à montrer
+            par_theme.append((theme, oeuvres))
     liens = await _liens_adaptation(session, [w for _, ws in par_theme for w in ws])
     selections = [
         ThemeOut(

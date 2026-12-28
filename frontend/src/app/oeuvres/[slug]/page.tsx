@@ -184,7 +184,7 @@ export default function PageFicheOeuvre() {
     return erreur.includes('introuvable') ? (
       <EtatVide
         titre="Cette œuvre n'existe pas"
-        message="Le lien est peut-être erroné, ou l'œuvre ne fait pas partie du jeu de démonstration."
+        message="Le lien est peut-être erroné, ou l'œuvre a été retirée du catalogue."
         action={{ libelle: 'Explorer le catalogue', href: '/explorer' }}
       />
     ) : (

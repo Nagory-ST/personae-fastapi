@@ -273,3 +273,18 @@
 - **Piège transverse (React) : `beforeunload` ne voit pas les liens internes ; une réponse 401 qui démonte la page perd la saisie ; une frappe pendant l'envoi est écrasée.** → interception des clics, page gardée montée derrière la connexion, `fieldset disabled`.
 - **Piège transverse : une liste de suggestions doit se vider dès que le texte change**, sinon Entrée choisit l'ancien résultat.
 - `<dialog>` : appeler `close()` dans `useLayoutEffect` (avant le retrait du DOM), sinon le focus est perdu.
+
+## 28/12/2026 — démo close, lot AD2b
+- Kévin : démo validée, version de production en création, bêta en développement ; la console sert à gérer les évolutions et le bon fonctionnement. README réécrit pour la bêta, mentions « démonstration » retirées des écrans, ordre des lots revu (AD4 et AD5 avant CR et PR).
+- Livré : `app/admin/{commun,personnes,rangement}.py`, écrans Personnes, Genres, Sélections. Aucune migration. Preuves : PLAN-BETA ligne AD2b.
+
+## Erreurs → cause → solution (lot AD2b)
+- Le garde du rechargement refusait un jeu intact : il comparait les numéros d'ordre, que la console renumérote → comparer l'ordre, pas les numéros.
+- Une adresse « /selections/ordre » serait entrée en collision avec une sélection nommée « Ordre » → l'ordre s'écrit sur la collection (`PUT /selections`).
+- Parcours instable : `tbody tr` lu avant le changement de page (l'ancien tableau répondait) → attendre le titre de la nouvelle page. **Piège transverse.**
+- Empreinte du jeu : `4a9be0d9…` (avant : `84ea21a8…`) ; elle ne voyait ni l'ordre des sélections, ni les genres, ni les biographies, que ce lot modifie. **À chaque lot : ce qu'il rend modifiable entre dans l'empreinte.**
+- **Piège transverse : l'ordre des verrous.** Une clé étrangère verrouille la ligne citée dans l'ordre des insertions ; croisée avec un écran qui verrouille par identifiant, elle donne un interblocage (500). → tenir d'abord les lignes citées, `ORDER BY id FOR KEY SHARE` ; et 40P01 → 409 « Réessayez ».
+- **Piège transverse : une année seule stockée au 1er janvier** se compare à l'année, partout. La fusion l'avait oublié et perdait une date en silence → une seule fonction, et tout ce qui est écarté est écrit au journal.
+- **Piège transverse : une exception créée une fois et relancée** (`CONFLIT = HTTPException(…)`) garde une trace qui grossit → une fonction qui la crée.
+- **Piège transverse (React) : `fieldset disabled` et `disabled` sur le bouton d'envoi font perdre le focus** → `aria-disabled` et focus rendu après l'envoi (`useEnvoi`).
+- Un test de verrou peut réussir grâce à un AUTRE verrou : retirer chaque protection une par une le montre.

@@ -135,3 +135,68 @@ export const TYPES: Record<string, string> = { film: 'Film', serie: 'Série', bo
 
 export const jour = (d: string) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(d))
 export const pluriel = (n: number, un: string, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}`
+
+export type Historique = Fiche['historique']
+
+export type LignePersonne = {
+  id: string
+  nom: string
+  roles: string[]
+  oeuvres: number
+  naissance: string | null
+  deces: string | null
+  manque: string[]
+}
+export type PagePersonnes = { items: LignePersonne[]; total: number }
+export type FichePersonne = {
+  id: string
+  empreinte: string
+  nom: string
+  bio: string | null
+  naissance: string | null
+  deces: string | null
+  visible: boolean
+  participations: {
+    oeuvre_id: string
+    titre: string
+    type: string
+    annee: number | null
+    role: string
+    personnage: string | null
+    corbeille: boolean
+  }[]
+  proches: Suggestion[]
+  historique: Historique
+}
+export type Suggestion = { id: string; nom: string; oeuvres: string[] }
+
+export type Genres = { genres: { code: string; label: string; oeuvres: number }[]; empreinte: string }
+
+export type Selections = {
+  selections: { code: string; label: string; description: string | null; publiee: boolean; oeuvres: number }[]
+  empreinte: string
+}
+export type OeuvreRangee = { id: string; titre: string; type: string; annee: number | null; corbeille: boolean }
+export type Selection = {
+  code: string
+  label: string
+  description: string | null
+  publiee: boolean
+  oeuvres: OeuvreRangee[]
+  empreinte: string
+  historique: Historique
+}
+
+/** Une date de personne est connue au jour (« 1961-10-31 ») ou à l'année (« 1961 »). */
+export const dateEcrite = (d: string | null) => (d && d.length > 4 ? d.split('-').reverse().join('/') : d ? String(Number(d)) : '')
+/** L'inverse. `undefined` : illisible. */
+export function dateLue(v: string): string | null | undefined {
+  const t = v.trim()
+  if (!t) return null
+  if (/^\d{1,4}$/.test(t)) return t.padStart(4, '0')
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t)
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : undefined
+}
+
+export const oeuvresPour = async (q: string) =>
+  (await api<PageOeuvres>('GET', `/oeuvres?q=${encodeURIComponent(q)}`)).items

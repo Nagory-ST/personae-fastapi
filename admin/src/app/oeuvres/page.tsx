@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MettreALaCorbeille } from '@/components/Dialogue'
 import { Jaquette } from '@/components/Jaquette'
+import { Pages } from '@/components/Pages'
 import { api, ErreurApi, pluriel, TYPES, type PageOeuvres, type References } from '@/lib/api'
+import { useFiltres } from '@/lib/filtres'
 
 const PAR_PAGE = 25
 const TRIS: [string, string][] = [
@@ -17,29 +18,14 @@ const TRIS: [string, string][] = [
 ]
 
 export default function Oeuvres() {
-  const router = useRouter()
-  const params = useSearchParams()
+  const { params, requete, filtrer, recherche, setRecherche } = useFiltres()
   const [page, setPage] = useState<PageOeuvres | null>(null)
   const [genres, setGenres] = useState<References['genres']>([])
   const [erreur, setErreur] = useState<string | null>(null)
-  const [recherche, setRecherche] = useState(params.get('q') ?? '')
   const [choix, setChoix] = useState<string[]>([])
   const [confirmer, setConfirmer] = useState(false)
   const [message, setMessage] = useState('')
-  const requete = params.toString()
   const numero = Number(params.get('page') ?? 1)
-
-  // Les filtres vivent dans l'adresse : revenir d'une fiche retrouve la liste telle quelle.
-  const filtrer = useCallback(
-    (cle: string, valeur: string) => {
-      const p = new URLSearchParams(requete)
-      if (valeur) p.set(cle, valeur)
-      else p.delete(cle)
-      if (cle !== 'page') p.delete('page')
-      router.replace(`/oeuvres?${p}`, { scroll: cle === 'page' })
-    },
-    [requete, router],
-  )
 
   const lire = useCallback(() => {
     let perime = false
@@ -65,22 +51,6 @@ export default function Oeuvres() {
       .then((r) => setGenres(r.genres))
       .catch(() => {})
   }, [])
-  // L'adresse a changé sans nous (menu « Œuvres », bouton Précédent) : le champ suit.
-  const q = params.get('q') ?? ''
-  const envoyee = useRef(q)
-  useEffect(() => {
-    if (q === envoyee.current) return
-    envoyee.current = q
-    setRecherche(q)
-  }, [q])
-  useEffect(() => {
-    if (recherche.trim() === envoyee.current) return
-    const t = setTimeout(() => {
-      envoyee.current = recherche.trim()
-      filtrer('q', recherche.trim())
-    }, 250)
-    return () => clearTimeout(t)
-  }, [recherche, filtrer])
 
   const type = params.get('type') ?? ''
   const toutes = page ? Object.values(page.par_type).reduce((a, b) => a + b, 0) : 0
@@ -208,19 +178,7 @@ export default function Oeuvres() {
           </table>
         </div>
       )}
-      {pages > 1 && (
-        <nav className="pages" aria-label="Pages">
-          <button className="bouton trait" disabled={numero <= 1} onClick={() => filtrer('page', numero > 2 ? String(numero - 1) : '')}>
-            Précédente
-          </button>
-          <span>
-            Page {numero} sur {pages}
-          </span>
-          <button className="bouton trait" disabled={numero >= pages} onClick={() => filtrer('page', String(numero + 1))}>
-            Suivante
-          </button>
-        </nav>
-      )}
+      <Pages numero={numero} pages={pages} onAller={(n) => filtrer('page', n)} />
       {confirmer && (
         <MettreALaCorbeille
           ids={choix}

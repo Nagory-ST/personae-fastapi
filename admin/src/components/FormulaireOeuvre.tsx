@@ -2,10 +2,12 @@
 
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, ErreurApi, TYPES, type Credit, type Fiche, type Ligne, type References, type Relation } from '@/lib/api'
+import { api, ErreurApi, oeuvresPour, TYPES, type Credit, type Fiche, type References, type Relation, type Suggestion } from '@/lib/api'
 import { Chercheur } from './Chercheur'
 import { Jaquette } from './Jaquette'
+import { deplacer, Ordre, Pied, quitterLigne, useEnvoi, useRetenir } from './Saisie'
 
 type Saisie = Omit<Fiche, 'id' | 'slug' | 'version' | 'supprimee_le' | 'effacee_le' | 'historique'>
 
@@ -45,18 +47,20 @@ function depuis(f: Fiche): Saisie {
 export function FormulaireOeuvre({
   fiche,
   references,
+  onEnvoi,
   onEnregistre,
   children,
 }: {
   fiche: Fiche | null
   references: References
+  onEnvoi?: () => void
   onEnregistre: (f: Fiche) => void
   children?: React.ReactNode
 }) {
   const depart = useMemo(() => (fiche ? depuis(fiche) : VIDE), [fiche])
   const [s, setS] = useState<Saisie>(depart)
   const [erreur, setErreur] = useState<{ texte: string; doublon: boolean } | null>(null)
-  const [enCours, setEnCours] = useState(false)
+  const [enCours, setEnCours] = useEnvoi()
   const modifie = JSON.stringify(s) !== JSON.stringify(depart)
   const maj = (p: Partial<Saisie>) => setS((x) => ({ ...x, ...p }))
   const propre = DU_TYPE[s.type]
@@ -71,33 +75,16 @@ export function FormulaireOeuvre({
 
   useEffect(() => setS(depart), [depart])
 
-  // Quitter l'onglet avec une saisie en cours : le navigateur demande confirmation.
-  useEffect(() => {
-    if (!modifie) return
-    const garder = (e: BeforeUnloadEvent) => e.preventDefault()
-    // Les liens internes ne rechargent pas la page : `beforeunload` ne les voit pas.
-    const lien = (e: MouseEvent) => {
-      const cible = (e.target as Element).closest('a[href]:not([target]):not([href^="#"]), [data-quitte]')
-      if (cible && !window.confirm('Quitter sans enregistrer vos modifications ?')) {
-        e.preventDefault()
-        e.stopPropagation()
-      }
-    }
-    window.addEventListener('beforeunload', garder)
-    window.addEventListener('click', lien, true)
-    return () => {
-      window.removeEventListener('beforeunload', garder)
-      window.removeEventListener('click', lien, true)
-    }
-  }, [modifie])
+  useRetenir(modifie)
 
   async function envoyer(doublon_accepte = false) {
-    if (enCours) return
+    if (enCours || !modifie) return
     if (!s.genres.length) {
       setErreur({ texte: 'Choisissez au moins un genre : sans lui, l’œuvre est introuvable dans Explorer.', doublon: false })
       return
     }
     setErreur(null)
+    onEnvoi?.()
     setEnCours(true)
     const attributs = Object.fromEntries(
       propre.champs.map(([c]) => [c, s.attributs[c]]).filter(([, v]) => v !== undefined && v !== ''),
@@ -127,11 +114,6 @@ export function FormulaireOeuvre({
   const roles = references.roles.filter((r) => !r.pour || r.pour === s.type || s.credits.some((c) => c.role === r.code))
   const majCredit = (i: number, p: Partial<Credit>) =>
     maj({ credits: s.credits.map((c, j) => (j === i ? { ...c, ...p } : c)) })
-  function deplacer(i: number, pas: number) {
-    const l = [...s.credits]
-    ;[l[i], l[i + pas]] = [l[i + pas], l[i]]
-    maj({ credits: l })
-  }
   const premierGenre = references.genres.find((g) => s.genres.includes(g.code))?.code ?? null
 
   return (
@@ -230,7 +212,7 @@ export function FormulaireOeuvre({
                 {s.credits.map((c, i) => (
                   <li key={`${c.personne_id ?? c.nom}-${s.credits.slice(0, i).filter((x) => (x.personne_id ?? x.nom) === (c.personne_id ?? c.nom)).length}`}>
                     <strong>
-                      {c.nom}
+                      {c.personne_id ? <Link href={`/personnes/${c.personne_id}`}>{c.nom}</Link> : c.nom}
                       {!c.personne_id && <small> nouvelle fiche</small>}
                     </strong>
                     <select aria-label={`Rôle de ${c.nom}`} value={c.role} onChange={(e) => majCredit(i, { role: e.target.value })}>
@@ -246,13 +228,8 @@ export function FormulaireOeuvre({
                       <span />
                     )}
                     <span className="outils">
-                      <button type="button" aria-label={`Monter ${c.nom}`} aria-disabled={i === 0} onClick={() => i > 0 && deplacer(i, -1)}>
-                        ↑
-                      </button>
-                      <button type="button" aria-label={`Descendre ${c.nom}`} aria-disabled={i === s.credits.length - 1} onClick={() => i < s.credits.length - 1 && deplacer(i, 1)}>
-                        ↓
-                      </button>
-                      <button type="button" aria-label={`Retirer ${c.nom}`} onClick={() => maj({ credits: s.credits.filter((_, j) => j !== i) })}>
+                      <Ordre nom={c.nom} i={i} total={s.credits.length} onDeplacer={(pas) => maj({ credits: deplacer(s.credits, i, pas) })} />
+                      <button type="button" aria-label={`Retirer ${c.nom}`} onClick={(e) => { quitterLigne(e.currentTarget); maj({ credits: s.credits.filter((_, j) => j !== i) }) }}>
                         Retirer
                       </button>
                     </span>
@@ -263,7 +240,7 @@ export function FormulaireOeuvre({
             <Chercheur
               libelle="Ajouter une personne"
               chercher={async (q) => {
-                const r = await api<{ id: string; nom: string; oeuvres: string[] }[]>('GET', `/personnes?q=${encodeURIComponent(q)}`)
+                const r = await api<Suggestion[]>('GET', `/personnes/suggestions?q=${encodeURIComponent(q)}`)
                 const choix = r.map((p) => ({ cle: p.id, nom: p.nom, detail: p.oeuvres.join(', ') }))
                 // Proposer de créer SEULEMENT si le nom exact n'existe pas : c'est ce qui évite les doubles.
                 return r.some((p) => sansAccent(p.nom) === sansAccent(q))
@@ -304,7 +281,7 @@ export function FormulaireOeuvre({
                       </small>
                     </strong>
                     <span className="outils">
-                      <button type="button" aria-label={`Retirer le lien avec ${r.titre}`} onClick={() => maj({ relations: s.relations.filter((_, j) => j !== i) })}>
+                      <button type="button" aria-label={`Retirer le lien avec ${r.titre}`} onClick={(e) => { quitterLigne(e.currentTarget); maj({ relations: s.relations.filter((_, j) => j !== i) }) }}>
                         Retirer
                       </button>
                     </span>
@@ -315,8 +292,7 @@ export function FormulaireOeuvre({
             <Chercheur
               libelle="Lier une œuvre"
               chercher={async (q) => {
-                const r = await api<{ items: Ligne[] }>('GET', `/oeuvres?q=${encodeURIComponent(q)}`)
-                return r.items
+                return (await oeuvresPour(q))
                   .filter((o) => o.id !== fiche?.id)
                   .slice(0, 8)
                   .map((o) => ({ cle: JSON.stringify([o.id, o.type, o.annee]), nom: o.titre, detail: [TYPES[o.type], o.annee].filter(Boolean).join(' · ') }))
@@ -342,34 +318,27 @@ export function FormulaireOeuvre({
         </div>
       </fieldset>
 
-      <div className="pied" data-modifie={modifie || undefined}>
-        <div>
-          <p role="alert" className="erreur">
-            {erreur?.texte}
-          </p>
-          {!erreur && <p>{modifie ? 'Modifications non enregistrées' : fiche ? 'Tout est enregistré' : 'Rien n’est encore enregistré'}</p>}
-        </div>
+      <Pied
+        modifie={modifie}
+        enCours={enCours}
+        erreur={erreur?.texte}
+        etat={fiche ? undefined : 'Rien n’est encore enregistré'}
+        libelle={fiche ? 'Enregistrer' : 'Ajouter au catalogue'}
+        onAnnuler={
+          fiche
+            ? () => {
+                setS(depart)
+                setErreur(null)
+              }
+            : undefined
+        }
+      >
         {erreur?.doublon && (
           <button type="button" className="bouton trait" onClick={() => envoyer(true)}>
             Ajouter quand même
           </button>
         )}
-        {modifie && fiche && (
-          <button
-            type="button"
-            className="bouton trait"
-            onClick={() => {
-              setS(depart)
-              setErreur(null)
-            }}
-          >
-            Annuler les modifications
-          </button>
-        )}
-        <button className="bouton plein" disabled={enCours || !modifie}>
-          {enCours ? 'Enregistrement…' : fiche ? 'Enregistrer' : 'Ajouter au catalogue'}
-        </button>
-      </div>
+      </Pied>
     </form>
   )
 }

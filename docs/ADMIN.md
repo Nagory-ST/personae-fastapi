@@ -121,4 +121,22 @@ service `migrate`, réseaux Docker séparés. Les deux retraits d'image modéré
 - **Recharger le jeu de démonstration refuse** s'il existe des œuvres saisies ou modifiées dans la console (`--ecraser` pour forcer).
 **Écarts avec les planches :** l'ordre des genres n'est pas réglable (la couverture suit l'ordre du catalogue) ; équipe réordonnée par flèches, pas au glisser ;
 actions groupées limitées à la corbeille. **Limite connue :** le bouton Précédent du navigateur quitte une fiche sans prévenir.
-**AD2b :** pages Personnes (bio, dates, fusion de doubles), Genres (libellé, ordre), Sélections (texte, ordre).
+## Rôle de la console (28/12, demande de Kévin)
+« Gérer l'ensemble des évolutions et le bon fonctionnement de l'application. » Conséquences :
+- **Ordre changé** : AD3 → **AD4 → AD5** → CR → PR. Le pilotage passe avant les créateurs et les propositions, qui
+  attendent de toute façon trois réponses de Kévin et l'audit de leur plan.
+- **AD4 (évolutions)** : suivi par lots prérempli avec `docs/PLAN-BETA.md`, tâches, notes et idées.
+- **AD5 (bon fonctionnement)** : tableau de bord avec l'état de chaque service, la version du schéma, les erreurs
+  récentes sans donnée personnelle, la dernière purge et la dernière sauvegarde (à partir du lot I pour celle-ci).
+
+## Lot AD2b — livré le 28/12
+- **Personnes** : liste filtrable (rôle, à compléter, doubles possibles), fiche (nom, biographie, dates au jour ou à
+  l'année), fusion de deux fiches côte à côte, suppression d'une fiche qu'aucune œuvre ne cite. L'ancienne adresse
+  publique d'une fiche fusionnée mène à la fiche gardée.
+- **Genres** : nom et ordre, ni ajout ni retrait (chaque genre a ses couleurs dans le code). L'ordre décide de la
+  couleur de couverture d'une œuvre à plusieurs genres.
+- **Sélections** : créer, texte, publier ou masquer, œuvres et leur ordre, ordre sur l'accueil, supprimer.
+  Une sélection publiée mais vide n'est pas affichée. L'accueil montre les cinq premières couvertures.
+- **Saisies simultanées** : une **empreinte** de ce que l'admin a lu, recalculée sous verrou avant d'écrire. Pas de
+  colonne de version à tenir, et un changement venu d'un autre écran est vu aussi.
+- Une correction marque la personne (`attributes.corriges`) : l'import du lot F ne devra pas l'écraser.

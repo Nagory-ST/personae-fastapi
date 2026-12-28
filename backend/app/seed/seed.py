@@ -489,7 +489,7 @@ async def empreinte(session: AsyncSession) -> str:
         ),
         (
             "person",
-            "SELECT id, full_name, birth_date, death_date FROM person ORDER BY id",
+            "SELECT id, full_name, bio, birth_date, death_date, attributes::text FROM person ORDER BY id",
         ),
         (
             "credit",
@@ -544,7 +544,12 @@ async def empreinte(session: AsyncSession) -> str:
             "badge_epingle",
             "SELECT user_id, code, position FROM badge_epingle ORDER BY user_id, position",
         ),
-        ("theme", "SELECT id, slug, label FROM theme ORDER BY id"),
+        # AD2b : l'ordre, pas les numéros (la console renumérote).
+        ("genre", "SELECT id, slug, label FROM genre ORDER BY sort_order, slug"),
+        (
+            "theme",
+            "SELECT id, slug, label, description, is_published FROM theme ORDER BY sort_order, slug",
+        ),
         (
             "work_theme",
             "SELECT work_id, theme_id, position FROM work_theme ORDER BY work_id, theme_id",
@@ -560,7 +565,9 @@ async def empreinte(session: AsyncSession) -> str:
 
 async def refuser_si_travail(session: AsyncSession) -> None:
     """Ne pas effacer ce que Kévin et son associé ont saisi dans la console (AD2) :
-    une œuvre ajoutée, corrigée ou jetée se reconnaît à sa source ou à sa version."""
+    une œuvre ajoutée, corrigée ou jetée se reconnaît à sa source ou à sa version,
+    une personne corrigée ou fusionnée à ses attributs ; genres et sélections, eux,
+    se comparent au fichier (AD2b)."""
     n = await session.scalar(
         text(
             "SELECT count(*) FROM work w WHERE version > 1 OR EXISTS (SELECT 1 FROM"
@@ -571,6 +578,48 @@ async def refuser_si_travail(session: AsyncSession) -> None:
         raise SystemExit(
             f"Refusé : {n} œuvre(s) ajoutée(s) ou modifiée(s) dans la console seraient"
             " perdues. Pour les effacer quand même : --ecraser"
+        )
+    personnes = await session.scalar(
+        text(
+            "SELECT count(*) FROM person"
+            " WHERE jsonb_exists_any(attributes, ARRAY['corriges', 'anciens'])"
+        )
+    )
+    genres = (
+        await session.execute(
+            select(Genre.slug, Genre.label).order_by(Genre.sort_order, Genre.slug)
+        )
+    ).all()
+    themes = (
+        await session.execute(
+            text(
+                "SELECT t.slug, t.label, t.description, t.is_published,"
+                " array_remove(array_agg(w.slug ORDER BY p.position), NULL)"
+                " FROM theme t LEFT JOIN work_theme p ON p.theme_id = t.id"
+                " LEFT JOIN work w ON w.id = p.work_id GROUP BY t.id"
+                " ORDER BY t.sort_order, t.slug"
+            )
+        )
+    ).all()
+
+    # L'ordre, pas les numéros : la console renumérote sans rien changer à l'écran.
+    def du_fichier(nom: str, cle: str, champs: tuple[str, ...]) -> list[tuple]:
+        lignes = sorted(charger(nom)[cle], key=lambda x: (x["sort_order"], x["slug"]))
+        return [tuple(x[c] for c in champs) for x in lignes]
+
+    change = [tuple(g) for g in genres] != du_fichier(
+        "reference.json", "genres", ("slug", "label")
+    ) or [tuple(t) for t in themes] != du_fichier(
+        "community.json",
+        "themes",
+        ("slug", "label", "description", "is_published", "works"),
+    )
+    # Base vide (premier chargement) : rien à protéger.
+    if personnes or (genres and change):
+        raise SystemExit(
+            "Refusé : personnes, genres ou sélections ne sont plus ceux du jeu. Ils ont"
+            " été modifiés dans la console (et seraient perdus), ou le fichier du jeu a"
+            " changé depuis le chargement. Pour recharger quand même : --ecraser"
         )
 
 
@@ -611,7 +660,7 @@ def main() -> int:
     parseur.add_argument(
         "--ecraser",
         action="store_true",
-        help="efface aussi les œuvres saisies ou modifiées dans la console",
+        help="efface aussi ce qui a été saisi ou modifié dans la console",
     )
     arguments = parseur.parse_args()
     return asyncio.run(executer(arguments.hash, arguments.ecraser))

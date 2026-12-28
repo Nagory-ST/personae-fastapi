@@ -6,16 +6,14 @@ import { useEffect, useState } from 'react'
 import { MettreALaCorbeille } from '@/components/Dialogue'
 import { FormulaireOeuvre } from '@/components/FormulaireOeuvre'
 import { useEtat } from '@/components/Garde'
+import { Historique } from '@/components/Saisie'
 import { api, ErreurApi, jour, TYPES, type Fiche, type References } from '@/lib/api'
 
 const ACTIONS: Record<string, string> = {
   oeuvre_ajoutee: 'ajout',
-  oeuvre_modifiee: 'modification',
   oeuvre_corbeille: 'mise à la corbeille',
   oeuvre_restauree: 'restauration',
 }
-const quand = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
-
 export default function Modifier() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
@@ -88,25 +86,13 @@ export default function Modifier() {
         <FormulaireOeuvre
           fiche={fiche}
           references={references}
+          onEnvoi={() => setMessage('')}
           onEnregistre={(f) => {
             setFiche(f)
             setMessage('Fiche enregistrée.')
           }}
         >
-          <section className="panneau">
-            <h2>Historique</h2>
-            {fiche.historique.length === 0 && <p>Aucune modification depuis la console.</p>}
-            <ul className="historique">
-              {fiche.historique.map((h, i) => (
-                <li key={i}>
-                  <time dateTime={h.moment}>{quand.format(new Date(h.moment))}</time>
-                  <span>
-                    {h.acteur} : {h.detail ?? ACTIONS[h.action] ?? h.action}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Historique lignes={fiche.historique} actions={ACTIONS} />
         </FormulaireOeuvre>
       )}
       {confirmer && (

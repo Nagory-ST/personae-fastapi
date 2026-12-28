@@ -70,7 +70,7 @@ button {
   border: 1px solid transparent;
   font-weight: 600;
 }
-.bouton:disabled {
+.bouton:is(:disabled, [aria-disabled='true']) {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -78,7 +78,7 @@ button {
   background: var(--accent);
   color: var(--accent-texte);
 }
-.plein:hover:not(:disabled) {
+.plein:hover:not(:disabled, [aria-disabled='true']) {
   background: #733328;
 }
 .trait {
@@ -762,6 +762,86 @@ td .actions {
   margin: 8px 0 0;
 }
 
+/* Personnes, genres, sélections (AD2b) */
+.compte {
+  color: var(--texte-doux);
+  margin-bottom: 10px;
+}
+.nu {
+  border: 0;
+  padding: 0;
+}
+.fort {
+  font-weight: 600;
+}
+.liste-simple,
+.rangees {
+  list-style: none;
+  margin: 0;
+}
+.liste-simple {
+  padding: 0;
+}
+.rangees:not(.panneau) {
+  padding: 0;
+}
+.panneau.rangees {
+  padding: 4px 20px;
+  gap: 0;
+}
+.liste-simple li,
+.rangees li {
+  padding: 9px 0;
+  border-top: 1px solid var(--trait);
+}
+:is(.liste-simple, .rangees) li:first-child {
+  border-top: 0;
+}
+:is(.liste-simple, .rangees) small {
+  display: block;
+}
+.rangees li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 190px auto;
+  gap: 14px;
+  align-items: center;
+}
+.rang {
+  color: var(--texte-doux);
+  font-variant-numeric: tabular-nums;
+}
+.rangees input {
+  min-height: 40px;
+  width: 100%;
+  max-width: 420px;
+  padding: 0 10px;
+  border: 1px solid var(--trait-champ);
+  border-radius: 5px;
+  background: var(--champ);
+}
+.outils button:last-child[aria-label^='Descendre'] {
+  color: var(--texte-doux);
+}
+.cote-a-cote {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.cote-a-cote section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 3px solid var(--dev);
+  padding-top: 10px;
+}
+.cote-a-cote section + section {
+  border-color: var(--danger);
+}
+h3 {
+  font: 600 17px/1.3 var(--titre);
+  margin: 0;
+}
+
 @media (max-width: 1180px) {
   .edition {
     grid-template-columns: minmax(0, 1fr);
@@ -805,6 +885,18 @@ td .actions {
   .credits li {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+  .rangees li {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .rangees li > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .rangees li > .outils {
+    grid-column: 3;
+    grid-row: 1 / 3;
   }
   .pied {
     margin-inline: -18px;

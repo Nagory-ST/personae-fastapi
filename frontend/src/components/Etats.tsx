@@ -80,7 +80,7 @@ export function EtatErreur({ message }: { message: string }) {
 }
 
 /**
- * Écran prévu mais hors du périmètre de cette démonstration.
+ * Écran prévu, pas encore construit dans la bêta.
  *
  * Propre à ce projet, et important : si le commanditaire clique sur « Débats »,
  * il doit lire un **choix assumé**, jamais une 404 qui ressemble à un bug.
@@ -95,7 +95,7 @@ export function EtatHorsPerimetre({
   return (
     <Cadre icone="debate" titre={titre}>
       <p style={{ fontSize: 'var(--text-meta)', color: 'var(--color-text-secondary)', maxWidth: 460 }}>
-        Prévu — hors périmètre de cette démonstration. {quand}
+        Prévu, pas encore dans la bêta. {quand}
       </p>
       <span
         className="rounded-sm border border-border uppercase"
@@ -107,7 +107,7 @@ export function EtatHorsPerimetre({
           marginTop: 'var(--space-2)',
         }}
       >
-        Backlog assumé
+        À venir
       </span>
     </Cadre>
   )

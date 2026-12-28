@@ -14,7 +14,7 @@ export default function PageDebats() {
       </h1>
       <EtatHorsPerimetre
         titre="Les débats viendront plus tard"
-        quand="Un espace de discussion public par œuvre suppose un dispositif de modération assumé (obligations DSA), et une base d'utilisateurs réelle avec qui débattre. La maquette existe, le chantier est cadré au backlog."
+        quand="Un espace de discussion par œuvre demande d'abord une modération solide."
       />
     </div>
   )
