@@ -31,3 +31,6 @@ Ne touche pas à la base. Écrit `import/images/inventaire.csv` et une vignette 
 **Premier passage (28/12) : « Public domain » sur Commons ne suffit pas.** Il classe ainsi la pochette d'Abbey Road ou la jaquette de Beloved (1987), au mieux libres aux États-Unis. Règle retenue : pour un livre, seulement une image dont l'auteur est mort depuis plus de 70 ans, ou une page d'avant 1890 ; aucune pochette, aucune affiche ; pas de photo d'acteurs. Films, séries et albums restent donc en jaquette maison.
 
 Une image attachée à une œuvre peut montrer son auteur ou un concert : **un humain choisit avant tout affichage**. Le domaine public américain n'est pas toujours celui de la France : à relire pour les affiches, avec le juriste avant l'ouverture.
+
+## Style à trancher (28/12)
+Kévin a demandé des reproductions des vraies affiches : **refusé**, une affiche redessinée reste protégée. Proposition à la place : le **style cinéma**, des images d'ambiance originales (lumière, brume, grain), 6 essais sur la planche « Jaquettes, style cinéma », générateur dans `docs/maquettes/cine.mjs`. Contrairement aux jaquettes dessinées, ce sont des fichiers WebP (12 à 31 Ko pièce) à produire scène par scène. Les vraies affiches ne passent que par une source autorisée (décision et coût : Kévin, son associé et un juriste).
