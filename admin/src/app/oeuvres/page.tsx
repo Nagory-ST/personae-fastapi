@@ -158,7 +158,7 @@ export default function Oeuvres() {
                   <td>
                     <Link href={`/oeuvres/${o.id}`} className="titre-ligne">
                       <span aria-hidden="true">
-                        <Jaquette titre={o.titre} type={o.type} genre={o.genre} largeur={30} hauteur={44} />
+                        <Jaquette titre={o.titre} type={o.type} couverture={o.couverture} largeur={30} />
                       </span>
                       <span>
                         {o.titre}

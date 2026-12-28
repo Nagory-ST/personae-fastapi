@@ -50,8 +50,9 @@ from app.models import (
     WorkTheme,
     WorkType,
 )
-from app.schemas.common import Base, ResumeOut
+from app.schemas.common import Base, CouvertureOut, ResumeOut
 from app.services import sources
+from app.services.couverture import AMBIANCES, couvertures
 from app.services.recherche import normaliser
 
 DELAI_CORBEILLE = timedelta(days=30)
@@ -75,6 +76,7 @@ LIBELLES = {
     "synopsis": "synopsis",
     "runtime_minutes": "durée",
     "attributes": "caractéristiques",
+    "ambiance": "ambiance de la couverture",
 }
 
 
@@ -120,6 +122,8 @@ class OeuvreIn(Entree):
     synopsis: str | None = Field(default=None, max_length=4000)
     duree: int | None = Field(default=None, ge=1, le=100_000)
     attributs: dict[str, int | str | None] = Field(default_factory=dict)
+    # Nulle : choisie toute seule d'après la table ou les genres.
+    ambiance: str | None = None
     genres: list[str] = Field(min_length=1, max_length=6)
     credits: list[CreditIn] = Field(default_factory=list, max_length=100)
     relations: list[RelationIn] = Field(default_factory=list, max_length=50)
@@ -135,6 +139,13 @@ class OeuvreIn(Entree):
     @classmethod
     def _une_ligne(cls, v: str | None) -> str | None:
         return une_ligne(v)
+
+    @field_validator("ambiance")
+    @classmethod
+    def _ambiance_connue(cls, v: str | None) -> str | None:
+        if v is not None and v not in AMBIANCES:
+            raise ValueError("Ambiance inconnue.")
+        return v
 
     @field_validator("synopsis")
     @classmethod
@@ -182,9 +193,9 @@ class LigneOut(BaseModel):
     titre: str
     type: str
     annee: int | None
-    genre: str | None
     genre_label: str | None
     manuelle: bool
+    couverture: CouvertureOut
     credits: int
     avis: int
     collections: int
@@ -233,6 +244,9 @@ class FicheOut(BaseModel):
     resume: ResumeOut | None
     duree: int | None
     attributs: dict
+    # Le choix enregistré, et la couverture qui en résulte.
+    ambiance: str | None
+    couverture: CouvertureOut
     genres: list[str]
     credits: list[CreditOut]
     relations: list[RelationOut]
@@ -255,6 +269,7 @@ class ReferencesOut(BaseModel):
     roles: list[RoleOut]
     relations: list[ReferenceOut]
     selections: list[ReferenceOut]
+    ambiances: list[ReferenceOut]
 
 
 class PersonneOut(BaseModel):
@@ -307,6 +322,7 @@ async def references(session: Session, _: Admin) -> ReferencesOut:
         roles=[RoleOut(code=c, label=lab, pour=p) for c, lab, p in roles],
         relations=[ReferenceOut(code=c, label=lab) for c, lab in relations],
         selections=await liste(Theme, Theme.slug),
+        ambiances=[ReferenceOut(code=c, label=n) for c, n in AMBIANCES.items()],
     )
 
 
@@ -321,21 +337,23 @@ def _compte(modele):
 
 async def _lignes(session: AsyncSession, requete) -> list[LigneOut]:
     premier = (
-        select(Genre.slug, Genre.label, WorkGenre.work_id)
+        select(Genre.label, WorkGenre.work_id)
         .join(WorkGenre, WorkGenre.genre_id == Genre.id)
         .distinct(WorkGenre.work_id)
         .order_by(WorkGenre.work_id, Genre.sort_order, Genre.slug)
         .subquery()
     )
-    r = await session.execute(
-        requete.add_columns(
-            premier.c.slug,
-            premier.c.label,
-            _compte(Credit),
-            _compte(Review),
-            _compte(CollectionEntry),
-        ).outerjoin(premier, premier.c.work_id == Work.id)
-    )
+    r = (
+        await session.execute(
+            requete.add_columns(
+                premier.c.label,
+                _compte(Credit),
+                _compte(Review),
+                _compte(CollectionEntry),
+            ).outerjoin(premier, premier.c.work_id == Work.id)
+        )
+    ).all()
+    dessins, _ = await couvertures(session, [x[0] for x in r])
     return [
         LigneOut(
             id=w.id,
@@ -343,9 +361,9 @@ async def _lignes(session: AsyncSession, requete) -> list[LigneOut]:
             titre=w.title,
             type=w.work_type_code,
             annee=w.release_date.year if w.release_date else None,
-            genre=genre,
             genre_label=label,
             manuelle=w.is_manual,
+            couverture=dessins[w.id],
             credits=nc,
             avis=na,
             collections=ne,
@@ -361,7 +379,7 @@ async def _lignes(session: AsyncSession, requete) -> list[LigneOut]:
             supprimee_le=w.deleted_at,
             effacee_le=w.deleted_at + DELAI_CORBEILLE if w.deleted_at else None,
         )
-        for w, genre, label, nc, na, ne in r
+        for w, label, nc, na, ne in r
     ]
 
 
@@ -530,6 +548,8 @@ async def _fiche(session: AsyncSession, w: Work) -> FicheOut:
         resume=(await sources.de_l_oeuvre(session, w.id, w.synopsis))[1],
         duree=w.runtime_minutes,
         attributs=attributs,
+        ambiance=w.ambiance,
+        couverture=(await couvertures(session, [w]))[0][w.id],
         genres=list(genres),
         credits=[
             CreditOut(
@@ -651,6 +671,7 @@ def _valeurs(d: OeuvreIn) -> dict:
         "synopsis": d.synopsis,
         "runtime_minutes": d.duree,
         "attributes": {**d.attributs, "date_precision": d.precision},
+        "ambiance": d.ambiance,
     }
 
 

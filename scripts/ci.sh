@@ -31,16 +31,17 @@ else
   PROJECT_DIR=$(pwd)
 fi
 SRC_MOUNT="${PROJECT_DIR}/backend:/src"
+IMAGES_MOUNT="${PROJECT_DIR}/medias/ambiances:/ambiances:ro"
 
 # Clé de test, sans valeur : les tests ne touchent pas aux vrais comptes admin.
 CLE_TEST=MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
 
 run_in_backend() {
-  docker compose run --rm --no-deps -v "$SRC_MOUNT" -w /src     -e POSTGRES_PASSWORD=ci-mot-de-passe     -e JWT_SECRET=ci-secret-de-test-suffisamment-long-pour-passer-la-garde     api "$@"
+  docker compose run --rm --no-deps -v "$SRC_MOUNT" -v "$IMAGES_MOUNT" -e AMBIANCES=/ambiances -w /src     -e POSTGRES_PASSWORD=ci-mot-de-passe     -e JWT_SECRET=ci-secret-de-test-suffisamment-long-pour-passer-la-garde     api "$@"
 }
 
 run_in_backend_db() {
-  docker compose run --rm -v "$SRC_MOUNT" -w /src -e ADMIN_TOTP_KEY="$CLE_TEST" migrate "$@"
+  docker compose run --rm -v "$SRC_MOUNT" -v "$IMAGES_MOUNT" -e AMBIANCES=/ambiances -w /src -e ADMIN_TOTP_KEY="$CLE_TEST" migrate "$@"
 }
 
 if [ ! -f .env ]; then

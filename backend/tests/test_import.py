@@ -788,6 +788,9 @@ def test_genres() -> None:
     assert r.genres(a, ["music therapy"]) == []
     d = r.Ligne("film", True, 2000, "x", (), None)
     assert r.genres(d, ["crime film"])[0] == "documentaire"
+    # Wikidata donne « documentary film » à des fictions : la liste seule décide.
+    fiction = r.Ligne("film", False, 1984, "x", (), None)
+    assert "documentaire" not in r.genres(fiction, ["documentary film", "crime film"])
 
 
 def test_texte_d_une_source_tierce() -> None:

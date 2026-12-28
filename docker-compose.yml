@@ -138,6 +138,10 @@ services:
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_BASE_URL: /api
+    # Images d'ambiance, une seule copie pour les deux sites. Next lit ce dossier à
+    # son démarrage : après un ajout, redémarrer web et admin-web.
+    volumes:
+      - ./medias/ambiances:/app/public/ambiances:ro
     networks: [public]
     depends_on:
       api:
@@ -183,6 +187,8 @@ services:
     build:
       context: ./admin
     restart: unless-stopped
+    volumes:
+      - ./medias/ambiances:/app/public/ambiances:ro
     networks: [admin]
     depends_on:
       admin-api:

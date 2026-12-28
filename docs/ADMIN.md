@@ -167,7 +167,7 @@ service `migrate`, réseaux Docker séparés. Les deux retraits d'image modéré
 - **Purge** : dans le processus `admin-api`, chaque heure (pas de cron à installer) ; journal « Automatique ».
 - **Un lien entre œuvres fait avancer la version des DEUX fiches** : sinon enregistrer l'une effacerait le lien posé depuis l'autre.
 - **Recharger le jeu de démonstration refuse** s'il existe des œuvres saisies ou modifiées dans la console (`--ecraser` pour forcer).
-**Écarts avec les planches :** l'ordre des genres n'est pas réglable (la couverture suit l'ordre du catalogue) ; équipe réordonnée par flèches, pas au glisser ;
+**Écarts avec les planches :** l'ordre des genres n'est pas réglable (la couleur d'accent suit l'ordre du catalogue) ; équipe réordonnée par flèches, pas au glisser ;
 actions groupées limitées à la corbeille. **Limite connue :** le bouton Précédent du navigateur quitte une fiche sans prévenir.
 ## Rôle de la console (28/12, demande de Kévin)
 « Gérer l'ensemble des évolutions et le bon fonctionnement de l'application. » Conséquences :
@@ -181,7 +181,8 @@ actions groupées limitées à la corbeille. **Limite connue :** le bouton Préc
   l'année), fusion de deux fiches côte à côte, suppression d'une fiche qu'aucune œuvre ne cite. L'ancienne adresse
   publique d'une fiche fusionnée mène à la fiche gardée.
 - **Genres** : nom et ordre, ni ajout ni retrait (chaque genre a ses couleurs dans le code). L'ordre décide de la
-  couleur de couverture d'une œuvre à plusieurs genres.
+  couleur d'accent d'une œuvre à plusieurs genres.
+- **Couverture** (lot V1) : champ « Ambiance de la couverture » dans la fiche d'œuvre, aperçu en direct ; « Automatique » par défaut (`docs/VISUELS.md`).
 - **Sélections** : créer, texte, publier ou masquer, œuvres et leur ordre, ordre sur l'accueil, supprimer.
   Une sélection publiée mais vide n'est pas affichée. L'accueil montre les cinq premières couvertures.
 - **Saisies simultanées** : une **empreinte** de ce que l'admin a lu, recalculée sous verrou avant d'écrire. Pas de

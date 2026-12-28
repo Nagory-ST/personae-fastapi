@@ -188,11 +188,28 @@ with Banc(url=URL, sortie="/tmp/banc-captures") as b:
     retour.wait_for()
     b.check("genre=thriller" in (retour.get_attribute("href") or ""), f"retour avec filtre : {retour.get_attribute('href')}")
 
+    # 5 bis. Couvertures (lot V1) : une image manquante ne se voit pas dans le code
+    p.goto(URL + "explorer")
+    attendre(p)
+    p.wait_for_timeout(800)
+    mortes = p.evaluate(
+        "() => [...document.querySelectorAll('.jaquette')].filter(j => j.getBoundingClientRect().top < innerHeight"
+        " && !j.querySelector('img').naturalWidth).length"
+    )
+    b.check(p.locator(".jaquette").count() > 0 and mortes == 0, f"couvertures : toutes les images visibles sont servies ({mortes} morte)")
+    p.get_by_role("button", name="Liste").click()
+    p.locator(".liste-oeuvres li").first.wait_for()
+    b.check(
+        p.evaluate("() => document.querySelector('.liste-meta').offsetLeft === document.querySelector('.liste-titre').offsetLeft"),
+        "vue liste : l'année est sous le titre, pas sous la couverture",
+    )
+    p.get_by_role("button", name="Grille").click()
+
     # 5 ter. Lot V — mouvement : survol, flèches de rangée, préférence système
     p.goto(URL)
     attendre(p)
     p.wait_for_timeout(700)  # fin des apparitions
-    jaq = p.locator("a.carte-oeuvre .carte-jaquette").first
+    jaq = p.locator("a.carte-oeuvre .carte-jaquette > .jaquette").first
     avant = jaq.evaluate("e => getComputedStyle(e).transform")
     p.locator("a.carte-oeuvre").first.hover()
     p.wait_for_timeout(400)

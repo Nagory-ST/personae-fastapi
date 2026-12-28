@@ -48,3 +48,7 @@ proxy/cloudflared/*.json
 # Import du catalogue : rapport et réponses reçues
 /import/*
 !/import/.gitkeep
+
+# Copie des images pour un lancement sans Docker (cp -r medias/ambiances frontend/public/)
+/frontend/public/ambiances/
+/admin/public/ambiances/

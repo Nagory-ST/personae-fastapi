@@ -39,5 +39,5 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Pas sur l'API (servie par FastAPI derrière le même proxy) ni sur les
   // fichiers statiques de Next, qui ne portent pas de HTML.
-  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|robots.txt).*)'],
+  matcher: ['/((?!api/|ambiances/[a-z]+-[a-z0-9]+\\.webp$|_next/static|_next/image|favicon.ico|robots.txt).*)'],
 }

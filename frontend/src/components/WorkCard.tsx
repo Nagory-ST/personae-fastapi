@@ -42,7 +42,6 @@ export function WorkCard({
   // pour voir plus d'œuvres d'un coup d'œil.
   const serre = reglagesCourants().densite === 'compacte'
   const largeur = compacte ? 104 : serre ? 120 : 150
-  const hauteur = compacte ? 152 : serre ? 176 : 220
 
   return (
     <Link
@@ -57,13 +56,12 @@ export function WorkCard({
         } as React.CSSProperties
       }
     >
-      <span className="carte-jaquette">
+      <span className="carte-jaquette" style={{ '--largeur': `${largeur}px` } as React.CSSProperties}>
         <Jaquette
           titre={oeuvre.title}
           type={oeuvre.type}
-          genre={oeuvre.genre}
+          couverture={oeuvre.couverture}
           largeur={largeur}
-          hauteur={hauteur}
         />
       </span>
 
@@ -115,7 +113,7 @@ export function GrilleOeuvres({
   variante?: Variante
 }) {
   return (
-    <div className="flex flex-wrap" style={{ gap: 'var(--space-6)' }}>
+    <div className="grille-oeuvres flex flex-wrap" style={{ gap: 'var(--space-6)' }}>
       {oeuvres.map((oeuvre, i) => (
         <WorkCard key={oeuvre.id} oeuvre={oeuvre} variante={variante} rang={i} />
       ))}

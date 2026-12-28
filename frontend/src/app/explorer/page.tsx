@@ -321,7 +321,7 @@ export default function PageExplorer() {
               {resultat.items.map((o) => (
                 <li key={o.id}>
                   <Link href={`/oeuvres/${o.slug}`}>
-                    <Jaquette titre={o.title} type={o.type} genre={o.genre} largeur={48} hauteur={70} />
+                    <Jaquette titre={o.title} type={o.type} couverture={o.couverture} largeur={48} />
                     <span className="liste-titre">{o.title}</span>
                     <span className="liste-meta">
                       <IconeType type={o.type} /> {o.type_label} · {o.release_year ?? o.date_libelle ?? '—'}

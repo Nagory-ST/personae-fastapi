@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from app.schemas.common import (
     Base,
+    CouvertureOut,
     GenreOut,
     NoteDistribution,
     PersonBrefOut,
@@ -45,6 +46,7 @@ class WorkDetailOut(Base):
     original_title: str | None
     type: str
     type_label: str
+    couverture: CouvertureOut
     synopsis: str | None
     release_date: date | None
     # `day` ou `year` : l'affichage ne doit pas inventer un jour pour un livre

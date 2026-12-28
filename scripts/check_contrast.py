@@ -226,6 +226,25 @@ def paires_console() -> list[tuple[str, str, str, float]]:
     return [(c[a], c[b], f"console : {u}", s) for a, b, u, s in PAIRES_CONSOLE]
 
 
+def paires_images(tokens: dict[str, str]) -> list[tuple[str, str, str, float]]:
+    """Texte posé sur une image d'ambiance (lot V1) : lu dans les CSS, quelle que
+    soit l'image derrière : le voile est mesuré sur du BLANC, le pire point possible."""
+    racine = TOKENS.parent.parent / "frontend" / "src"
+    css = (racine / "components" / "jaquette.css").read_text(encoding="utf-8")
+    encre = re.search(r"--jq-encre: (#\w{6})", css)[1]
+    nuit = "#" + "".join(
+        f"{int(x):02x}" for x in re.search(r"--jq-nuit: ([\d, ]+);", css)[1].split(",")
+    )
+    bas = float(re.search(r"([\d.]+)\) var\(--fin\)", css)[1])
+    une = (racine / "app" / "globals.css").read_text(encoding="utf-8")
+    alpha = int(re.search(r"var\(--color-bg\) (\d+)%, transparent\) \d+px", une)[1])
+    fond = melange(tokens["--color-bg"], "#ffffff", alpha / 100)
+    return [(encre, melange(nuit, "#ffffff", bas), "titre d'une couverture, image blanche", 4.5)] + [
+        (c, fond, f"une de l'Accueil, {c}", 4.5)
+        for c in ("--color-text", "--color-text-secondary", "--color-text-accent")
+    ]
+
+
 def main() -> int:
     if not TOKENS.exists():
         print(f"ECHEC : {TOKENS} introuvable.", file=sys.stderr)
@@ -238,7 +257,7 @@ def main() -> int:
     print(f"{'usage':<34} {'ratio':>7}  {'seuil':>6}  verdict")
     print("-" * 62)
 
-    calculees = [(fg, bg, u, s) for fg, bg, u, s in paires_halo(tokens) + paires_theme(tokens) + paires_console()]
+    calculees = [(fg, bg, u, s) for fg, bg, u, s in paires_halo(tokens) + paires_theme(tokens) + paires_images(tokens) + paires_console()]
     for fg_nom, bg_nom, usage, seuil in PAIRES + calculees:
         fg = tokens.get(fg_nom, fg_nom if fg_nom.startswith("#") else None)
         bg = tokens.get(bg_nom, bg_nom if bg_nom.startswith("#") else None)

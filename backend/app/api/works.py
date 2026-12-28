@@ -27,6 +27,7 @@ from app.schemas.catalog import AvisOut, RelationOut, WorkDetailOut
 from app.schemas.common import GenreOut, PersonBrefOut, WorkBrefOut
 from app.services import catalogue, notation, sources
 from app.services import profil as profil_service
+from app.services.couverture import couvertures
 
 router = APIRouter(tags=["catalogue"])
 
@@ -337,6 +338,7 @@ async def fiche(
         original_title=oeuvre.original_title,
         type=oeuvre.work_type_code,
         type_label=libelles.get(oeuvre.work_type_code, oeuvre.work_type_code),
+        couverture=(await couvertures(session, [oeuvre]))[0][oeuvre.id],
         synopsis=oeuvre.synopsis,
         release_date=oeuvre.release_date,
         date_precision=oeuvre.attributes.get("date_precision", "day"),

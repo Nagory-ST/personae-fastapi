@@ -360,9 +360,10 @@ def genres(ligne: Ligne, libelles_anglais: list[str]) -> list[str]:
         for slug, mots in table
         if any(re.search(rf"\b{re.escape(m)}", b) for m in mots for b in bruts)
     ]
-    if ligne.documentaire:
-        trouves = ["documentaire", *(g for g in trouves if g != "documentaire")]
-    return trouves[:6]
+    # C'est la liste qui dit ce qui est un documentaire : Wikidata donne aussi ce
+    # genre à des fictions (« Il était une fois en Amérique »).
+    trouves = [g for g in trouves if g != "documentaire"]
+    return [*(["documentaire"] if ligne.documentaire else []), *trouves][:6]
 
 
 # --- Textes ------------------------------------------------------------------------------

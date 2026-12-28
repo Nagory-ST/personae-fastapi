@@ -16,6 +16,8 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
         ],
       },
+      // Images d'ambiance : leur adresse porte un numéro de version (Jaquette.tsx).
+      { source: '/ambiances/:fichier', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
     ]
   },
 }

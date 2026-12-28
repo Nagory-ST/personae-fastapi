@@ -4,7 +4,7 @@
  * Lot Y (21/12/2026, planche « Accueil réagencé » validée par Kévin) :
  *   - une œuvre à la une, tirée parmi les suggestions (ou, pour un visiteur,
  *     parmi les sélections), qui CHANGE à chaque retour sur l'accueil, devant
- *     une mosaïque inclinée des jaquettes du catalogue ;
+ *     le bandeau de son ambiance (28/12, à la place de la mosaïque) ;
  *   - « Pour vous » en rangée défilante ;
  *   - les sélections en cartes de tailles différentes (paires d'adaptations,
  *     éventail, pile de pochettes) au lieu de rangées à moitié vides ;
@@ -22,7 +22,7 @@ import { useEffect, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur } from '@/components/Etats'
 import { IconeType } from '@/components/Icon'
-import { Jaquette } from '@/components/Jaquette'
+import { adresseBandeau, Jaquette } from '@/components/Jaquette'
 import { useTitrePage } from '@/components/Navigation'
 import { useAnnonce } from '@/components/Toast'
 import { RangeeOeuvres } from '@/components/WorkCard'
@@ -104,7 +104,6 @@ export default function PageAccueil() {
       {une ? (
         <ALaUne
           une={une}
-          mosaique={mosaique(donnees, suggestions, une.oeuvre)}
           connecte={collection !== null}
           dejaEnCollection={collection?.some((e) => e.work.slug === une.oeuvre.slug) ?? false}
           onAjout={(entree) => setCollection((c) => (c ? (entree ? [...c, entree] : c.filter((e) => e.work.slug !== une.oeuvre.slug)) : c))}
@@ -166,26 +165,14 @@ export default function PageAccueil() {
   )
 }
 
-/** Jaquettes de la mosaïque : sélections et suggestions, sans doublon, la une au milieu. */
-function mosaique(donnees: Accueil, suggestions: Suggestion[], une: WorkBref): WorkBref[] {
-  const vues = new Map<string, WorkBref>()
-  for (const o of [...suggestions.map((s) => s.work), ...donnees.selections.flatMap((t) => t.oeuvres)]) {
-    if (o.slug !== une.slug && !vues.has(o.slug)) vues.set(o.slug, o)
-  }
-  const liste = [...vues.values()].slice(0, 19)
-  liste.splice(Math.min(7, liste.length), 0, une)
-  return liste
-}
-
+/** L’œuvre à la une, sur le bandeau large de son ambiance. */
 function ALaUne({
   une,
-  mosaique,
   connecte,
   dejaEnCollection,
   onAjout,
 }: {
   une: Une
-  mosaique: WorkBref[]
   connecte: boolean
   /** Déjà en collection (même terminée) : jamais de bouton qui la remettrait « À découvrir ». */
   dejaEnCollection: boolean
@@ -194,7 +181,6 @@ function ALaUne({
 }) {
   const annoncer = useAnnonce()
   const { oeuvre } = une
-  const colonnes = [0, 1, 2, 3, 4].map((c) => mosaique.filter((_, i) => i % 5 === c))
 
   async function ajouter() {
     try {
@@ -218,6 +204,7 @@ function ALaUne({
 
   return (
     <section className="une" aria-labelledby="titre-une">
+      <img className="une-image" src={adresseBandeau(oeuvre.couverture)} alt="" />
       <div className="une-texte">
         <span className="une-chapeau">{une.chapeau}</span>
         <h1 id="titre-une" className="une-titre">
@@ -248,19 +235,6 @@ function ALaUne({
           <Link href={`/oeuvres/${oeuvre.slug}`} className="bouton-trait">
             Voir la fiche
           </Link>
-        </div>
-      </div>
-      <div className="une-mosaique" aria-hidden="true">
-        <div className="une-mosaique-int">
-          {colonnes.map((col, c) => (
-            <div key={c} className="une-colonne">
-              {col.map((o) => (
-                <span key={o.slug} className={o.slug === oeuvre.slug ? 'une-vedette' : undefined}>
-                  <Jaquette titre={o.title} type={o.type} genre={o.genre} largeur={132} hauteur={194} />
-                </span>
-              ))}
-            </div>
-          ))}
         </div>
       </div>
     </section>
@@ -313,7 +287,7 @@ function CarteSelection({ theme }: { theme: Theme }) {
         <ul className={albums ? 'pile' : 'eventail'} style={{ '--n': Math.min(theme.oeuvres.length, 5) } as React.CSSProperties}>
           {theme.oeuvres.slice(0, 5).map((o, i) => (
             <li key={o.slug} style={{ '--i': i } as React.CSSProperties}>
-              <Vignette oeuvre={o} largeur={albums ? 108 : 104} />
+              <Vignette oeuvre={o} largeur={albums ? 92 : 104} />
             </li>
           ))}
         </ul>
@@ -328,9 +302,8 @@ function Vignette({ oeuvre, largeur }: { oeuvre: WorkBref; largeur: number }) {
       <Jaquette
         titre={oeuvre.title}
         type={oeuvre.type}
-        genre={oeuvre.genre}
+        couverture={oeuvre.couverture}
         largeur={largeur}
-        hauteur={Math.round((largeur * 220) / 150)}
       />
     </Link>
   )
@@ -394,7 +367,7 @@ function EnBref({ collection }: { collection: EntreeCollection[] }) {
             {ensuite.map((e) => (
               <li key={e.id}>
                 <Link href={`/oeuvres/${e.work.slug}`}>
-                  <Jaquette titre={e.work.title} type={e.work.type} genre={e.work.genre} largeur={44} hauteur={65} />
+                  <Jaquette titre={e.work.title} type={e.work.type} couverture={e.work.couverture} largeur={44} />
                   <span>
                     <span className="ensuite-titre">{e.work.title}</span>
                     <span className="ensuite-meta">
@@ -455,9 +428,8 @@ function EntreeFil({ entree }: { entree: Activite }) {
       <Jaquette
         titre={entree.work.title}
         type={entree.work.type}
-        genre={entree.work.genre}
+        couverture={entree.work.couverture}
         largeur={taille}
-        hauteur={Math.round((taille * 220) / 150)}
       />
     </Link>
   )

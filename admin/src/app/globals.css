@@ -702,7 +702,7 @@ td .actions {
   align-items: center;
   text-align: center;
 }
-.apercu p,
+.apercu small,
 .panneau > p {
   color: var(--texte-doux);
   font-size: 14px;

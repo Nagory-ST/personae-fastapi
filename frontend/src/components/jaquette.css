@@ -1,0 +1,161 @@
+/* Couverture d'une œuvre (lot V1). Même fichier dans frontend/ et admin/.
+ * Tout se mesure en cqw : une couverture de 48 px et une de 200 px sont le même
+ * dessin. Les couleurs sont celles de l'image, pas celles du thème : l'encre est
+ * vérifiée sur le voile par scripts/check_contrast.py. */
+.jaquette {
+  --jq-encre: #f6efe0;
+  --jq-nuit: 6, 9, 13;
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: var(--largeur, 150px);
+  aspect-ratio: 150 / 220;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(var(--jq-nuit));
+  color: var(--jq-encre);
+  text-align: left;
+}
+.jaquette[data-type='album'] {
+  aspect-ratio: 1;
+}
+.jaquette > * {
+  position: absolute;
+}
+.jaquette > img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Le voile tient jusqu'à la fin du texte (--fin, calculé), puis s'efface. */
+.jq-voile {
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--jq-nuit), 0.8) 0,
+    rgba(var(--jq-nuit), 0.72) var(--fin),
+    rgba(var(--jq-nuit), 0) calc(var(--fin) + 26%)
+  );
+}
+.jq-texte {
+  top: 6cqw;
+  left: 7cqw;
+  right: 7cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+}
+.jaquette[data-type='film'] .jq-texte {
+  top: 13cqw;
+}
+.jaquette[data-type='serie'] .jq-texte {
+  top: 15cqw;
+}
+.jaquette[data-type='book'] .jq-texte {
+  left: 14cqw;
+  flex-direction: column-reverse;
+}
+.jq-titre {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  overflow-wrap: break-word;
+}
+.jaquette[data-type='film'] .jq-titre {
+  text-transform: uppercase;
+}
+.jaquette[data-type='book'] .jq-titre {
+  font-family: 'Playfair Display', Georgia, serif;
+  line-height: 1.08;
+}
+.jq-pied {
+  display: flex;
+  justify-content: space-between;
+  gap: 3cqw;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 500;
+  font-size: 7.4cqw;
+  line-height: 1.1;
+}
+.jq-pied > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Marques de type : elles disent la nature avant le titre --------------- */
+/* Pellicule : deux bandes perforées. */
+.jq-pellicule {
+  left: 0;
+  right: 0;
+  height: 7.4cqw;
+  padding: 2cqw 0;
+  background: #0a0c10;
+}
+.jq-pellicule::before {
+  content: '';
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, transparent 0 2.2cqw, #e9dcc0 2.2cqw 6.9cqw, transparent 6.9cqw 9.09cqw);
+}
+.jq-pellicule[data-bord='haut'] {
+  top: 0;
+}
+.jq-pellicule[data-bord='bas'] {
+  bottom: 0;
+}
+/* Tranche reliée et ses nerfs. */
+.jq-tranche {
+  inset: 0 auto 0 0;
+  width: 7.4cqw;
+  border-right: 0.6cqw solid rgba(0, 0, 0, 0.45);
+  background:
+    linear-gradient(#4a2a10, #4a2a10) 0 10cqw / 100% 1.4cqw no-repeat,
+    linear-gradient(#4a2a10, #4a2a10) 0 14cqw / 100% 1.4cqw no-repeat,
+    linear-gradient(#4a2a10, #4a2a10) 0 calc(100% - 14cqw) / 100% 1.4cqw no-repeat,
+    linear-gradient(#4a2a10, #4a2a10) 0 calc(100% - 10cqw) / 100% 1.4cqw no-repeat,
+    #b9762f;
+}
+/* Cases d'épisodes. */
+.jq-episodes {
+  top: 5.5cqw;
+  right: 7cqw;
+  width: 25cqw;
+}
+/* Portée, au bas de la pochette. */
+.jq-portee {
+  left: 0;
+  bottom: 2cqw;
+  width: 100%;
+}
+.jaquette[data-type='album']::after {
+  content: '';
+  position: absolute;
+  inset: 60% 0 0;
+  background: linear-gradient(0deg, rgba(var(--jq-nuit), 0.8), rgba(var(--jq-nuit), 0));
+}
+.jq-portee {
+  z-index: 1;
+}
+/* Coins de viseur d'un documentaire. Pas de point central : on dirait une arme. */
+.jq-viseur {
+  inset: auto 0 11cqw;
+  width: 100%;
+}
+
+/* Trop petit pour être lu : il reste l'image et la marque. */
+@container (max-width: 109px) {
+  .jq-pied {
+    display: none;
+  }
+}
+@container (max-width: 69px) {
+  .jq-texte,
+  .jq-voile,
+  .jq-viseur {
+    display: none;
+  }
+}

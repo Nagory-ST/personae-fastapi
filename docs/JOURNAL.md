@@ -348,3 +348,13 @@
 - Tests : 77 (images et import) ; point d'entrée passé sur la base réelle avec un faux réseau. NON TESTÉ : l'inventaire contre le vrai Commons.
 - Retour de Kévin sur les jaquettes : « inspire-toi quand même des films et séries, et pour les livres et musiques tu peux reprendre des choses » → 47 scènes tirées des récits, instruments pour la musique, vraies images anciennes pour les livres du domaine public.
 - **Erreur → cause → solution** : au premier inventaire réel, 107 images refusées pour « adresse inattendue » : les vignettes ne viennent pas toutes de `upload.wikimedia.org` → tout hôte `*.wikimedia.org` en https, et l'hôte refusé est écrit dans le rapport. **Piège transverse : une liste blanche écrite de mémoire se vérifie sur une vraie réponse.**
+
+## 28/12 (nuit) — Couvertures style cinéma (V1) et bandeaux (V3)
+- Livré : 57 ambiances (228 images), `app/services/couverture.py`, migration `b6e19d04f3a8`, `Jaquette.tsx` + `jaquette.css`, champ dans la console. Empreinte du jeu : `1cfc0c40…` (la colonne `ambiance` y entre).
+- « documentaire » ne vient plus de Wikidata mais de la liste : « Il était une fois en Amérique » y était classé documentaire. **La base déjà importée garde l'erreur** : à retirer dans la console, c'est la seule des 89 fiches (contrôlé contre la liste).
+- **Erreur → cause → solution** : en vue liste, « Musique · 2025 » passait sous la couverture ; le style visait `svg[role='img']`, or la couverture n'est plus un SVG. **Piège transverse : changer la nature d'un composant casse les sélecteurs qui visaient son ancienne balise** → chercher l'ancienne balise dans tous les styles et tests ; viser une classe.
+- **Erreur → cause → solution** : pile de cinq pochettes rognée dans sa carte ; mesurer à 5 éléments, pas à 3.
+- **Piège transverse : une image absente ne fait échouer aucun test de texte** → le parcours vérifie `naturalWidth > 0`.
+- Tests : pytest complet, E2E 181 + 158, axe, 193 contrastes, 8 défauts injectés sur 8 attrapés. Poids : 284 Ko au plus par page. Audit du plan : GO sous conditions, 1 bloquant levé. Audit final : 0 bloquant, 3 importants corrigés, mineurs corrigés.
+- NON TESTÉ : `docker compose up --build` avec le nouveau montage, sur Windows.
+- Banc : ne jamais lancer pytest et les parcours en même temps, ils se gênent et donnent de faux échecs.

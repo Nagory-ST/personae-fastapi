@@ -66,6 +66,16 @@ class PersonBrefOut(Base):
     character_name: str | None = None
 
 
+class CouvertureOut(Base):
+    """De quoi dessiner une couverture, partout de la même façon."""
+
+    # Image de medias/ambiances/, sans l'extension : « desert-2 ».
+    ambiance: str
+    createur: str | None = None
+    annee: str | None = None
+    documentaire: bool = False
+
+
 class WorkBrefOut(Base):
     """Œuvre en version carte — ce que `WorkCard` a besoin de connaître."""
 
@@ -77,9 +87,10 @@ class WorkBrefOut(Base):
     release_year: int | None
     # « 431 av. J.-C. », quand l'année ne s'écrit pas en date.
     date_libelle: str | None = None
-    # Premier genre de l'œuvre dans l'ordre éditorial : il choisit le dessin de
-    # la jaquette. Nul si l'œuvre n'a aucun genre.
+    # Premier genre de l'œuvre dans l'ordre éditorial : il choisit la couleur
+    # d'accent. Nul si l'œuvre n'a aucun genre.
     genre: str | None = None
+    couverture: CouvertureOut
     # Calculées, jamais stockées : c'est la parade au défaut des maquettes,
     # où les compteurs étaient écrits en dur et se contredisaient d'un écran
     # à l'autre.

@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EnTeteSection } from '@/components/AppShell'
 import { EtatChargement, EtatErreur, EtatVide } from '@/components/Etats'
 import { Icon, IconeType } from '@/components/Icon'
-import { couleursGenre, Jaquette, Motif } from '@/components/Jaquette'
+import { adresseBandeau, Jaquette } from '@/components/Jaquette'
 import { useHalo } from '@/components/Halo'
 import { BoutonRetour, useTitrePage } from '@/components/Navigation'
 import { useAnnonce } from '@/components/Toast'
@@ -256,21 +256,9 @@ export default function PageFicheOeuvre() {
       <BoutonRetour repli={{ href: '/explorer', libelle: 'Explorer le catalogue' }} />
 
       <div className="flex flex-col" style={{ gap: 'var(--space-4)' }}>
-        {/* Bandeau à la couleur du genre, motif agrandi (Letterboxd met une
-          image de fond ; ici, aucune image tierce). Purement décoratif :
-          aucun texte dessus, donc aucun contraste à tenir. */}
-        <div
-          className="fiche-bandeau"
-          aria-hidden="true"
-          style={
-            {
-              '--fond': couleursGenre(genrePrincipal).fond,
-            } as React.CSSProperties
-          }
-        >
-          <svg viewBox="0 100 150 120">
-            <Motif genre={genrePrincipal} couleur={couleursGenre(genrePrincipal).encre} />
-          </svg>
+        {/* L'ambiance de la couverture, en large. Décoratif : aucun texte dessus. */}
+        <div className="fiche-bandeau" aria-hidden="true">
+          <img src={adresseBandeau(oeuvre.couverture)} alt="" />
         </div>
 
         <header className="fiche-entete">
@@ -278,9 +266,9 @@ export default function PageFicheOeuvre() {
             <Jaquette
               titre={oeuvre.title}
               type={oeuvre.type}
-              genre={genrePrincipal}
+              couverture={oeuvre.couverture}
               largeur={200}
-              hauteur={294}
+              immediate
             />
           </div>
 

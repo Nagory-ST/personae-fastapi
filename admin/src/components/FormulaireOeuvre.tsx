@@ -9,7 +9,7 @@ import { Chercheur } from './Chercheur'
 import { Jaquette } from './Jaquette'
 import { deplacer, Ordre, Pied, quitterLigne, useEnvoi, useRetenir } from './Saisie'
 
-type Saisie = Omit<Fiche, 'id' | 'slug' | 'version' | 'supprimee_le' | 'effacee_le' | 'historique' | 'resume'> & { resume_reecrit: boolean }
+type Saisie = Omit<Fiche, 'id' | 'slug' | 'version' | 'supprimee_le' | 'effacee_le' | 'historique' | 'resume' | 'couverture'> & { resume_reecrit: boolean }
 
 const VIDE: Saisie = {
   type: 'film',
@@ -26,6 +26,7 @@ const VIDE: Saisie = {
   credits: [],
   relations: [],
   selections: [],
+  ambiance: null,
   resume_reecrit: false,
 }
 
@@ -42,7 +43,7 @@ const nomLangue = new Intl.DisplayNames(['fr'], { type: 'language' })
 const sansAccent = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim()
 
 function depuis(f: Fiche): Saisie {
-  const { id: _i, slug: _s, version: _v, supprimee_le: _d, effacee_le: _e, historique: _h, resume: _r, ...saisie } = f
+  const { id: _i, slug: _s, version: _v, supprimee_le: _d, effacee_le: _e, historique: _h, resume: _r, couverture: _c, ...saisie } = f
   return { ...saisie, resume_reecrit: false }
 }
 
@@ -116,7 +117,15 @@ export function FormulaireOeuvre({
   const roles = references.roles.filter((r) => !r.pour || r.pour === s.type || s.credits.some((c) => c.role === r.code))
   const majCredit = (i: number, p: Partial<Credit>) =>
     maj({ credits: s.credits.map((c, j) => (j === i ? { ...c, ...p } : c)) })
-  const premierGenre = references.genres.find((g) => s.genres.includes(g.code))?.code ?? null
+  // Aperçu en direct. « Automatique » suit des règles que seul le serveur connaît :
+  // jusqu'à l'enregistrement, on garde la dernière couverture connue.
+  const connue = fiche?.couverture.ambiance ?? 'horizon-1'
+  const couverture = {
+    ambiance: s.ambiance ? `${s.ambiance}${connue.slice(-2)}` : connue,
+    createur: s.credits.find((c) => c.role !== 'acteur')?.nom ?? null,
+    annee: s.date_sortie?.slice(0, 4) ?? s.date_libelle,
+    documentaire: s.genres.includes('documentaire'),
+  }
 
   return (
     <form
@@ -330,8 +339,19 @@ export function FormulaireOeuvre({
         <div className="edition-cote">
           <section className="panneau apercu">
             <h2>Aperçu</h2>
-            <Jaquette titre={s.titre || 'Titre'} type={s.type} genre={premierGenre} />
-            <p>Dessinée d’après le titre, le type et le genre.</p>
+            <Jaquette titre={s.titre || 'Titre'} type={s.type} couverture={couverture} />
+            <label className="champ">
+              <span>Ambiance de la couverture</span>
+              <select value={s.ambiance ?? ''} onChange={(e) => maj({ ambiance: e.target.value || null })}>
+                <option value="">Automatique</option>
+                {references.ambiances.map((a) => (
+                  <option key={a.code} value={a.code}>
+                    {a.label}
+                  </option>
+                ))}
+              </select>
+              {!s.ambiance && (!fiche || modifie) && <small>Choisie d’après les genres, à l’enregistrement.</small>}
+            </label>
           </section>
           <Cases titre="Genres" options={references.genres} choisis={s.genres} onChange={(genres) => maj({ genres })} />
           <Cases titre="Sélections de l’accueil" options={references.selections} choisis={s.selections} onChange={(selections) => maj({ selections })} />

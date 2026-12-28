@@ -5,6 +5,8 @@
  * à la connexion : aucune page n'a à gérer la fin de session.
  */
 
+import type { Couverture } from '@/components/Jaquette'
+
 export const SESSION_FINIE = 'console:session-finie'
 
 export class ErreurApi extends Error {
@@ -112,6 +114,7 @@ export type References = {
   roles: (Reference & { pour: string | null })[]
   relations: Reference[]
   selections: Reference[]
+  ambiances: Reference[]
 }
 
 export type Ligne = {
@@ -120,8 +123,8 @@ export type Ligne = {
   titre: string
   type: string
   annee: number | null
-  genre: string | null
   genre_label: string | null
+  couverture: Couverture
   manuelle: boolean
   credits: number
   avis: number
@@ -160,6 +163,9 @@ export type Fiche = {
   resume: { langue: string; article: string; url: string; modifie: boolean } | null
   duree: number | null
   attributs: Record<string, string | number>
+  /** Choix enregistré ; nul : automatique. */
+  ambiance: string | null
+  couverture: Couverture
   genres: string[]
   credits: Credit[]
   relations: Relation[]

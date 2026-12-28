@@ -103,7 +103,7 @@ n'importe quel jeu :
 | **Synopsis et biographies rédigés**, jamais copiés d'une source | RG-27 | Partiel : la duplication interne est détectée, la copie externe ne se vérifie pas hors ligne |
 | **Toute œuvre déclare sa source**, avec sa mention d'attribution | RG-23, condition de licence | Automatique, bloquant |
 | **Comptes fictifs, zéro donnée personnelle réelle** | CDC §6bis | Adresses en `example.org` (RFC 2606) |
-| **Aucune image tierce** | D-19 révisée | Les jaquettes sont dessinées en SVG |
+| **Aucune image tierce** | D-19 révisée | Les couvertures sont calculées par nous (`docs/VISUELS.md`) |
 | **Une date incertaine vaut `null`** | Exactitude | Un trou assumé vaut mieux qu'une approximation qui passe pour un fait |
 
 ## 5. Ce que le chargeur garantit, quel que soit le jeu

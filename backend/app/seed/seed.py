@@ -485,7 +485,7 @@ async def empreinte(session: AsyncSession) -> str:
     requetes = [
         (
             "work",
-            "SELECT id, slug, version, deleted_at, work_type_code, title, release_date, synopsis FROM work ORDER BY id",
+            "SELECT id, slug, version, deleted_at, work_type_code, title, release_date, synopsis, ambiance FROM work ORDER BY id",
         ),
         (
             "person",

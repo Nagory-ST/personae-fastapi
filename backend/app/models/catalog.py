@@ -168,8 +168,12 @@ class Work(UUIDPrimaryKey, Timestamps, Base):
     # `wikipedia` existe et la fiche cite l'article (RG-27, amendée le 28/12/2026).
     synopsis: Mapped[str | None] = mapped_column(Text)
 
-    # poster_url reste au modèle pour la production ; en démo, seul
-    # poster_path sert, et les jaquettes sont des SVG maison (D-19 révisée).
+    # Image d'ambiance choisie dans la console. Nulle : tirée de la table ou des
+    # genres (app/services/couverture.py).
+    ambiance: Mapped[str | None] = mapped_column(String(20))
+
+    # Pour les vraies affiches, une fois les licences signées (docs/VISUELS.md).
+    # D'ici là, rien ne les lit.
     poster_url: Mapped[str | None] = mapped_column(String(1000))
     poster_path: Mapped[str | None] = mapped_column(String(500))
 

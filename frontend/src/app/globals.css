@@ -94,16 +94,15 @@
     flex-direction: column;
     gap: var(--space-6);
   }
-  .fiche-entete > .fiche-jaquette svg {
+  .fiche-jaquette > .jaquette {
     width: 140px;
-    height: auto;
   }
   @media (min-width: 768px) {
     .fiche-entete {
       flex-direction: row;
       gap: var(--space-8);
     }
-    .fiche-entete > .fiche-jaquette svg {
+    .fiche-jaquette > .jaquette {
       width: 200px;
     }
   }
@@ -269,22 +268,27 @@
   /* --- Carte d'œuvre ------------------------------------------------------ */
   /* Seule la COUVERTURE apparaît en fondu, décalée selon le rang ; le titre
    * et la note sont lisibles dès le premier instant. */
+  /* Hauteur d'une affiche pour toutes : une pochette carrée se pose en bas, et
+   * les titres restent alignés. Que des albums : pas de vide au-dessus. */
   .carte-jaquette {
-    /* « backwards » et non « both » : une animation terminée qui garderait
-     * son état final écraserait le transform du survol. */
     animation: apparition var(--motion-slow) var(--ease-out) backwards;
     animation-delay: inherit;
-    display: block;
-    border-radius: var(--radius-md);
+    display: flex;
+    align-items: flex-end;
+    height: calc(var(--largeur) * 220 / 150);
+  }
+  .grille-oeuvres:not(:has(.jaquette:not([data-type='album']))) .carte-jaquette {
+    height: auto;
+  }
+  /* Le liseré suit la couverture elle-même, pas la boîte. */
+  .carte-jaquette > .jaquette {
     transition:
       transform var(--motion-base) var(--ease-out),
       outline-color var(--motion-base) var(--ease-out);
     outline: 2px solid transparent;
     outline-offset: 3px;
   }
-  .carte-jaquette .jaquette-motif {
-    transform-box: fill-box;
-    transform-origin: center;
+  .jaquette > img {
     transition: transform var(--motion-slow) var(--ease-panel);
   }
   .carte-titre {
@@ -292,21 +296,21 @@
     transition: color var(--motion-base) var(--ease-out);
   }
   /* Survol ET focus : la couverture se soulève, un liseré à la couleur du
-   * genre l'entoure, son motif tourne d'un cran, le titre prend l'encre. */
-  .carte-oeuvre:hover .carte-jaquette,
-  .carte-oeuvre:focus-visible .carte-jaquette {
+   * genre l'entoure, son image avance un peu, le titre prend l'encre. */
+  .carte-oeuvre:hover .carte-jaquette > .jaquette,
+  .carte-oeuvre:focus-visible .carte-jaquette > .jaquette {
     transform: translateY(-6px);
     outline-color: var(--encre);
   }
-  .carte-oeuvre:hover .jaquette-motif,
-  .carte-oeuvre:focus-visible .jaquette-motif {
-    transform: rotate(-8deg) scale(1.1);
+  .carte-oeuvre:hover .jaquette > img,
+  .carte-oeuvre:focus-visible .jaquette > img {
+    transform: scale(1.05);
   }
   .carte-oeuvre:hover .carte-titre,
   .carte-oeuvre:focus-visible .carte-titre {
     color: var(--encre);
   }
-  .carte-oeuvre:active .carte-jaquette {
+  .carte-oeuvre:active .carte-jaquette > .jaquette {
     transform: translateY(-3px) scale(0.98);
   }
   /* Le liseré remplace l'anneau de focus générique sur la carte. */
@@ -379,18 +383,23 @@
   /* --- Fiche : bandeau à la couleur du genre ------------------------------- */
   .fiche-bandeau {
     position: relative;
-    height: 96px;
+    height: 150px;
     border-radius: var(--radius-lg);
-    background: var(--fond);
     overflow: hidden;
     animation: apparition var(--motion-slow) var(--ease-out) both;
   }
-  .fiche-bandeau svg {
+  .fiche-bandeau > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 74% 58%;
+  }
+  /* Le bas se fond dans la page, sous la couverture. */
+  .fiche-bandeau::after {
+    content: '';
     position: absolute;
-    right: -40px;
-    top: -120px;
-    width: 420px;
-    height: auto;
+    inset: 45% 0 0;
+    background: linear-gradient(0deg, var(--color-bg), transparent);
   }
   .fiche-entete > .fiche-jaquette {
     margin-top: -72px;
@@ -398,7 +407,7 @@
   }
   @media (min-width: 768px) {
     .fiche-bandeau {
-      height: 132px;
+      height: 260px;
     }
     .fiche-entete > .fiche-jaquette {
       margin-top: -100px;
@@ -2332,47 +2341,39 @@
     font-size: var(--text-ui);
     color: var(--color-text-accent);
   }
-  /* La mosaïque : les jaquettes du catalogue, inclinées, qui s'effacent vers
-   * le texte et vers le bas. Décor : rien n'y est cliquable. */
-  .une-mosaique {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 0;
-    width: min(62%, 780px);
-    overflow: hidden;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 32%), linear-gradient(0deg, transparent 0, #000 22%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent 0, #000 32%), linear-gradient(0deg, transparent 0, #000 22%);
-    mask-composite: intersect;
-  }
-  .une-mosaique-int {
-    display: flex;
-    gap: var(--space-4);
-    transform: rotate(-8deg) translate(30px, -70px);
-  }
-  .une-colonne {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    opacity: 0.8;
-  }
-  .une-colonne:nth-child(even) {
-    margin-top: -90px;
-  }
-  .une-vedette {
-    border-radius: var(--radius-md);
-    outline: 2px solid var(--color-accent);
-    outline-offset: 4px;
+  /* Le bandeau de l'ambiance. Sur ordinateur il passe sous le texte, derrière un
+   * voile vérifié par scripts/check_contrast.py ; sur téléphone il est au-dessus. */
+  .une-image {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    object-position: 74% 60%;
+    border-radius: var(--radius-lg);
   }
   @media (max-width: 767px) {
     .une {
       min-height: 0;
     }
-    .une-mosaique {
-      opacity: 0.2;
-      width: 70%;
+  }
+  @media (min-width: 768px) {
+    .une {
+      isolation: isolate;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      padding: 0 var(--space-8);
+    }
+    .une-image {
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      height: 100%;
+    }
+    .une::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(90deg, var(--color-bg) 0, color-mix(in srgb, var(--color-bg) 94%, transparent) 580px, transparent 92%);
     }
   }
 
@@ -2481,7 +2482,7 @@
     align-items: center;
   }
   .pile > li {
-    margin-right: -34px;
+    margin-right: -38px;
     transition: transform var(--motion-base) var(--ease-sortie);
   }
   .pile > li:nth-child(odd) {
@@ -2831,7 +2832,7 @@
   .liste-oeuvres a:hover {
     background: var(--color-surface-glass);
   }
-  .liste-oeuvres svg[role='img'] {
+  .liste-oeuvres .jaquette {
     grid-row: 1 / 3;
   }
   .liste-titre {

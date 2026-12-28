@@ -566,3 +566,29 @@ async def test_purge_apres_trente_jours(
     assert (await admin.get(f"/oeuvres/{recent['id']}")).status_code == 200
     j = (await admin.get("/journal")).json()["items"][0]
     assert (j["acteur"], j["cible"]) == ("Automatique", "Test AD2 vieux")
+
+
+async def test_ambiance_choisie_puis_automatique(admin: AsyncClient) -> None:
+    r = await admin.post("/oeuvres", json=corps("Test AD2 ambiance"))
+    fiche = r.json()
+    assert fiche["ambiance"] is None
+    auto = fiche["couverture"]["ambiance"]
+
+    async def enregistrer(version: int, choix: str | None):
+        return await admin.put(
+            f"/oeuvres/{fiche['id']}",
+            json=corps("Test AD2 ambiance", ambiance=choix, version=version),
+        )
+
+    assert (await enregistrer(fiche["version"], "nimporte")).status_code == 422
+    choisie = (await enregistrer(fiche["version"], "moulin")).json()
+    assert choisie["ambiance"] == "moulin"
+    # La lumière ne dépend que de l'œuvre : seule la scène change.
+    assert choisie["couverture"]["ambiance"] == f"moulin-{auto[-1]}"
+    assert "ambiance de la couverture" in str(choisie["historique"][0])
+    ligne = (await admin.get("/oeuvres?q=test ad2 ambiance")).json()["items"][0]
+    assert ligne["couverture"] == choisie["couverture"]
+    rendue = (await enregistrer(choisie["version"], None)).json()
+    assert rendue["couverture"]["ambiance"] == auto
+    codes = [a["code"] for a in (await admin.get("/references")).json()["ambiances"]]
+    assert "moulin" in codes and len(codes) == 57

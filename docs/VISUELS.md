@@ -4,23 +4,36 @@ Décision : **images libres quand il y en a, jaquettes maison sinon**. Pas d'aff
 
 | Lot | Contenu | État |
 |---|---|---|
-| **V1** | Jaquettes maison : une couverture par œuvre, qui montre un lieu ou un objet du récit (47 scènes), sinon un décor de genre. Planches « Jaquettes maison » et « Explorer avec les jaquettes » du canevas | dessin fait, **à valider par Kévin**, rien dans l'application |
-| **V2** | Images libres : inventaire, tri à la main, puis affichage avec auteur et licence | outil d'inventaire prêt |
-| **V3** | Accueil : scènes de films, qui changent à chaque visite, prises dans les images libres de V2 | attend V2 |
-| **V4** | Look général des écrans avec le vrai catalogue | après V1 |
-| **V5** | Badges et bannières : reprise avec les décors des jaquettes | après V1 |
+| **V1** | Jaquettes, style cinéma, partout dans Personae et la console | ✅ construit 28/12 |
+| **V2** | Images libres : inventaire, tri à la main, livres anciens seulement | outil prêt, inventaire à relancer par Kévin |
+| **V3** | Bandeaux larges : fiche et une de l'Accueil (V1) ; bannières de profil proposées en planche | ✅ fiche et Accueil ; bannières de profil : accord de Kévin attendu |
+| **V4, V5** | Look général, badges et bannières | après V1 |
 
-## V1 : ce que le code devra respecter
-- Prototype : `docs/maquettes/jaquettes.mjs` et `scenes.mjs` (aucune dépendance). L'attribution œuvre → scène est une table faite à la main : dans l'application, un champ de l'œuvre, modifiable dans la console ; une œuvre sans scène prend un décor de genre.
-- **S'inspirer du récit, jamais de l'affiche, de la pochette ou d'un personnage** (demande de Kévin du 28/12, cadrée) : pas de passage piéton pour Abbey Road, pas de mur pour The Wall.
-- **Marques de type, à garder sur chaque couverture** (demande de Kévin du 28/12 : c'est ce qui distingue Personae) : film = pellicule perforée ; musique = portée et notes ; livre = tranche reliée ; série = quatre cases d'épisodes ; documentaire = pellicule et coins de viseur, sans point central. Testées à 92 px de large (planche « Sélections avec les jaquettes »).
-- Musique : l'instrument du genre, un album sur quatre reste abstrait.
-- Livre ancien : la même maquette, avec l'image d'époque de V2 à la place de la scène. À porter dans `Jaquette.tsx`.
-- Même œuvre, même dessin. Mesuré sur le vrai catalogue : 513 dessins différents sur 513 avec les décors de genre (à remesurer avec les scènes), un titre d'album coupé (Ziggy Stardust), encre sur fond de 4,7:1 au moins, 2,5 Ko en moyenne (22 Ko au plus, trame de points).
-- L'API des listes ne rend qu'un genre par œuvre et pas l'auteur : `WorkBref` devra porter les genres, le premier créateur et l'année.
-- Pochette carrée : les listes alignent les couvertures par le bas, dans une hauteur fixe.
-- Police à ajouter : Barlow Condensed 500 et 700 (OFL), auto-hébergée, avec le latin étendu.
-- Pas de motif qui illustre un sujet grave à contresens : la cible a été retirée des documentaires.
+## Décisions de Kévin (28/12)
+- **Bêta fermée : style cinéma.** Bêta ouverte et lancement : vraies affiches, une fois les licences signées. `work.poster_path` est déjà au modèle pour elles ; rien n'est construit avant.
+- Reproduire une affiche, même redessinée : refusé. On s'inspire du récit, jamais de l'affiche, de la pochette ou d'un personnage.
+- Marques de type sur chaque couverture : pellicule (film), portée et notes (musique), tranche (livre), cases d'épisodes (série), coins de viseur en plus pour un documentaire, sans point central.
+- « Prépare les bandeaux » : compris comme les images larges de la fiche et de l'Accueil. La page Profil ne change pas sans son accord (21/12).
+
+## V1 et V3 : ce qui est construit
+**Images.** 57 ambiances calculées par `docs/maquettes/` (`node ambiances.mjs <dossier>` puis `rendre.py`), en 3 lumières (nuit, crépuscule, brume) et un format large : 228 fichiers WebP, 2,7 Mo, dans `medias/ambiances/`. Montés en lecture seule dans `web` et `admin-web` : une seule copie, même origine, CSP inchangée. Cache 7 jours ; quand une image est refaite, augmenter `VERSION` dans `Jaquette.tsx`. Après un ajout d'images : redémarrer `web` et `admin-web`.
+
+**Quelle ambiance pour quelle œuvre.** `app/services/couverture.py`, seul endroit, dans l'ordre :
+1. `work.ambiance`, choisie dans la console (fiche d'œuvre, « Ambiance de la couverture ») ;
+2. `ambiances.tsv` : 409 œuvres attribuées à la main ;
+3. le type et les genres, tirage stable d'après l'adresse de l'œuvre.
+Une valeur inconnue passe à l'étape suivante. La colonne `ambiance` entre dans l'empreinte du jeu.
+
+**API.** `WorkBrefOut.couverture` et `WorkDetailOut.couverture` : `ambiance`, `createur`, `annee`, `documentaire`. Deux requêtes par liste, quel que soit le nombre d'œuvres.
+
+**Front.** `Jaquette.tsx` et `jaquette.css`, identiques dans `frontend/` et `admin/`. Tout est en unités de conteneur ; texte masqué sous 70 px ; images chargées à l'approche. Le voile couvre toujours tout le texte : lisible même sur une image blanche (`check_contrast.py`).
+L'image large sert de bandeau à la fiche (150 px sur téléphone, 260 sur ordinateur) et à la une de l'Accueil, où elle remplace la mosaïque. Sur téléphone, la une met l'image au-dessus du texte.
+
+**Assumé.** Le bandeau et la couverture d'une même œuvre n'ont pas toujours la même lumière (une seule image large par ambiance). La page Profil garde sa mise en page, mais ses couvertures changent : elle utilise la même carte que le reste.
+
+**Plafond de poids** : 400 Ko d'ambiances à l'ouverture d'une page. Mesuré au 28/12 : 284 Ko au plus (Explorer, ordinateur, 513 œuvres).
+
+**Relecture des couples délicats (28/12).** Changés : Chernobyl et 9-11 : Press for Truth (volcan, tours → horizon), Trainspotting (train → ville), Le Cauchemar de Darwin (volcan → voilier), The Florida Project (hôtel enneigé → route), Downton Abbey (→ château), The Jew in the Lotus (temple grec → montagnes), Sex Positive (cocktail → ville), 2001 (station → horizon), Whiplash (tambours → horloge). Dune : la silhouette dans le désert est retirée, trop proche de l'affiche. Shoah, Tarnation, 4 Little Girls, Katrina : horizon vide (silhouette retirée après l'audit). Blade Runner, Shining, Parasite : gardés, aucun personnage ni composition d'affiche.
 
 ## V2 : faire l'inventaire
 ```
@@ -32,5 +45,3 @@ Ne touche pas à la base. Écrit `import/images/inventaire.csv` et une vignette 
 
 Une image attachée à une œuvre peut montrer son auteur ou un concert : **un humain choisit avant tout affichage**. Le domaine public américain n'est pas toujours celui de la France : à relire pour les affiches, avec le juriste avant l'ouverture.
 
-## Style à trancher (28/12)
-Kévin a demandé des reproductions des vraies affiches : **refusé**, une affiche redessinée reste protégée. Proposition à la place : le **style cinéma**, des images d'ambiance originales (lumière, brume, grain), 6 essais sur la planche « Jaquettes, style cinéma », générateur dans `docs/maquettes/cine.mjs`. Contrairement aux jaquettes dessinées, ce sont des fichiers WebP (12 à 31 Ko pièce) à produire scène par scène. Les vraies affiches ne passent que par une source autorisée (décision et coût : Kévin, son associé et un juriste).

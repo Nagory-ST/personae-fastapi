@@ -1,5 +1,7 @@
 /** Types miroirs des schémas de l'API (`backend/app/schemas/`). */
 
+import type { Couverture } from '@/components/Jaquette'
+
 export type WorkBref = {
   id: string
   slug: string
@@ -9,8 +11,9 @@ export type WorkBref = {
   release_year: number | null
   /** « 431 av. J.-C. », quand l'année ne s'écrit pas en date. */
   date_libelle: string | null
-  /** Premier genre (ordre éditorial) : il choisit le dessin de la jaquette. */
+  /** Premier genre (ordre éditorial) : il choisit la couleur d'accent. */
   genre: string | null
+  couverture: Couverture
   rating_average: string | null
   rating_count: number
 }
@@ -42,6 +45,7 @@ export type WorkDetail = {
   original_title: string | null
   type: string
   type_label: string
+  couverture: Couverture
   synopsis: string | null
   release_date: string | null
   date_precision: string
