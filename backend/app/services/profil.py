@@ -59,9 +59,7 @@ async def vitrine(session: AsyncSession, user_id: uuid.UUID) -> list[Work]:
 
 
 async def stats_gouts(session: AsyncSession, user_id: uuid.UUID) -> StatsGouts:
-    avis_du_compte = (Review.user_id == user_id) & (
-        Review.status == notation.STATUT_COMPTABILISE
-    )
+    avis_du_compte = (Review.user_id == user_id) & (notation.avis_qui_compte())
 
     genres = (
         await session.execute(
@@ -183,7 +181,7 @@ async def suggestions(
             .join(Review, Review.work_id == Work.id)
             .where(
                 Review.user_id == utilisateur.id,
-                Review.status == notation.STATUT_COMPTABILISE,
+                notation.avis_qui_compte(),
                 Review.rating >= SEUIL_AIME,
             )
             .order_by(Review.rating.desc(), Review.created_at.desc(), Work.id)

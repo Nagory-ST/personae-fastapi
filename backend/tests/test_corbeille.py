@@ -71,6 +71,7 @@ async def _adresses(s: AsyncSession) -> list[str]:
         "slug": "SELECT slug FROM work ORDER BY 1",
         "person_id": "SELECT id::text FROM person ORDER BY 1",
         "user_id": "SELECT id::text FROM app_user ORDER BY 1",
+        "adresse": "SELECT adresse FROM fiche_createur WHERE adresse IS NOT NULL",
     }
     listes = {k: list((await s.execute(text(v))).scalars()) for k, v in valeurs.items()}
     adresses = [

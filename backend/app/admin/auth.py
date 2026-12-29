@@ -18,6 +18,7 @@ from app.admin import otp
 from app.admin.config import ReglagesAdmin, get_reglages
 from app.admin.db import get_session
 from app.core.security import hacher_mot_de_passe, verifier_mot_de_passe
+from app.core.textes import texte_sain
 from app.models import (
     AdminAccount,
     AdminActionLog,
@@ -47,14 +48,6 @@ _EMPREINTE_VIDE = hacher_mot_de_passe(secrets.token_urlsafe(32))
 router = APIRouter()
 Session = Annotated[AsyncSession, Depends(get_session)]
 Reglages = Annotated[ReglagesAdmin, Depends(get_reglages)]
-
-
-def texte_sain(v: str) -> str:
-    """PostgreSQL refuse l'octet nul, et UTF-8 un demi-caractère isolé : les deux
-    finiraient en erreur 500."""
-    if "\x00" in v or any("\ud800" <= c <= "\udfff" for c in v):
-        raise ValueError("Caractère interdit dans le texte.")
-    return v
 
 
 def _sain(v):

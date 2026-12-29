@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import unicodedata
 from datetime import date, datetime
 from typing import Annotated
 
@@ -14,7 +13,8 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, Field
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin.auth import Entree, texte_sain
+from app.admin.auth import Entree
+from app.core.textes import texte_sain
 from app.models import AdminAccount, AdminActionLog
 
 
@@ -42,18 +42,6 @@ Code = Annotated[str, Path(pattern=r"^[a-z0-9-]{1,60}$")]
 
 class EmpreinteIn(Entree):
     empreinte: str = Field(max_length=32)
-
-
-def une_ligne(v: str | None) -> str | None:
-    """Un nom ou un titre : une ligne, sans caractère invisible (espace de largeur
-    nulle, inversion du sens d'écriture). Les liants ZWJ et ZWNJ restent : des
-    écritures et des émojis en dépendent."""
-    if not v:
-        return None
-    liants = "\u200c\u200d"
-    propre = "".join(c for c in v if unicodedata.category(c) != "Cf" or c in liants)
-    propre = " ".join(propre.split())
-    return propre if propre.strip(liants + " ") else None
 
 
 class HistoriqueOut(BaseModel):

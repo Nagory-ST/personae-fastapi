@@ -34,6 +34,8 @@ TABLES_CONSOLE = {
     "equipe_lot",
     "equipe_tache",
     "equipe_note",
+    # Sauf deux colonnes, voir `droits_app`.
+    "createur_accord",
 }
 # L'API publique ne fait que LIRE le catalogue : seule la console l'écrit.
 TABLES_APP_LECTURE = {
@@ -41,6 +43,7 @@ TABLES_APP_LECTURE = {
     "credit_role",
     "external_ref",
     "external_source",
+    "fiche_createur",
     "genre",
     "genre_mapping",
     "import_run",
@@ -61,6 +64,7 @@ TABLES_APP_ECRITURE = {
     "badge_epingle",
     "banniere_image",
     "collection_entry",
+    "createur_demande",
     "erasure_log",
     "follow",
     "qualification",
@@ -99,6 +103,11 @@ DROITS_ADMIN = [
     # DELETE : un résumé entièrement réécrit ne cite plus Wikipédia (F1).
     "SELECT, INSERT, DELETE ON external_ref",
     "SELECT ON work_type, credit_role, work_relation_type",
+    # CR — la demande appartient au membre, l'accord et la version en ligne à la console.
+    "SELECT ON createur_demande",
+    "SELECT, INSERT, UPDATE ON fiche_createur",
+    "SELECT, INSERT, UPDATE, DELETE ON createur_accord",
+    "SELECT (user_id, purpose, granted_at, revoked_at) ON user_consent",
     # AD5
     "SELECT ON import_run, external_source",
     "SELECT, INSERT, UPDATE ON service_etat",
@@ -129,6 +138,8 @@ def droits_app() -> list[str]:
         f"SELECT ON {', '.join(sorted(TABLES_APP_LECTURE))}",
         f"SELECT, INSERT, UPDATE, DELETE ON {', '.join(sorted(tables))}",
         f"SELECT, INSERT, UPDATE ON {', '.join(sorted(TABLES_EXPLOITATION))}",
+        # Le membre voit qu'un premier accord est donné, jamais par qui.
+        "SELECT (user_id, empreinte) ON createur_accord",
         # Lever une sanction (compte désactivé, avis retiré) : la console seule.
         "SELECT, INSERT, DELETE, UPDATE (rating, body, updated_at) ON review",
         f"SELECT, DELETE, INSERT ({colonnes}),"

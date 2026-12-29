@@ -25,8 +25,8 @@ from app.admin.commun import (
     conflit,
     echapper,
     empreinte,
-    une_ligne,
 )
+from app.core.textes import une_ligne
 from app.models import (
     AdminAccount,
     EquipeLot,

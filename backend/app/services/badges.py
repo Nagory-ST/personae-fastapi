@@ -376,7 +376,7 @@ def _qualifiants(user_ids):
         )
         .where(
             Review.user_id.in_(user_ids),
-            Review.status == notation.STATUT_COMPTABILISE,
+            notation.avis_qui_compte(),
             # Score = somme des domaines affichés, même si un domaine s'ajoute.
             Work.work_type_code.in_(list(DOMAINES)),
         )

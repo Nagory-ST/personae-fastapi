@@ -161,6 +161,17 @@ service `migrate`, réseaux Docker séparés. Les deux retraits d'image modéré
 `work_field_override.set_by_user_id` sera repointé en AD2, avec son premier usage.
 **Ajouter une table de console :** `TABLES_CONSOLE` et `DROITS_ADMIN` dans `app/admin/roles.py` (sinon l'API publique la lirait ; un test l'arrête pour les noms en `admin_`).
 
+## Lot CR1 — créateurs, partie serveur (29/12)
+Trois étapes : **CR1** serveur (ici), **CR2** écrans (après planches), **CR3** type « Vidéo ».
+- **Tables** : `createur_demande` (écrite par le membre), `fiche_createur` (version en ligne et dernière décision) et `createur_accord` (console seule). L'état ne se stocke pas, il se calcule (`services/createurs.py`).
+- **Nommer un fondateur** : `docker compose exec admin-api python -m app.admin.cli fondateur --email …` (`--retirer` pour l'inverse). À faire pour Kévin et pour son associé : sans deux fondateurs, aucune page ne peut être mise en ligne.
+- **Retirer sa page** n'autorise pas à noter ses propres œuvres : seule la révocation lève la règle. Sinon il suffirait de la retirer pour se noter. Conservation de ce lien : lot D.
+- **Refus ou révocation** : la personne du catalogue est libérée, pour que le vrai artiste puisse y être relié. Une version encore en ligne garde la sienne. La révocation libère aussi l'adresse.
+- **Fusion de personnes** : elle annule les accords en attente. Sur une page déjà en ligne, elle déplace la fiche, et les œuvres affichées suivent sans nouvel accord : à dire avant de confirmer (CR2).
+- **Code de preuve expiré** : il n'empêche pas l'accord, le fondateur a pu le contrôler avant. À montrer nettement (CR2).
+- **À reprendre au lot D** : après un retrait, la version validée (nom, texte, lien, domaines) reste en base sans être servie, et le journal garde « relié à <nom> ».
+- **Texte de l'accord** : version `provisoire-2026-12`, à remplacer au lot H.
+
 ## Lot AD2 — livré le 24/12
 Œuvres (liste, ajout, modification) et corbeille. Personne sans autre œuvre visible : masquée avec elle (proposition faite à Kévin le 23/12, sans objection).
 - **Une nouvelle table fille de `work`** lue par l'API publique s'ajoute à `core/corbeille.py` ; `tests/test_corbeille.py` échoue si une route la trahit.

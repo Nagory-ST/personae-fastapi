@@ -358,3 +358,11 @@
 - Tests : pytest complet, E2E 181 + 158, axe, 193 contrastes, 8 défauts injectés sur 8 attrapés. Poids : 284 Ko au plus par page. Audit du plan : GO sous conditions, 1 bloquant levé. Audit final : 0 bloquant, 3 importants corrigés, mineurs corrigés.
 - NON TESTÉ : `docker compose up --build` avec le nouveau montage, sur Windows.
 - Banc : ne jamais lancer pytest et les parcours en même temps, ils se gênent et donnent de faux échecs.
+
+## 29/12 — Créateurs, partie serveur (lot CR1)
+- Livré : 3 tables, migration `c7d15a92e0b4`, `services/createurs.py`, `api/createurs.py`, `admin/createurs.py`, commande `fondateur`, règle « pas de note sur ses propres œuvres » dans `notation.avis_qui_compte`. Détail : `docs/ADMIN.md`.
+- **Erreur → cause → solution** : la console échouait en lisant l'accord du membre ; `exists()` écrit `SELECT *`, qui exige le droit sur TOUTES les colonnes → nommer la colonne. **Piège transverse : des tests lancés avec le propriétaire de la base ne voient aucune erreur de droits** → ces tests tournent avec le rôle `personae_app`.
+- **Piège transverse : un consentement redonné réactive ce qu'il couvrait avant** → comparer sa date à celle de la validation.
+- **Piège transverse : un défaut injecté écrit pour de vrai.** « Il peut noter » a écrasé un avis de démonstration → la remise en état du test couvre aussi ce que le code sain interdit ; vérifier l'empreinte après chaque série. Lancer les séries par petits lots : une coupure laisse un défaut dans le fichier.
+- Tests : pytest complet, 21 défauts injectés sur 21 attrapés, E2E 181 (Personae) et 91 (console : rangement, comptes, catalogue). Audit : GO sous conditions, 0 bloquant, 4 importants et les mineurs corrigés.
+- NON TESTÉ : migration sur la base de Kévin (Docker).

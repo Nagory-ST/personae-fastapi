@@ -22,14 +22,46 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import Integer, cast, func, select
+from sqlalchemy import Integer, cast, exists, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import AppUser, Review
+from app.models import AppUser, Credit, FicheCreateur, Review
 
 # Seuls les avis publiés comptent. Un avis retiré par l'administration ne doit
 # plus peser dans la moyenne, mais reste visible de son auteur avec son motif.
 STATUT_COMPTABILISE = "publie"
+
+
+def avis_qui_compte():
+    """Avis publié, et pas celui d'un créateur sur une œuvre à laquelle il a
+    participé (lot CR). Calculé à la lecture : l'avis revient dans les moyennes si
+    le lien disparaît. Un créateur qui retire sa page reste écarté de ses œuvres."""
+    credit = Credit.__table__
+    siennes = (
+        select(FicheCreateur.user_id, credit.c.work_id)
+        .join(credit, credit.c.person_id == FicheCreateur.person_id_validee)
+        .where(FicheCreateur.validee_le.is_not(None))
+    )
+    return (Review.status == STATUT_COMPTABILISE) & tuple_(
+        Review.user_id, Review.work_id
+    ).not_in(siennes)
+
+
+async def est_sa_propre_oeuvre(
+    session: AsyncSession, compte: uuid.UUID, oeuvre: uuid.UUID
+) -> bool:
+    credit = Credit.__table__
+    return bool(
+        await session.scalar(
+            select(
+                exists()
+                .where(FicheCreateur.user_id == compte)
+                .where(FicheCreateur.validee_le.is_not(None))
+                .where(credit.c.person_id == FicheCreateur.person_id_validee)
+                .where(credit.c.work_id == oeuvre)
+            )
+        )
+    )
 
 
 def avis_comptabilises():
@@ -38,7 +70,7 @@ def avis_comptabilises():
     Un compte désactivé sort des moyennes sans que ses avis soient purgés
     (RG-03). Toutes les fonctions de ce module passent par ici.
     """
-    return (Review.status == STATUT_COMPTABILISE) & (AppUser.is_active.is_(True))
+    return avis_qui_compte() & (AppUser.is_active.is_(True))
 
 
 async def notes_par_oeuvre(

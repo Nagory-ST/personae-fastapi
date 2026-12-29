@@ -33,7 +33,7 @@ from app.schemas.social import (
 )
 from app.services import avatar as avatar_service
 from app.services import badges as badges_service
-from app.services import catalogue, notation
+from app.services import catalogue, createurs, notation
 from app.services import profil as profil_service
 
 router = APIRouter(tags=["contribution"])
@@ -220,14 +220,14 @@ async def profil(
     nb_avis = (
         await session.execute(
             select(func.count(Review.id)).where(
-                Review.user_id == user_id, Review.status == notation.STATUT_COMPTABILISE
+                Review.user_id == user_id, notation.avis_qui_compte()
             )
         )
     ).scalar_one()
     moyenne = (
         await session.execute(
             select(func.round(func.avg(Review.rating), 1)).where(
-                Review.user_id == user_id, Review.status == notation.STATUT_COMPTABILISE
+                Review.user_id == user_id, notation.avis_qui_compte()
             )
         )
     ).scalar_one()
@@ -333,6 +333,7 @@ async def profil(
         nb_abonnements=nb_abonnements,
         nb_abonnes=nb_abonnes,
         je_le_suis=je_le_suis,
+        createur=(await createurs.adresses_publiques(session, [user_id])).get(user_id),
     )
 
 

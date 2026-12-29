@@ -21,6 +21,7 @@ from app.admin.auth import router as auth_router
 from app.admin.commun import Jour
 from app.admin.comptes import router as comptes_router
 from app.admin.config import get_reglages
+from app.admin.createurs import router as createurs_router
 from app.admin.db import get_moteur, nouvelle_session
 from app.admin.oeuvres import purger
 from app.admin.oeuvres import router as oeuvres_router
@@ -228,6 +229,7 @@ def create_app() -> FastAPI:
     # `oeuvres` d'abord : « /personnes/suggestions » passe avant « /personnes/{id} ».
     app.include_router(oeuvres_router, prefix="/api")
     app.include_router(comptes_router, prefix="/api")
+    app.include_router(createurs_router, prefix="/api")
     app.include_router(personnes_router, prefix="/api")
     app.include_router(rangement_router, prefix="/api")
     app.include_router(organisation_router, prefix="/api")

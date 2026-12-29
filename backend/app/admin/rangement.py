@@ -19,9 +19,9 @@ from app.admin.commun import (
     conflit,
     empreinte,
     historique,
-    une_ligne,
 )
 from app.admin.oeuvres import _verrouiller
+from app.core.textes import une_ligne
 from app.models import Genre, Theme, Work, WorkGenre, WorkTheme
 from app.services.recherche import normaliser
 

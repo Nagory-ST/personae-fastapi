@@ -21,7 +21,7 @@ from app.models import AppUser, Follow, Review, Theme, Work, WorkRelation, WorkT
 from app.models.sourcing import ExternalRef, ExternalSource
 from app.schemas.common import SourceUtiliseeOut
 from app.schemas.social import AccueilOut, ActiviteOut, ThemeOut
-from app.services import catalogue, notation
+from app.services import catalogue, createurs, notation
 
 router = APIRouter(tags=["accueil"])
 
@@ -97,10 +97,14 @@ async def accueil(
             )
         ).all()
         cartes = await catalogue.cartes(session, [w for _, _, w in lignes], libelles)
+        pages = await createurs.adresses_publiques(
+            session, (a.id for _, a, _ in lignes)
+        )
         activite = [
             ActiviteOut(
                 auteur_pseudo=auteur.pseudo,
                 auteur_id=auteur.id,
+                auteur_createur=pages.get(auteur.id),
                 rating=avis.rating,
                 body=avis.body,
                 created_at=avis.created_at.date(),

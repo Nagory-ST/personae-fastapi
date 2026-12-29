@@ -25,7 +25,7 @@ from app.models import (
 )
 from app.schemas.catalog import AvisOut, RelationOut, WorkDetailOut
 from app.schemas.common import GenreOut, PersonBrefOut, WorkBrefOut
-from app.services import catalogue, notation, sources
+from app.services import catalogue, createurs, notation, sources
 from app.services import profil as profil_service
 from app.services.couverture import couvertures
 
@@ -235,6 +235,8 @@ async def _avis(
     )
     if tranche is not None:
         requete = requete.where(func.floor(Review.rating) == tranche)
+    lignes = (await session.execute(requete)).all()
+    pages = await createurs.adresses_publiques(session, (u.id for _, u in lignes))
     return [
         AvisOut(
             id=r.id,
@@ -243,8 +245,9 @@ async def _avis(
             created_at=r.created_at.date(),
             auteur_pseudo=u.pseudo,
             auteur_id=u.id,
+            auteur_createur=pages.get(u.id),
         )
-        for r, u in await session.execute(requete)
+        for r, u in lignes
     ]
 
 
@@ -294,8 +297,7 @@ async def fiche(
 
     # État personnel : ce que l'utilisateur connecté a déjà dit de cette œuvre.
     ma_note = mon_avis = mon_avis_retire = mon_statut = None
-    dans_vitrine = False
-    vitrine_pleine = False
+    dans_vitrine = vitrine_pleine = sienne = False
     if utilisateur is not None:
         propre = (
             await session.execute(
@@ -308,6 +310,7 @@ async def fiche(
             ma_note, mon_avis = propre.rating, propre.body
             if propre.status != notation.STATUT_COMPTABILISE:
                 mon_avis_retire = propre.removal_reason or "Motif non précisé."
+        sienne = await notation.est_sa_propre_oeuvre(session, utilisateur.id, oeuvre.id)
         entree = (
             await session.execute(
                 select(CollectionEntry).where(
@@ -377,6 +380,7 @@ async def fiche(
         ma_note=ma_note,
         mon_avis=mon_avis,
         mon_avis_retire=mon_avis_retire,
+        ma_propre_oeuvre=sienne,
         mon_statut_collection=mon_statut,
         dans_ma_vitrine=dans_vitrine,
         vitrine_pleine=vitrine_pleine,

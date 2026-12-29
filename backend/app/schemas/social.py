@@ -238,6 +238,8 @@ class ProfilOut(Base):
     nb_abonnes: int = 0
     # Renseigné seulement si quelqu'un est connecté et regarde un autre profil.
     je_le_suis: bool | None = None
+    # Adresse de sa page de créateur. Toujours vide pour un profil privé.
+    createur: str | None = None
 
 
 class SuggestionOut(Base):
@@ -313,6 +315,7 @@ class ActiviteOut(Base):
 
     auteur_pseudo: str
     auteur_id: uuid.UUID
+    auteur_createur: str | None = None
     rating: Decimal
     body: str | None
     created_at: date

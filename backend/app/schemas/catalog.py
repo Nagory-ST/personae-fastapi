@@ -37,6 +37,8 @@ class AvisOut(Base):
     created_at: date
     auteur_pseudo: str
     auteur_id: uuid.UUID
+    # Adresse de sa page de créateur, si elle est en ligne et son profil public.
+    auteur_createur: str | None = None
 
 
 class WorkDetailOut(Base):
@@ -76,6 +78,8 @@ class WorkDetailOut(Base):
     mon_avis: str | None = None
     # Motif du retrait par la modération, servi à l'auteur seul (AD3).
     mon_avis_retire: str | None = None
+    # Créateur crédité sur cette œuvre : il ne la note pas (lot CR).
+    ma_propre_oeuvre: bool = False
     mon_statut_collection: str | None = None
     dans_ma_vitrine: bool = False
     # Vitrine à 4 œuvres : la fiche le dit AVANT le clic plutôt que d'essuyer un refus.

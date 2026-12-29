@@ -13,7 +13,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin import otp
@@ -21,7 +21,15 @@ from app.admin.auth import cles_essais, journaliser
 from app.admin.config import get_reglages
 from app.admin.db import get_moteur, nouvelle_session
 from app.core.security import hacher_mot_de_passe
-from app.models import AdminAccount, AdminCodeSecours, AdminEssai, AdminSession, AppUser
+from app.models import (
+    AdminAccount,
+    AdminCodeSecours,
+    AdminEssai,
+    AdminSession,
+    AppUser,
+    CreateurAccord,
+    FicheCreateur,
+)
 
 DELAI_ACTIVATION = timedelta(hours=24)
 
@@ -96,7 +104,34 @@ async def desactiver(session: AsyncSession, email: str) -> None:
     await session.execute(
         delete(AdminSession).where(AdminSession.account_id == compte.id)
     )
+    await _oublier_accords(session, compte.id)
     journaliser(session, compte.id, "compte_desactive")
+    await session.commit()
+
+
+async def _oublier_accords(session: AsyncSession, compte: uuid.UUID) -> None:
+    """Ses accords ne comptent plus sur une demande en attente. Ceux d'une version en
+    ligne restent : la console signale qu'un fondateur manque."""
+    await session.execute(
+        delete(CreateurAccord).where(
+            CreateurAccord.admin_id == compte,
+            ~exists().where(
+                FicheCreateur.user_id == CreateurAccord.user_id,
+                FicheCreateur.empreinte_validee == CreateurAccord.empreinte,
+            ),
+        )
+    )
+
+
+async def fondateur(session: AsyncSession, email: str, oui: bool) -> None:
+    """Droit de valider les créateurs (lot CR), à deux. Jamais donné par une page."""
+    compte = await _exiger(session, email)
+    await session.execute(
+        update(AdminAccount).where(AdminAccount.id == compte.id).values(fondateur=oui)
+    )
+    if not oui:
+        await _oublier_accords(session, compte.id)
+    journaliser(session, compte.id, "fondateur_nomme" if oui else "fondateur_retire")
     await session.commit()
 
 
@@ -131,6 +166,9 @@ async def executer(a: argparse.Namespace) -> None:
         elif a.commande == "desactiver":
             await desactiver(session, a.email)
             print("Compte désactivé, sessions fermées.")
+        elif a.commande == "fondateur":
+            await fondateur(session, a.email, not a.retirer)
+            print("Fondateur retiré." if a.retirer else "Fondateur nommé.")
         elif a.commande == "lien":
             await lien(session, a.pseudo, not a.retirer)
             print("Lien retiré." if a.retirer else "Lien affiché.")
@@ -145,7 +183,8 @@ async def executer(a: argparse.Namespace) -> None:
                     if c.active_le
                     else "à activer"
                 )
-                print(f"{c.nom} · {c.email} · {etat}")
+                role = " · fondateur" if c.fondateur else ""
+                print(f"{c.nom} · {c.email} · {etat}{role}")
     await get_moteur().dispose()
 
 
@@ -153,11 +192,13 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Comptes de la console Personae")
     s = p.add_subparsers(dest="commande", required=True)
     s.add_parser("lister")
-    for nom in ("creer", "reinitialiser", "desactiver"):
+    for nom in ("creer", "reinitialiser", "desactiver", "fondateur"):
         c = s.add_parser(nom)
         c.add_argument("--email", required=True)
         if nom == "creer":
             c.add_argument("--nom", required=True)
+        if nom == "fondateur":
+            c.add_argument("--retirer", action="store_true")
     c = s.add_parser("lien", help="lien « Console » sur un compte Personae")
     c.add_argument("--pseudo", required=True)
     c.add_argument("--retirer", action="store_true")

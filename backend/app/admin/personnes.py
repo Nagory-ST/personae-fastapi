@@ -21,10 +21,20 @@ from app.admin.commun import (
     echapper,
     empreinte,
     historique,
-    une_ligne,
 )
 from app.admin.oeuvres import _verrouiller
-from app.models import Credit, CreditRole, ExternalRef, Person, Work
+from app.core.textes import une_ligne
+from app.models import (
+    CreateurAccord,
+    CreateurDemande,
+    Credit,
+    CreditRole,
+    ExternalRef,
+    FicheCreateur,
+    Person,
+    Work,
+)
+from app.services import createurs
 from app.services.recherche import normaliser
 
 PAR_PAGE = 25
@@ -360,6 +370,21 @@ async def _verrouillee(
     return p, lignes
 
 
+async def _createurs(session: AsyncSession, *personnes: uuid.UUID) -> set[uuid.UUID]:
+    """Comptes dont la fiche de créateur cite l'une de ces personnes."""
+    await createurs.liberer(session, *personnes)
+    return set(
+        await session.scalars(
+            select(FicheCreateur.user_id).where(
+                or_(
+                    FicheCreateur.person_id.in_(personnes),
+                    FicheCreateur.person_id_validee.in_(personnes),
+                )
+            )
+        )
+    )
+
+
 def _journal(session: AsyncSession, admin, action: str, p: Person, detail=None) -> None:
     journaliser(session, admin.id, action, ("person", p.id), detail, p.full_name)
 
@@ -421,6 +446,10 @@ async def fusionner(
     """Rattache tout ce que porte `double` à `personne`, puis efface `double`."""
     if personne == donnees.double:
         raise HTTPException(status_code=422, detail="C’est la même fiche.")
+    # Créateurs reliés en premier : un accord prend ce verrou, puis la personne.
+    tenus_createurs = await _createurs(session, personne, donnees.double)
+    for compte in sorted(tenus_createurs):
+        await createurs.verrouiller(session, compte)
     # Œuvres d'abord, personnes ensuite : le même ordre que la fiche d'une œuvre.
     ids = set(
         await session.scalars(
@@ -438,6 +467,23 @@ async def fusionner(
     double, venues = trouvees[donnees.double]
     if {c.work_id for c, _, _ in venues} != ids:
         raise conflit()
+
+    relies = await _createurs(session, garde.id, double.id)
+    if relies - tenus_createurs:
+        raise conflit()
+    if len(relies) > 1:
+        raise HTTPException(
+            status_code=409,
+            detail="Ces deux personnes sont reliées à deux créateurs différents.",
+        )
+
+    for compte in relies:
+        # Ses œuvres vont changer : un accord déjà donné ne portait pas sur elles.
+        d = await session.get(CreateurDemande, compte)
+        if d and not createurs.a_jour(d, await session.get(FicheCreateur, compte)):
+            await session.execute(
+                delete(CreateurAccord).where(CreateurAccord.user_id == compte)
+            )
 
     tenus: dict[tuple, dict[str | None, Credit]] = {}
     for c, _, _ in siennes:
@@ -466,6 +512,14 @@ async def fusionner(
         .where(ExternalRef.person_id == double.id)
         .values(person_id=garde.id)
     )
+
+    for colonne in (FicheCreateur.person_id, FicheCreateur.person_id_validee):
+        await session.execute(
+            update(FicheCreateur)
+            .where(colonne == double.id)
+            .values({colonne: garde.id})
+            .execution_options(synchronize_session=False)
+        )
 
     # Ce que la fiche gardée ne disait pas, ou disait moins précisément.
     repris, ecartes = [], []
@@ -526,6 +580,10 @@ async def supprimer(
         raise HTTPException(
             status_code=409,
             detail="Des œuvres citent cette personne. Retirez-la d’abord de leur équipe.",
+        )
+    if await _createurs(session, personne):
+        raise HTTPException(
+            status_code=409, detail="Cette personne est reliée à un créateur."
         )
     _journal(session, admin, "personne_supprimee", p)
     await session.flush()

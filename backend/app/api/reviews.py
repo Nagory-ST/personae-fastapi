@@ -72,6 +72,11 @@ async def enregistrer(
     ).scalar_one_or_none()
 
     _refuser_si_retire(avis)
+    if await notation.est_sa_propre_oeuvre(session, utilisateur.id, oeuvre.id):
+        raise HTTPException(
+            status_code=403,
+            detail="Vous avez participé à cette œuvre : vous ne pouvez pas la noter.",
+        )
     if avis is None:
         # Lot W : un nombre borné d'avis CRÉÉS par heure (garde-fou des badges).
         if not badges.avis_permis(utilisateur.id):

@@ -11,6 +11,7 @@ from app.api.accueil import router as accueil_router
 from app.api.annulations import router as annulations_router
 from app.api.auth import router as auth_router
 from app.api.collection import router as collection_router
+from app.api.createurs import router as createurs_router
 from app.api.health import router as health_router
 from app.api.moi import router as moi_router
 from app.api.persons import router as persons_router
@@ -99,6 +100,9 @@ def create_app() -> FastAPI:
         donc refusée. Sans `Origin` (client non navigateur), on laisse passer :
         un tel client ne porte pas le cookie de la victime.
         """
+        if "\x00" in request.scope["path"]:
+            # PostgreSQL refuse l'octet nul : rien ne peut exister à cette adresse.
+            return JSONResponse(status_code=404, content={"detail": "Introuvable."})
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             origine = request.headers.get("origin")
             if origine is not None and urlsplit(origine).netloc != request.headers.get(
@@ -120,6 +124,7 @@ def create_app() -> FastAPI:
         search_router,
         reviews_router,
         collection_router,
+        createurs_router,
     ):
         app.include_router(routeur, prefix="/api")
     return app

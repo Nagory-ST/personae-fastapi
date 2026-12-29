@@ -22,8 +22,8 @@ from app.admin.commun import (
     echapper,
     empreinte,
     historique,
-    une_ligne,
 )
+from app.core.textes import plusieurs_lignes
 from app.models import (
     AdminActionLog,
     AppUser,
@@ -46,7 +46,7 @@ class MotifIn(Entree):
     @classmethod
     def _ecrit(cls, v: str) -> str:
         # Sans caractère invisible : l'auteur d'un avis lira ce texte.
-        v = "\n".join(une_ligne(x) or "" for x in v.splitlines()).strip()
+        v = plusieurs_lignes(v) or ""
         if sum(c.isalnum() for c in v) < 3:
             raise ValueError("Écrivez un motif.")
         return v

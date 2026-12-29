@@ -29,14 +29,15 @@ from app.admin.commun import (
     conflit,
     echapper,
     historique,
-    une_ligne,
 )
+from app.core.textes import une_ligne
 from app.models import (
     AppUser,
     CollectionEntry,
     Credit,
     CreditRole,
     ExternalRef,
+    FicheCreateur,
     Genre,
     Person,
     Review,
@@ -1113,7 +1114,15 @@ async def _effacer(session: AsyncSession, oeuvres: list[Work]) -> None:
     await session.execute(delete(Work).where(Work.id.in_(ids)))
     await session.execute(
         delete(Person).where(
-            Person.id.in_(citees), ~exists().where(Credit.person_id == Person.id)
+            Person.id.in_(citees),
+            ~exists().where(Credit.person_id == Person.id),
+            # Reliée à une fiche de créateur : elle reste.
+            ~exists().where(
+                or_(
+                    FicheCreateur.person_id == Person.id,
+                    FicheCreateur.person_id_validee == Person.id,
+                )
+            ),
         )
     )
 

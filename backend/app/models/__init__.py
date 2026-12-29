@@ -21,6 +21,7 @@ from app.models.catalog import (
     WorkTheme,
     WorkType,
 )
+from app.models.createur import CreateurAccord, CreateurDemande, FicheCreateur
 from app.models.equipe import EquipeLot, EquipeNote, EquipeProjet, EquipeTache
 from app.models.exploitation import ErreurApp, ServiceEtat
 from app.models.social import CollectionEntry, Follow, Review
@@ -55,6 +56,8 @@ __all__ = [
     "BanniereImage",
     "BadgeEpingle",
     "CollectionEntry",
+    "CreateurAccord",
+    "CreateurDemande",
     "Credit",
     "CreditRole",
     "EquipeLot",
@@ -65,6 +68,7 @@ __all__ = [
     "ErreurApp",
     "ExternalRef",
     "ExternalSource",
+    "FicheCreateur",
     "Follow",
     "Genre",
     "GenreMapping",

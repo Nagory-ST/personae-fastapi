@@ -47,6 +47,12 @@ class AdminAccount(UUIDPrimaryKey, Timestamps, Base):
         Boolean, nullable=False, server_default=text("true"), default=True
     )
 
+    # Lot CR : deux fondateurs distincts valident un créateur. Posé en ligne de
+    # commande seulement ; aucune route ne l'écrit.
+    fondateur: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
+
     __table_args__ = (Index("uq_admin_account_email", func.lower(email), unique=True),)
 
 
