@@ -52,7 +52,7 @@ social, catalogue réel minimal, conforme RGPD / DSA / LCEN, hébergée sur un V
 1. **Éditeur légal et responsable de traitement avant juin 2027** (société en formation ou Kévin en nom propre) — à faire valider par l'expert-comptable / l'avocat de la création.
 2. **Écrit client** sur la PI, la marque et les rôles RGPD (le devis ne couvre que projet + livraison).
 3. **Modérateur suppléant** nommé, délai de traitement écrit.
-4. Recherche d'antériorité « Personae » (INPI/EUIPO) avant l'achat du domaine.
+4. Nom et marque : deux marques proches trouvées le 29/12, avis d'avocat attendu avant tout dépôt ou publication. Suivi à part : `docs/JURIDIQUE-MARQUE.md`.
    **Calendrier (Kévin, 28/12)** : domaine réservé début janvier 2027 ; VPS OVH fin février ; bêta fermée estimée en avril ; ouverture au grand public entre juin et septembre.
    Relevé du 28/12 : `personae.fr` (expire le 24/03/2027), `personae.com` et `personae.app` sont pris ; `personae-app.fr`, `personae-app.com` et `monpersonae.fr` semblent libres, à confirmer à la commande.
    **Site vitrine (Kévin, 29/12)** : un site vitrine est prévu en plus de l'application. Proposé, à valider : vitrine sur le domaine, application sur `app.`, console jamais publiée ; site statique séparé, sur le même VPS.
